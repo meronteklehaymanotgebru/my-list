@@ -20,6 +20,7 @@ class InMemoryTodoRepository implements TodoRepository {
   Future<Todo> add(
     String title,
     DateTime createdAt, {
+    String note = '',
     DateTime? dueDate,
   }) async {
     // A new task goes last: its position is its id. Every existing position is
@@ -30,6 +31,7 @@ class InMemoryTodoRepository implements TodoRepository {
       title: title,
       createdAt: createdAt,
       updatedAt: createdAt,
+      note: note,
       position: id,
       dueDate: dueDate,
     );

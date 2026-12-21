@@ -54,10 +54,13 @@ Future<InMemoryTodoRepository> _pumpPage(
   return repo;
 }
 
-/// Types in the quick-add field at the bottom and taps its + button.
+/// Taps the + button, types a title in the dialog and saves.
 Future<void> _addTask(WidgetTester tester, String title) async {
-  await tester.enterText(find.byType(TextField), title);
   await tester.tap(find.byTooltip('Add task'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const Key('edit-title')), title);
+  await tester.pump(); // so Save notices the title is no longer blank
+  await tester.tap(find.widgetWithText(FilledButton, 'Save'));
   await tester.pumpAndSettle();
 }
 
@@ -90,34 +93,124 @@ void main() {
       expect(find.text('1 task left'), findsOneWidget);
     });
 
-    testWidgets('quick add ignores a blank task', (tester) async {
-      await _pumpPage(tester);
-      await _addTask(tester, '   ');
-      expect(find.text('No tasks yet'), findsOneWidget);
-    });
-
-    testWidgets('pressing Done on the keyboard adds the task', (tester) async {
-      await _pumpPage(tester);
-
-      await tester.enterText(find.byType(TextField), 'Buy milk');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Buy milk'), findsOneWidget);
-    });
-
-    testWidgets('quick add clears and keeps focus so you can add another', (
+    testWidgets('the + button is a teal circle with an Add task label', (
       tester,
     ) async {
       await _pumpPage(tester);
-      await _addTask(tester, 'first');
-      await _addTask(tester, 'second');
+      final colors = AppTheme.light.colorScheme;
 
-      expect(find.text('first'), findsOneWidget);
-      expect(find.text('second'), findsOneWidget);
-      final field = tester.widget<EditableText>(find.byType(EditableText));
-      expect(field.controller.text, isEmpty);
-      expect(field.focusNode.hasFocus, isTrue);
+      final fab = tester.widget<FloatingActionButton>(
+        find.byType(FloatingActionButton),
+      );
+      expect(fab.tooltip, 'Add task'); // also its screen-reader label
+      expect(fab.shape, isNull, reason: 'the circle comes from the theme');
+      final material = tester.widget<Material>(
+        find.descendant(
+          of: find.byType(FloatingActionButton),
+          matching: find.byType(Material),
+        ),
+      );
+      expect(material.color, colors.primary);
+      expect(material.shape, isA<CircleBorder>());
+      expect(
+        tester.getSize(find.byType(FloatingActionButton)).shortestSide,
+        greaterThanOrEqualTo(48),
+      );
+    });
+
+    testWidgets('the + button opens an empty New task dialog', (tester) async {
+      await _pumpPage(tester);
+
+      await tester.tap(find.byTooltip('Add task'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('New task'), findsOneWidget);
+      expect(find.byKey(const Key('edit-note')), findsOneWidget);
+      expect(find.byKey(const Key('edit-due')), findsOneWidget);
+    });
+
+    testWidgets('Save stays disabled while the new task has no title', (
+      tester,
+    ) async {
+      await _pumpPage(tester);
+
+      await tester.tap(find.byTooltip('Add task'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('edit-title')), '   ');
+      await tester.pump();
+
+      final save = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Save'),
+      );
+      expect(save.onPressed, isNull);
+    });
+
+    testWidgets('cancelling the New task dialog adds nothing', (tester) async {
+      await _pumpPage(tester);
+
+      await tester.tap(find.byTooltip('Add task'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('edit-title')),
+        'Play tennis',
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Play tennis'), findsNothing);
+      expect(find.text('No tasks yet'), findsOneWidget);
+    });
+
+    testWidgets('a new task keeps the note typed in the dialog', (
+      tester,
+    ) async {
+      await _pumpPage(tester);
+
+      await tester.tap(find.byTooltip('Add task'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('edit-title')),
+        'Play tennis',
+      );
+      await tester.enterText(
+        find.byKey(const Key('edit-note')),
+        'Saturday morning with Rigbe',
+      );
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Play tennis'), findsOneWidget);
+      expect(find.text('Saturday morning with Rigbe'), findsOneWidget);
+    });
+
+    testWidgets('you can add several tasks in a row', (tester) async {
+      await _pumpPage(tester);
+      await _addTask(tester, 'Play tennis');
+      await _addTask(tester, 'Call Rigbe');
+
+      expect(find.text('Play tennis'), findsOneWidget);
+      expect(find.text('Call Rigbe'), findsOneWidget);
+      expect(find.text('2 tasks left'), findsOneWidget);
+    });
+
+    testWidgets('the last task can scroll clear of the + button', (
+      tester,
+    ) async {
+      await _pumpPage(
+        tester,
+        titles: [for (var i = 1; i <= 30; i++) 'Task $i'],
+      );
+
+      await tester.drag(
+        find.byType(ReorderableListView),
+        const Offset(0, -5000),
+      );
+      await tester.pumpAndSettle();
+
+      final lastTask = tester.getRect(find.text('Task 30'));
+      final button = tester.getRect(find.byType(FloatingActionButton));
+      expect(lastTask.bottom, lessThan(button.top));
     });
 
     testWidgets(
@@ -577,8 +670,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // The search field is the one that says "Search tasks"; the other
-    // TextField on the page is the quick-add box.
+    // The search field is the TextField that says "Search tasks".
     Future<void> typeSearch(WidgetTester tester, String text) async {
       await tester.enterText(
         find.widgetWithText(TextField, 'Search tasks'),
@@ -628,9 +720,6 @@ void main() {
       tester,
     ) async {
       await _pumpPage(tester);
-      // Quick add keeps the keyboard open after adding, so it still has focus.
-      await _addTask(tester, 'Buy milk');
-
       await openSearch(tester);
 
       final searchInput = find.descendant(
@@ -672,12 +761,7 @@ void main() {
       await openSearch(tester);
       await typeSearch(tester, 'milk');
 
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Add a task'),
-        'Pay rent',
-      );
-      await tester.tap(find.byTooltip('Add task'));
-      await tester.pumpAndSettle();
+      await _addTask(tester, 'Pay rent');
 
       expect(find.text('Pay rent'), findsOneWidget);
       expect(find.text('Buy milk'), findsOneWidget);

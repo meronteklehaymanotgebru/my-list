@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/clock.dart';
+import '../../../../core/spacing.dart';
 import '../../../../shared/widgets/app_drawer.dart';
 import '../../domain/todo.dart';
 import '../providers/todo_filter.dart';
 import '../providers/todos_notifier.dart';
 import '../todo_actions.dart';
 import '../widgets/todo_filter_bar.dart';
-import '../widgets/todo_quick_add.dart';
 import '../widgets/todo_tile.dart';
 import '../widgets/todos_app_bar.dart';
 import '../widgets/todos_empty_state.dart';
@@ -29,6 +29,15 @@ class TodosPage extends ConsumerWidget {
     return Scaffold(
       appBar: const TodosAppBar(),
       drawer: const AppDrawer(),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Add task',
+        onPressed: () => addTodoWithDialog(
+          context,
+          ref,
+          beforeAdd: () => _revealNewTask(ref),
+        ),
+        child: const Icon(Icons.add),
+      ),
       body: Column(
         children: [
           TodoFilterBar(
@@ -56,12 +65,15 @@ class TodosPage extends ConsumerWidget {
                     ),
             ),
           ),
-          TodoQuickAdd(onAdd: (title) => _addTodo(ref, title)),
         ],
       ),
     );
   }
 }
+
+/// Empty space under the last task so it can scroll clear of the add button:
+/// the button (56) plus its margin (16) plus a gap (16).
+const double _clearanceForAddButton = 56 + 2 * Spacing.md;
 
 class _TodoList extends ConsumerWidget {
   const _TodoList({required this.todos, required this.canReorder});
@@ -77,6 +89,7 @@ class _TodoList extends ConsumerWidget {
     final today = ref.watch(todayProvider);
 
     return ReorderableListView.builder(
+      padding: const EdgeInsets.only(bottom: _clearanceForAddButton),
       buildDefaultDragHandles: false, // we draw our own handle in each row
       onReorderItem: notifier.reorder,
       itemCount: todos.length,
@@ -101,7 +114,7 @@ class _TodoList extends ConsumerWidget {
 // --- Actions: what happens when the user taps something. -------------------
 // Kept outside build() so build only describes the screen.
 
-Future<void> _addTodo(WidgetRef ref, String title) async {
+void _revealNewTask(WidgetRef ref) {
   // A new task is neither done nor starred, and may not match the search, so
   // it would seem to vanish. Go back to All and clear the search so the user
   // sees it appear.
@@ -110,7 +123,6 @@ Future<void> _addTodo(WidgetRef ref, String title) async {
   if (filter == TodoFilter.done || filter == TodoFilter.starred) {
     ref.read(todoFilterProvider.notifier).select(TodoFilter.all);
   }
-  await ref.read(todosProvider.notifier).add(title);
 }
 
 Future<void> _clearCompleted(BuildContext context, WidgetRef ref) async {

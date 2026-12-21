@@ -33,6 +33,13 @@ void main() {
       expect((await repo.getAll()).first.dueDate, due);
     });
 
+    test('add keeps an optional note, empty by default', () async {
+      final withNote = await repo.add('Play tennis', t0, note: 'with Rigbe');
+      expect(withNote.note, 'with Rigbe');
+      expect((await repo.add('Buy milk', t0)).note, isEmpty);
+      expect((await repo.getAll()).first.note, 'with Rigbe');
+    });
+
     test('update replaces the task with the same id', () async {
       final todo = await repo.add('write tests', t0);
       await repo.update(todo.copyWith(isDone: true, title: 'write more tests'));

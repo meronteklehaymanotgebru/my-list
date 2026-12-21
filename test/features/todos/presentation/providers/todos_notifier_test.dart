@@ -154,6 +154,17 @@ void main() {
       expect(_titles(c), ['Buy milk']);
     });
 
+    test('add keeps the note, trimmed', () async {
+      final c = await _makeContainer();
+      await c
+          .read(todosProvider.notifier)
+          .add('Play tennis', note: '  Saturday morning with Rigbe ');
+      expect(
+        c.read(todosProvider).value!.single.note,
+        'Saturday morning with Rigbe',
+      );
+    });
+
     test('add ignores a blank title', () async {
       final c = await _makeContainer();
       await c.read(todosProvider.notifier).add('   ');

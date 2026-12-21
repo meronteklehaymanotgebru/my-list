@@ -22,7 +22,6 @@ class TodosAppBar extends ConsumerStatefulWidget
 }
 
 class _TodosAppBarState extends ConsumerState<TodosAppBar> {
-  final _focusNode = FocusNode();
   late final TextEditingController _controller;
   late bool _searching;
 
@@ -39,18 +38,11 @@ class _TodosAppBarState extends ConsumerState<TodosAppBar> {
   @override
   void dispose() {
     _controller.dispose();
-    _focusNode.dispose();
     super.dispose();
   }
 
   void _openSearch() {
     setState(() => _searching = true);
-    // `autofocus` is not enough: the quick-add field keeps focus after adding
-    // a task and autofocus does not take it away. Ask for focus once the
-    // search field exists (after this frame is built).
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focusNode.requestFocus();
-    });
   }
 
   void _closeSearch() {
@@ -77,7 +69,7 @@ class _TodosAppBarState extends ConsumerState<TodosAppBar> {
       title: _searching
           ? TextField(
               controller: _controller,
-              focusNode: _focusNode,
+              autofocus: true,
               textInputAction: TextInputAction.search,
               style: Theme.of(context).textTheme.titleMedium,
               decoration: const InputDecoration(

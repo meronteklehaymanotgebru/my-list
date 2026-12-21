@@ -36,12 +36,13 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   Future<List<Todo>> build() => ref.watch(todoRepositoryProvider).getAll();
 
   /// Adds a task. Blank titles are ignored.
-  Future<void> add(String title, {DateTime? dueDate}) async {
+  Future<void> add(String title, {String note = '', DateTime? dueDate}) async {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return;
     final todo = await _repo.add(
       trimmed,
       _now(),
+      note: note.trim(),
       dueDate: dueDate == null ? null : dateOnly(dueDate),
     );
     state = AsyncData([..._current, todo]);

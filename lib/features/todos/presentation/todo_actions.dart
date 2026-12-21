@@ -22,16 +22,20 @@ Future<void> editTodo(BuildContext context, WidgetRef ref, Todo todo) async {
 }
 
 /// Creates a task from the "new task" dialog, optionally due on [dueDate].
+/// [beforeAdd] runs after the user saves and before the task is added, for a
+/// screen that must adjust itself so the new task is visible.
 Future<void> addTodoWithDialog(
   BuildContext context,
   WidgetRef ref, {
   DateTime? dueDate,
+  VoidCallback? beforeAdd,
 }) async {
   final created = await showNewTodoDialog(context, dueDate: dueDate);
   if (created == null) return;
+  beforeAdd?.call();
   await ref
       .read(todosProvider.notifier)
-      .add(created.title, dueDate: created.dueDate);
+      .add(created.title, note: created.note, dueDate: created.dueDate);
 }
 
 // Deleting grabs the ScaffoldMessenger (the thing that shows snackbars) up

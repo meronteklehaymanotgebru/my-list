@@ -28,11 +28,6 @@ void main() {
           expectText('done title / note', c.onSurfaceVariant, c.surface);
           expectText('dialog text', c.onSurface, c.surfaceContainerHigh);
           expectText('dialog hint', c.onSurfaceVariant, c.surfaceContainerHigh);
-          expectText(
-            'quick-add hint',
-            c.onSurfaceVariant,
-            c.surfaceContainerHighest,
-          );
           expectText('selected filter chip', c.onPrimary, c.primary);
           expectText('swipe-delete icon', c.onErrorContainer, c.errorContainer);
           expectText('Delete task button', c.error, c.surfaceContainerHigh);
@@ -56,6 +51,18 @@ void main() {
 
       test('the unselected filter chip border is clear (3:1)', () {
         expect(contrastRatio(c.outline, c.surface), greaterThanOrEqualTo(3));
+      });
+
+      test('the + on the add button is clear on its teal (3:1)', () {
+        final button = theme.floatingActionButtonTheme;
+        expect(
+          contrastRatio(button.foregroundColor!, button.backgroundColor!),
+          greaterThanOrEqualTo(3),
+        );
+        expect(
+          contrastRatio(button.backgroundColor!, c.surface),
+          greaterThanOrEqualTo(3),
+        );
       });
 
       test('the yellow star is clear on the task box (3:1)', () {

@@ -8,6 +8,16 @@ import 'package:todo_list/core/app_routes.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 
+/// Taps the + button, types a title in the dialog and saves.
+Future<void> addTask(WidgetTester tester, String title) async {
+  await tester.tap(find.byTooltip('Add task'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const Key('edit-title')), title);
+  await tester.pump();
+  await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('the app starts on the tasks page and can add a task', (
     tester,
@@ -25,9 +35,7 @@ void main() {
     expect(find.text('My list'), findsOneWidget);
     expect(find.text('No tasks yet'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'Call mentor');
-    await tester.tap(find.byTooltip('Add task'));
-    await tester.pumpAndSettle();
+    await addTask(tester, 'Call mentor');
 
     expect(find.text('Call mentor'), findsOneWidget);
   });
@@ -133,12 +141,8 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await tester.enterText(find.byType(TextField), 'Call mentor');
-      await tester.tap(find.byTooltip('Add task'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'Buy milk');
-      await tester.tap(find.byTooltip('Add task'));
-      await tester.pumpAndSettle();
+      await addTask(tester, 'Call mentor');
+      await addTask(tester, 'Buy milk');
 
       await tester.tap(find.byTooltip('Search'));
       await tester.pumpAndSettle();

@@ -30,6 +30,11 @@ abstract final class AppTheme {
       extensions: [
         StarColor(brightness == Brightness.light ? _starLight : _starDark),
       ],
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: colorScheme.primary,
+        foregroundColor: colorScheme.onPrimary,
+        shape: const CircleBorder(),
+      ),
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
       ),
