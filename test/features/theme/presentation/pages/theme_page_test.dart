@@ -118,4 +118,23 @@ void main() {
       expect(_isSelected(tester, 'Dark'), isTrue);
     });
   });
+
+  group('ThemePage scrolling', () {
+    testWidgets('both options can be reached on a very short screen', (
+      tester,
+    ) async {
+      await _pumpThemePage(tester);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(411, 150);
+      addTearDown(tester.view.reset);
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(_option('Dark'), 50);
+      await tester.tap(_option('Dark'));
+      await tester.pumpAndSettle();
+
+      expect(_isSelected(tester, 'Dark'), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

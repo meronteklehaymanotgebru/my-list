@@ -119,4 +119,39 @@ void main() {
       expect(find.text('Urgent tasks'), findsNothing);
     });
   });
+
+  group('UrgentPage scrolling', () {
+    for (final (name, size) in [
+      ('a phone held upright', const Size(411, 891)),
+      ('a phone on its side', const Size(891, 411)),
+    ]) {
+      testWidgets('50 urgent tasks scroll to the last one on $name', (
+        tester,
+      ) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.reset);
+        await pumpUrgentApp(
+          tester,
+          dueDates: {for (var i = 1; i <= 50; i++) 'Task $i': urgentYesterday},
+          initialLocation: UrgentPage.path,
+        );
+
+        await tester.scrollUntilVisible(find.text('Task 50'), 300);
+
+        expect(find.text('Task 50'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('the empty message fits on a small screen', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(891, 250);
+      addTearDown(tester.view.reset);
+      await pumpUrgentApp(tester, initialLocation: UrgentPage.path);
+
+      expect(find.text('Nothing urgent'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
