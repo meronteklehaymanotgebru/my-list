@@ -17,11 +17,17 @@ class InMemoryTodoRepository implements TodoRepository {
   }
 
   @override
-  Future<Todo> add(String title) async {
+  Future<Todo> add(String title, DateTime createdAt) async {
     // A new task goes last: its position is its id. Every existing position is
     // either an older id or a list index, and both are smaller than a new id.
     final id = ++_lastId;
-    final todo = Todo(id: id, title: title, position: id);
+    final todo = Todo(
+      id: id,
+      title: title,
+      createdAt: createdAt,
+      updatedAt: createdAt,
+      position: id,
+    );
     _todos[todo.id] = todo;
     return todo;
   }

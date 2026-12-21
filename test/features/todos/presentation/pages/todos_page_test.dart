@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/app/theme.dart';
+import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
 import 'package:todo_list/features/todos/presentation/pages/todos_page.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 import 'package:todo_list/shared/widgets/ruled_paper.dart';
+
+/// The time all test tasks are created at, and the time the fake clock shows.
+final _created = DateTime(2026, 12, 21, 10, 51);
+var _clockNow = _created;
 
 /// Builds the page with a repository we control (like rendering a React
 /// component inside a test provider). Optionally starts with some tasks.
@@ -16,25 +21,29 @@ Future<InMemoryTodoRepository> _pumpPage(
   List<String> starredTitles = const [],
   Map<String, String> notes = const {}, // title -> note
 }) async {
+  _clockNow = _created;
   final repo = InMemoryTodoRepository();
   for (final title in titles) {
-    final todo = await repo.add(title);
+    final todo = await repo.add(title, _created);
     final note = notes[title];
     if (note != null) await repo.update(todo.copyWith(note: note));
   }
   for (final title in doneTitles) {
-    final todo = await repo.add(title);
+    final todo = await repo.add(title, _created);
     await repo.update(todo.copyWith(isDone: true));
   }
 
   for (final title in starredTitles) {
-    final todo = await repo.add(title);
+    final todo = await repo.add(title, _created);
     await repo.update(todo.copyWith(isStarred: true));
   }
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [todoRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        todoRepositoryProvider.overrideWithValue(repo),
+        clockProvider.overrideWithValue(() => _clockNow),
+      ],
       child: MaterialApp(theme: AppTheme.light, home: const TodosPage()),
     ),
   );
@@ -214,7 +223,8 @@ void main() {
         for (final row in tester.widgetList(find.byType(Dismissible)))
           tester.getSize(find.byWidget(row)).height,
       ];
-      expect(heights, [48, 48, 72]);
+      // title + Last edit = 2 lines; + 1 note line = 3; + 2 note lines = 4.
+      expect(heights, [48, 72, 96]);
       for (final h in heights) {
         expect(h % ruledLineHeight, 0, reason: 'row of $h dp');
         expect(h, greaterThanOrEqualTo(48));
@@ -260,6 +270,85 @@ void main() {
       }
     });
 
+    testWidgets('each row shows "Last edit" in small italic text', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['Buy milk']);
+
+      final label = find.text('Last edit: 21 Dec, 10:51 am');
+      expect(label, findsOneWidget);
+      final style = tester.widget<Text>(label).style!;
+      expect(style.fontStyle, FontStyle.italic);
+      expect(style.fontSize, lessThan(20)); // smaller than the title
+    });
+
+    testWidgets('ticking, starring and editing update the Last edit time', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['Buy milk']);
+
+      _clockNow = DateTime(2026, 12, 22, 15, 5);
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      expect(find.text('Last edit: 22 Dec, 3:05 pm'), findsOneWidget);
+
+      _clockNow = DateTime(2026, 12, 23, 9, 30);
+      await tester.tap(find.byTooltip('Star'));
+      await tester.pumpAndSettle();
+      expect(find.text('Last edit: 23 Dec, 9:30 am'), findsOneWidget);
+
+      _clockNow = DateTime(2026, 12, 24, 18, 45);
+      await tester.tap(find.text('Buy milk'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('edit-title')),
+        'Buy oat milk',
+      );
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Last edit: 24 Dec, 6:45 pm'), findsOneWidget);
+    });
+
+    testWidgets('opening and saving without changes keeps the Last edit time', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['Buy milk']);
+
+      _clockNow = DateTime(2026, 12, 22, 15, 5);
+      await tester.tap(find.text('Buy milk'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Last edit: 21 Dec, 10:51 am'), findsOneWidget);
+    });
+
+    testWidgets('dragging a row does not change any Last edit time', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['first', 'second']);
+
+      _clockNow = DateTime(2026, 12, 22, 15, 5);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byIcon(Icons.drag_handle).first),
+      );
+      for (var i = 0; i < 3; i++) {
+        await gesture.moveBy(const Offset(0, 25));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      // The order really changed, yet both rows keep the old time.
+      expect(
+        tester.getTopLeft(find.text('second')).dy,
+        lessThan(tester.getTopLeft(find.text('first')).dy),
+      );
+      expect(find.text('Last edit: 21 Dec, 10:51 am'), findsNWidgets(2));
+      expect(find.text('Last edit: 22 Dec, 3:05 pm'), findsNothing);
+    });
+
     testWidgets('edits a task title', (tester) async {
       await _pumpPage(tester, titles: ['Buy milk']);
 
@@ -298,8 +387,8 @@ void main() {
 
     testWidgets('a task without a note shows no subtitle', (tester) async {
       await _pumpPage(tester, titles: ['Buy milk']);
-      // Only the title is written on the row, no second text line.
-      expect(find.byType(RuledText), findsOneWidget);
+      // Only the title and the "Last edit" line are written on the row.
+      expect(find.byType(RuledText), findsNWidgets(2));
     });
 
     testWidgets('cannot save the edit dialog with a blank title', (

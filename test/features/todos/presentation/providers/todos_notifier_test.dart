@@ -1,12 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
 import 'package:todo_list/features/todos/presentation/providers/todo_filter.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 
+/// The time the fake clock shows. Tests move it with `clockNow = ...` to
+/// "wait" without sleeping.
+var clockNow = DateTime(2026, 12, 21, 10, 51);
+
 Future<ProviderContainer> _makeContainer([InMemoryTodoRepository? repo]) async {
+  clockNow = DateTime(2026, 12, 21, 10, 51);
   final container = ProviderContainer(
     overrides: [
+      clockProvider.overrideWithValue(() => clockNow),
       todoRepositoryProvider.overrideWithValue(
         repo ?? InMemoryTodoRepository(),
       ),
@@ -21,6 +28,117 @@ List<String> _titles(ProviderContainer c) =>
     c.read(todosProvider).requireValue.map((t) => t.title).toList();
 
 void main() {
+  group('last edited time', () {
+    final created = DateTime(2026, 12, 21, 10, 51);
+    final later = DateTime(2026, 12, 22, 15, 5);
+
+    Future<ProviderContainer> withOneTask() async {
+      final c = await _makeContainer();
+      await c.read(todosProvider.notifier).add('Buy milk');
+      return c;
+    }
+
+    test('a new task is created and last edited at the current time', () async {
+      final c = await withOneTask();
+      final todo = c.read(todosProvider).requireValue.single;
+      expect(todo.createdAt, created);
+      expect(todo.updatedAt, created);
+    });
+
+    test(
+      'editing the title or note changes updatedAt, not createdAt',
+      () async {
+        final c = await withOneTask();
+        clockNow = later;
+        await c
+            .read(todosProvider.notifier)
+            .edit(
+              c.read(todosProvider).requireValue.single,
+              title: 'Buy oat milk',
+              note: '',
+            );
+
+        final todo = c.read(todosProvider).requireValue.single;
+        expect(todo.updatedAt, later);
+        expect(todo.createdAt, created);
+      },
+    );
+
+    test('ticking a task changes updatedAt', () async {
+      final c = await withOneTask();
+      clockNow = later;
+      await c
+          .read(todosProvider.notifier)
+          .toggle(c.read(todosProvider).requireValue.single);
+      expect(c.read(todosProvider).requireValue.single.updatedAt, later);
+    });
+
+    test('starring a task changes updatedAt', () async {
+      final c = await withOneTask();
+      clockNow = later;
+      await c
+          .read(todosProvider.notifier)
+          .toggleStar(c.read(todosProvider).requireValue.single);
+      expect(c.read(todosProvider).requireValue.single.updatedAt, later);
+    });
+
+    test('an edit that changes nothing does not change updatedAt', () async {
+      final c = await withOneTask();
+      clockNow = later;
+      await c
+          .read(todosProvider.notifier)
+          .edit(
+            c.read(todosProvider).requireValue.single,
+            title: 'Buy milk',
+            note: '',
+          );
+      expect(c.read(todosProvider).requireValue.single.updatedAt, created);
+    });
+
+    test('dragging to reorder does not change updatedAt', () async {
+      final repo = InMemoryTodoRepository();
+      final c = await _makeContainer(repo);
+      final notifier = c.read(todosProvider.notifier);
+      await notifier.add('a');
+      await notifier.add('b');
+
+      clockNow = later;
+      await notifier.reorder(0, 1);
+
+      expect(_titles(c), ['b', 'a']);
+      for (final todo in c.read(todosProvider).requireValue) {
+        expect(todo.updatedAt, created, reason: todo.title);
+      }
+      for (final todo in await repo.getAll()) {
+        expect(todo.updatedAt, created, reason: 'saved ${todo.title}');
+      }
+    });
+
+    test('undoing a delete keeps the original updatedAt', () async {
+      final c = await withOneTask();
+      final notifier = c.read(todosProvider.notifier);
+      final todo = c.read(todosProvider).requireValue.single;
+
+      clockNow = later;
+      await notifier.delete(todo);
+      await notifier.restore([todo]);
+
+      expect(c.read(todosProvider).requireValue.single.updatedAt, created);
+    });
+
+    test('the new time is saved to the repository', () async {
+      final repo = InMemoryTodoRepository();
+      final c = await _makeContainer(repo);
+      final notifier = c.read(todosProvider.notifier);
+      await notifier.add('Buy milk');
+
+      clockNow = later;
+      await notifier.toggle(c.read(todosProvider).requireValue.single);
+
+      expect((await repo.getAll()).single.updatedAt, later);
+    });
+  });
+
   group('TodosNotifier', () {
     test('starts with an empty list', () async {
       final c = await _makeContainer();

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/date_format.dart';
 import '../../../../core/spacing.dart';
 import '../../../../shared/widgets/ruled_paper.dart';
 import '../../domain/todo.dart';
@@ -35,6 +36,7 @@ class TodoTile extends StatelessWidget {
   // paper text is a little bigger than the usual 16 and 14.
   static const double _titleSize = 20;
   static const double _noteSize = 18;
+  static const double _lastEditSize = 15;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +60,12 @@ class TodoTile extends StatelessWidget {
         : textTheme.bodyLarge!.copyWith(fontSize: _titleSize);
     final noteStyle = textTheme.bodyMedium!.copyWith(
       fontSize: _noteSize,
+      color: colors.onSurfaceVariant,
+    );
+
+    final lastEditStyle = textTheme.bodySmall!.copyWith(
+      fontSize: _lastEditSize,
+      fontStyle: FontStyle.italic,
       color: colors.onSurfaceVariant,
     );
 
@@ -108,6 +116,13 @@ class TodoTile extends StatelessWidget {
                           RuledText(todo.title, style: titleStyle, maxLines: 1),
                           if (todo.note.isNotEmpty)
                             RuledText(todo.note, style: noteStyle, maxLines: 2),
+                          // The last line of the row, like a date jotted at
+                          // the bottom of a notebook entry.
+                          RuledText(
+                            'Last edit: ${formatLastEdit(todo.updatedAt)}',
+                            style: lastEditStyle,
+                            maxLines: 1,
+                          ),
                         ],
                       ),
                     ),

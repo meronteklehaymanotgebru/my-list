@@ -4,6 +4,8 @@ class Todo {
   const Todo({
     required this.id,
     required this.title,
+    required this.createdAt,
+    required this.updatedAt,
     this.note = '',
     this.isDone = false,
     this.isStarred = false,
@@ -12,6 +14,12 @@ class Todo {
 
   final int id;
   final String title;
+
+  /// When the task was created.
+  final DateTime createdAt;
+
+  /// When it was last edited, ticked or starred. Dragging does not count.
+  final DateTime updatedAt;
 
   /// Optional longer text under the title. Empty means "no note".
   final String note;
@@ -23,6 +31,7 @@ class Todo {
 
   Todo copyWith({
     String? title,
+    DateTime? updatedAt,
     String? note,
     bool? isDone,
     bool? isStarred,
@@ -31,6 +40,8 @@ class Todo {
     return Todo(
       id: id,
       title: title ?? this.title,
+      createdAt: createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       note: note ?? this.note,
       isDone: isDone ?? this.isDone,
       isStarred: isStarred ?? this.isStarred,

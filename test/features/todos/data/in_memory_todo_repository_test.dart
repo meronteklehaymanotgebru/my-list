@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
 
 void main() {
+  final t0 = DateTime(2026, 12, 21, 10, 51);
   late InMemoryTodoRepository repo;
 
   setUp(() => repo = InMemoryTodoRepository());
@@ -12,15 +13,21 @@ void main() {
     });
 
     test('add gives each task a new id and keeps the order', () async {
-      final a = await repo.add('first');
-      final b = await repo.add('second');
+      final a = await repo.add('first', t0);
+      final b = await repo.add('second', t0);
 
       expect(a.id, isNot(b.id));
       expect((await repo.getAll()).map((t) => t.title), ['first', 'second']);
     });
 
+    test('add stores the creation time as created and last edited', () async {
+      final todo = await repo.add('first', t0);
+      expect(todo.createdAt, t0);
+      expect(todo.updatedAt, t0);
+    });
+
     test('update replaces the task with the same id', () async {
-      final todo = await repo.add('write tests');
+      final todo = await repo.add('write tests', t0);
       await repo.update(todo.copyWith(isDone: true, title: 'write more tests'));
 
       final stored = (await repo.getAll()).single;
@@ -29,7 +36,7 @@ void main() {
     });
 
     test('update ignores a task that does not exist', () async {
-      final ghost = (await repo.add('temp'));
+      final ghost = (await repo.add('temp', t0));
       await repo.delete(ghost.id);
       await repo.update(ghost.copyWith(title: 'back from the dead'));
 
@@ -37,16 +44,16 @@ void main() {
     });
 
     test('delete removes only that task', () async {
-      final a = await repo.add('a');
-      await repo.add('b');
+      final a = await repo.add('a', t0);
+      await repo.add('b', t0);
       await repo.delete(a.id);
 
       expect((await repo.getAll()).map((t) => t.title), ['b']);
     });
 
     test('deleteCompleted removes done tasks and keeps active ones', () async {
-      final a = await repo.add('a');
-      await repo.add('b');
+      final a = await repo.add('a', t0);
+      await repo.add('b', t0);
       await repo.update(a.copyWith(isDone: true));
       await repo.deleteCompleted();
 
@@ -54,33 +61,33 @@ void main() {
     });
 
     test('reorder saves the new order', () async {
-      final a = await repo.add('a');
-      final b = await repo.add('b');
-      final c = await repo.add('c');
+      final a = await repo.add('a', t0);
+      final b = await repo.add('b', t0);
+      final c = await repo.add('c', t0);
       await repo.reorder([c.id, a.id, b.id]);
 
       expect((await repo.getAll()).map((t) => t.title), ['c', 'a', 'b']);
     });
 
     test('a task added after a reorder goes last', () async {
-      final a = await repo.add('a');
-      final b = await repo.add('b');
+      final a = await repo.add('a', t0);
+      final b = await repo.add('b', t0);
       await repo.reorder([b.id, a.id]);
-      await repo.add('c');
+      await repo.add('c', t0);
 
       expect((await repo.getAll()).map((t) => t.title), ['b', 'a', 'c']);
     });
 
     test('reorder ignores ids that do not exist', () async {
-      final a = await repo.add('a');
+      final a = await repo.add('a', t0);
       await repo.reorder([999, a.id]);
 
       expect((await repo.getAll()).map((t) => t.title), ['a']);
     });
 
     test('restore puts a deleted task back in its old position', () async {
-      final a = await repo.add('a');
-      await repo.add('b');
+      final a = await repo.add('a', t0);
+      await repo.add('b', t0);
       await repo.delete(a.id);
       await repo.restore([a]);
 
@@ -88,10 +95,10 @@ void main() {
     });
 
     test('ids stay unique after restoring', () async {
-      final a = await repo.add('a');
+      final a = await repo.add('a', t0);
       await repo.delete(a.id);
       await repo.restore([a]);
-      final b = await repo.add('b');
+      final b = await repo.add('b', t0);
 
       expect(b.id, isNot(a.id));
     });

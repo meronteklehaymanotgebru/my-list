@@ -9,8 +9,9 @@ abstract interface class TodoRepository {
   /// All tasks in list order.
   Future<List<Todo>> getAll();
 
-  /// Creates a task with a new id and returns it.
-  Future<Todo> add(String title);
+  /// Creates a task with a new id and returns it. [createdAt] is also its
+  /// first "last edited" time.
+  Future<Todo> add(String title, DateTime createdAt);
 
   /// Replaces the stored task that has the same id.
   Future<void> update(Todo todo);

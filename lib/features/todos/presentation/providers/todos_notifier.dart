@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/clock.dart';
 import '../../domain/todo.dart';
 import '../../domain/todo_repository.dart';
 
@@ -28,6 +29,8 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
 
   List<Todo> get _current => state.value ?? const [];
 
+  DateTime _now() => ref.read(clockProvider)();
+
   @override
   Future<List<Todo>> build() => ref.watch(todoRepositoryProvider).getAll();
 
@@ -35,7 +38,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   Future<void> add(String title) async {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return;
-    final todo = await _repo.add(trimmed);
+    final todo = await _repo.add(trimmed, _now());
     state = AsyncData([..._current, todo]);
   }
 
@@ -91,10 +94,16 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     () => _repo.restore(todos),
   );
 
-  Future<void> _replace(Todo updated) => _change(
-    (list) => [for (final t in list) t.id == updated.id ? updated : t],
-    () => _repo.update(updated),
-  );
+  /// Saves a changed task and stamps it with the time of the change. Only
+  /// edit, tick and star come through here; reorder and restore do not, so
+  /// they leave "last edited" alone.
+  Future<void> _replace(Todo changed) {
+    final updated = changed.copyWith(updatedAt: _now());
+    return _change(
+      (list) => [for (final t in list) t.id == updated.id ? updated : t],
+      () => _repo.update(updated),
+    );
+  }
 
   /// Shows [change] on screen immediately, then saves it with [persist].
   Future<void> _change(
