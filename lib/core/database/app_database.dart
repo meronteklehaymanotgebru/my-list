@@ -16,7 +16,6 @@ class Todos extends Table {
   TextColumn get repeat => text().withDefault(const Constant('none'))();
 }
 
-/// Small named values, such as the Light or Dark choice.
 @DataClassName('SettingRow')
 class Settings extends Table {
   TextColumn get key => text()();

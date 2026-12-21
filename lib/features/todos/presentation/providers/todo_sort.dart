@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/todo.dart';
 
-/// How the list is ordered. Manual is the order the user dragged it into.
 enum TodoSort {
   manual('Manual'),
   dueDate('Due date'),
@@ -13,7 +12,6 @@ enum TodoSort {
   const TodoSort(this.label);
   final String label;
 
-  /// Returns a new list in this order, ties broken by manual position.
   List<Todo> apply(List<Todo> todos) {
     final compare = switch (this) {
       TodoSort.manual => Todo.byPosition,
@@ -36,7 +34,6 @@ enum TodoSort {
   }
 }
 
-/// Earliest due date first, so overdue tasks lead. No due date goes last.
 int _byDueDate(Todo a, Todo b) {
   final aDue = a.dueDate;
   final bDue = b.dueDate;

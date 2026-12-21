@@ -5,7 +5,6 @@ import '../domain/repeat.dart';
 import '../domain/todo.dart';
 import '../domain/todo_repository.dart';
 
-/// Phase 2 storage: tasks are saved in the database on the phone.
 class DriftTodoRepository implements TodoRepository {
   DriftTodoRepository(this._db);
 

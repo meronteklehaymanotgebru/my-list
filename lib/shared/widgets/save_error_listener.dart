@@ -4,8 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/save_error.dart';
 import '../../core/spacing.dart';
 
-/// Shows a snackbar whenever something fails to save, on whichever page is
-/// open. Wrap the whole app in it.
 class SaveErrorListener extends ConsumerWidget {
   const SaveErrorListener({super.key, required this.child});
 

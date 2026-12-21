@@ -6,8 +6,6 @@ import '../../../../core/star_color.dart';
 import '../providers/todo_filter.dart';
 import '../providers/todo_sort.dart';
 
-/// Opens the filter and sort sheet. Picking an option applies it and closes the
-/// sheet.
 Future<void> showTodoFilterSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
@@ -104,7 +102,6 @@ class _OptionTile extends StatelessWidget {
   final VoidCallback onTap;
   final Widget? leading;
 
-  /// How many tasks the option shows (filters only).
   final int? count;
 
   @override

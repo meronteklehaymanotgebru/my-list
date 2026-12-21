@@ -11,12 +11,9 @@ import '../../../todos/presentation/widgets/todo_tile.dart';
 import '../providers/calendar_providers.dart';
 import '../widgets/calendar_month.dart';
 
-/// A month calendar with the day's tasks under it and a button to add a task
-/// due that day.
 class CalendarPage extends ConsumerStatefulWidget {
   const CalendarPage({super.key, this.drawer});
 
-  /// The side menu, given by whoever builds the page.
   final Widget? drawer;
 
   @override

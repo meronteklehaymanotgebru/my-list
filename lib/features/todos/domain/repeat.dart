@@ -1,4 +1,3 @@
-/// How often a task comes back after it is ticked.
 enum Repeat {
   none('Never'),
   daily('Every day'),

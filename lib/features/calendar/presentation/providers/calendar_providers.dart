@@ -5,7 +5,6 @@ import '../../../../core/dates.dart';
 import '../../../todos/domain/todo.dart';
 import '../../../todos/presentation/providers/todos_notifier.dart';
 
-/// The day picked in the calendar. Starts on today.
 class SelectedDayNotifier extends Notifier<DateTime> {
   @override
   DateTime build() => ref.read(todayProvider);
@@ -17,7 +16,6 @@ final selectedDayProvider = NotifierProvider<SelectedDayNotifier, DateTime>(
   SelectedDayNotifier.new,
 );
 
-/// Every task with a due date, grouped by that day.
 final todosByDayProvider = Provider<Map<DateTime, List<Todo>>>((ref) {
   final todos = ref.watch(todosProvider).value ?? const <Todo>[];
   final byDay = <DateTime, List<Todo>>{};
@@ -28,7 +26,6 @@ final todosByDayProvider = Provider<Map<DateTime, List<Todo>>>((ref) {
   return byDay;
 });
 
-/// The tasks due on the selected day, in list order.
 final selectedDayTodosProvider = Provider<List<Todo>>((ref) {
   final day = ref.watch(selectedDayProvider);
   return ref.watch(todosByDayProvider)[day] ?? const [];

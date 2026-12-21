@@ -4,7 +4,6 @@ import '../../domain/todo.dart';
 import 'todo_sort.dart';
 import 'todos_notifier.dart';
 
-/// Which tasks the list shows.
 enum TodoFilter {
   all('All'),
   active('Active'),
@@ -33,7 +32,6 @@ final todoFilterProvider = NotifierProvider<TodoFilterNotifier, TodoFilter>(
   TodoFilterNotifier.new,
 );
 
-/// The text typed in the search box ("" = not searching).
 class TodoSearchNotifier extends Notifier<String> {
   @override
   String build() => '';
@@ -53,7 +51,6 @@ bool _matchesSearch(Todo todo, String query) {
       todo.note.toLowerCase().contains(q);
 }
 
-/// The tasks to show: filtered, then searched, then sorted.
 final visibleTodosProvider = Provider<AsyncValue<List<Todo>>>((ref) {
   final filter = ref.watch(todoFilterProvider);
   final query = ref.watch(todoSearchProvider);
@@ -82,8 +79,6 @@ final canReorderProvider = Provider<bool>(
       ref.watch(todoSortProvider) == TodoSort.manual,
 );
 
-/// How many tasks each filter shows (the numbers in the filter sheet), whatever
-/// is searched.
 final filterCountsProvider = Provider<Map<TodoFilter, int>>((ref) {
   final todos = ref.watch(todosProvider).value ?? const <Todo>[];
   return {

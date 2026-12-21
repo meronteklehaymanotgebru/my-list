@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Asks before a task is deleted. Returns true only if the user taps Delete.
 Future<bool> confirmDeleteTodo(BuildContext context, String title) async {
   final confirmed = await showDialog<bool>(
     context: context,

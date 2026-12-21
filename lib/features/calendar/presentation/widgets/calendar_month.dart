@@ -3,8 +3,6 @@ import 'package:table_calendar/table_calendar.dart';
 
 import '../../../../core/dates.dart' show dateOnly;
 
-/// The month grid from `table_calendar`, in the app theme, with a dot on days
-/// that have tasks.
 class CalendarMonth extends StatelessWidget {
   const CalendarMonth({
     super.key,

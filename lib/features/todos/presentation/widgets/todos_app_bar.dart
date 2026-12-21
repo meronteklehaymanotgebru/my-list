@@ -4,13 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/todo_filter.dart';
 import 'todo_filter_sheet.dart';
 
-/// The top bar: the title, extra buttons, search and the filter button. Search
-/// swaps the title for a text field.
 class TodosAppBar extends ConsumerStatefulWidget
     implements PreferredSizeWidget {
   const TodosAppBar({super.key, this.extraActions = const []});
 
-  /// Buttons shown before the search icon (the urgent bell).
   final List<Widget> extraActions;
 
   @override

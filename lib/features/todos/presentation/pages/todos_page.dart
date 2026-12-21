@@ -13,14 +13,11 @@ import '../widgets/todo_tile.dart';
 import '../widgets/todos_app_bar.dart';
 import '../widgets/todos_empty_state.dart';
 
-/// The main screen: the task list.
 class TodosPage extends ConsumerStatefulWidget {
   const TodosPage({super.key, this.extraActions = const [], this.drawer});
 
-  /// Extra app bar buttons, given by whoever builds the page.
   final List<Widget> extraActions;
 
-  /// The side menu, given by whoever builds the page.
   final Widget? drawer;
 
   @override
@@ -36,7 +33,6 @@ class _TodosPageState extends ConsumerState<TodosPage> {
     super.dispose();
   }
 
-  /// A new task goes to the top, so bring the top into view.
   void _scrollToTop() {
     if (!_scrollController.hasClients) return;
     _scrollController.animateTo(

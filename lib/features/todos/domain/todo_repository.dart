@@ -1,7 +1,6 @@
 import 'repeat.dart';
 import 'todo.dart';
 
-/// What the app needs from storage. The UI only knows this interface.
 abstract interface class TodoRepository {
   Future<List<Todo>> getAll();
 
@@ -18,7 +17,6 @@ abstract interface class TodoRepository {
 
   Future<void> delete(int id);
 
-  /// Saves a new order: `orderedIds[0]` goes first, and so on.
   Future<void> reorder(List<int> orderedIds);
 
   /// Puts back a deleted task (for "Undo"), keeping its id.

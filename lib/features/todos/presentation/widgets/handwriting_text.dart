@@ -5,7 +5,6 @@ const String _handwritingFont = 'PatrickHand';
 /// One line of text is 24dp at normal size (3 steps of the 8dp grid).
 const double _textLineHeight = 24;
 
-/// One text line's height. It grows with the phone's font size.
 double textLineHeightOf(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(_textLineHeight);
 

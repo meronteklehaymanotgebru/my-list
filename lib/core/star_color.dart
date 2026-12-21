@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// The yellow of a starred task, added to the theme as a custom value.
 @immutable
 class StarColor extends ThemeExtension<StarColor> {
   const StarColor(this.color);

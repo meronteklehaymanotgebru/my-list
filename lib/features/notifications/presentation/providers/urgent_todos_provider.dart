@@ -4,7 +4,6 @@ import '../../../../core/clock.dart';
 import '../../../todos/domain/todo.dart';
 import '../../../todos/presentation/providers/todos_notifier.dart';
 
-/// Urgent tasks (see [Todo.isUrgent]), longest overdue first.
 final urgentTodosProvider = Provider<List<Todo>>((ref) {
   final todos = ref.watch(todosProvider).value ?? const <Todo>[];
   final today = ref.watch(todayProvider);

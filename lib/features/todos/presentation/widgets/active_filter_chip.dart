@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/spacing.dart';
 import '../providers/todo_filter.dart';
 
-/// "Showing: Starred (4)  x" under the app bar while a filter is on.
 class ActiveFilterChip extends StatelessWidget {
   const ActiveFilterChip({
     super.key,

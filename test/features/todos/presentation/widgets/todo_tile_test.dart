@@ -61,7 +61,9 @@ void main() {
         expect(_bar(tester), colors.error);
       });
 
-      testWidgets('is the tertiary colour for a task due today', (tester) async {
+      testWidgets('is the tertiary colour for a task due today', (
+        tester,
+      ) async {
         await _pump(tester, _todo(dueDate: _today), theme);
         expect(_bar(tester), colors.tertiary);
       });

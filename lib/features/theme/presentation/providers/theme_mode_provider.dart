@@ -17,7 +17,6 @@ final themeRepositoryProvider = Provider<ThemeRepository>(
 /// if nothing is saved.
 final savedThemeModeProvider = Provider<ThemeMode>((ref) => ThemeMode.light);
 
-/// Which look the app uses: Light or Dark. A new choice is saved.
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   @override
   ThemeMode build() => ref.read(savedThemeModeProvider);

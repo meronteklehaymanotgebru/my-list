@@ -1,7 +1,6 @@
 import '../../../core/dates.dart';
 import 'repeat.dart';
 
-/// A single task. Immutable: change it with [copyWith].
 class Todo {
   const Todo({
     required this.id,
@@ -28,17 +27,12 @@ class Todo {
   final bool isDone;
   final bool isStarred;
 
-  /// Where it sits in the list. Smaller comes first.
   final int position;
 
-  /// The day it is due (no time of day), or null.
   final DateTime? dueDate;
 
-  /// Comes back after it is ticked. Only used when there is a due date.
   final Repeat repeat;
 
-  /// Past its due date and not done. [today] is passed in so tests can pick the
-  /// day.
   bool isOverdue(DateTime today) {
     final due = dueDate;
     return due != null && !isDone && due.isBefore(dateOnly(today));
@@ -90,7 +84,6 @@ class Todo {
     );
   }
 
-  /// List order: by position, then id.
   static int byPosition(Todo a, Todo b) {
     final byPos = a.position.compareTo(b.position);
     return byPos != 0 ? byPos : a.id.compareTo(b.id);

@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/spacing.dart';
 
-/// An icon, a title and a hint for an empty list, and an optional [action]
-/// button. Scrolls when the screen is short.
 class EmptyMessage extends StatelessWidget {
   const EmptyMessage({
     super.key,

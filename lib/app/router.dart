@@ -10,8 +10,6 @@ import '../features/todos/presentation/pages/todos_page.dart';
 import '../features/todos/presentation/widgets/task_progress.dart';
 import '../shared/widgets/app_drawer.dart';
 
-// The router fills the side menu, so it is the only place that knows which
-// features appear in it.
 const _drawer = AppDrawer(header: TaskProgress(), footer: DarkModeSwitch());
 
 final routerProvider = Provider<GoRouter>((ref) {

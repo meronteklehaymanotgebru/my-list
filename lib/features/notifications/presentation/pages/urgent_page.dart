@@ -9,7 +9,6 @@ import '../../../todos/presentation/todo_actions.dart';
 import '../../../todos/presentation/widgets/todo_tile.dart';
 import '../providers/urgent_todos_provider.dart';
 
-/// Overdue or due today, overdue first. Opened from the bell.
 class UrgentPage extends ConsumerWidget {
   const UrgentPage({super.key});
 

@@ -10,10 +10,8 @@ import '../../core/spacing.dart';
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key, this.header, this.footer});
 
-  /// Shown under the title.
   final Widget? header;
 
-  /// Shown under the destinations.
   final Widget? footer;
 
   @override

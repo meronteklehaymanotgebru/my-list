@@ -9,8 +9,6 @@ import '../../domain/repeat.dart';
 import '../../domain/todo.dart';
 import 'handwriting_text.dart';
 
-/// One task as a bordered box. Swipe left to delete, tap to edit. It knows
-/// nothing about Riverpod.
 class TodoTile extends StatelessWidget {
   const TodoTile({
     super.key,
@@ -31,7 +29,6 @@ class TodoTile extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
-  /// This row's index, which shows a drag handle. Null hides it.
   final int? reorderIndex;
 
   // Checkbox, star and handle are 48dp touch targets; the title line is centred
@@ -248,8 +245,6 @@ class _SwipeToDeleteState extends State<_SwipeToDelete> {
   }
 }
 
-/// "Due 21 Dec", or "Overdue: 21 Dec" with a warning icon, so it is not colour
-/// alone. A repeating task adds "· Every week".
 class _DueLine extends StatelessWidget {
   const _DueLine({
     required this.due,

@@ -8,7 +8,6 @@ import '../../domain/repeat.dart';
 import '../../domain/todo.dart';
 import 'todo_delete_confirm_dialog.dart';
 
-/// What the dialog returns: the new values.
 typedef TodoEdit = ({
   String title,
   String note,
@@ -36,7 +35,6 @@ Future<TodoEdit?> showTodoEditDialog(
   );
 }
 
-/// The same dialog, empty. [dueDate] pre-fills the due date.
 Future<TodoEdit?> showNewTodoDialog(BuildContext context, {DateTime? dueDate}) {
   return showDialog<TodoEdit>(
     context: context,
@@ -50,7 +48,6 @@ Future<TodoEdit?> showNewTodoDialog(BuildContext context, {DateTime? dueDate}) {
   );
 }
 
-// Stateful for the text controllers and the chosen date.
 class _TodoDialog extends ConsumerStatefulWidget {
   const _TodoDialog({
     required this.heading,

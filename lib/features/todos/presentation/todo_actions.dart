@@ -7,8 +7,6 @@ import '../domain/todo.dart';
 import 'providers/todos_notifier.dart';
 import 'widgets/todo_edit_dialog.dart';
 
-// Actions shared by the list, the calendar and the urgent page.
-
 Future<void> editTodo(BuildContext context, WidgetRef ref, Todo todo) async {
   final edit = await showTodoEditDialog(
     context,
@@ -50,7 +48,6 @@ Future<void> addTodoWithDialog(
   afterAdd?.call();
 }
 
-/// Ticks a task. A repeating one stays open, so say when it is due next.
 Future<void> toggleTodo(BuildContext context, WidgetRef ref, Todo todo) async {
   final next = await ref.read(todosProvider.notifier).toggle(todo);
   if (next == null || !context.mounted) return;

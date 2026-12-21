@@ -15,8 +15,6 @@ class SaveErrorNotifier extends Notifier<SaveError?> {
   void report(String message) => state = SaveError(message);
 }
 
-/// Where a failed save is announced. `SaveErrorListener` shows it as a
-/// snackbar.
 final saveErrorProvider = NotifierProvider<SaveErrorNotifier, SaveError?>(
   SaveErrorNotifier.new,
 );

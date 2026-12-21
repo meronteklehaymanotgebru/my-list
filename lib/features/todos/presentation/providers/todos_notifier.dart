@@ -145,7 +145,6 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     );
   }
 
-  /// [list] with the task [id] first, positions renumbered from 0.
   List<Todo> _atTop(List<Todo> list, int id) {
     final first = list.firstWhere((t) => t.id == id);
     return _numbered([first, ...list.where((t) => t.id != id)]);
@@ -155,7 +154,6 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     for (var i = 0; i < list.length; i++) list[i].copyWith(position: i),
   ];
 
-  /// Saves the order of the list now on screen.
   Future<void> _saveOrder() => _repo.reorder([for (final t in _current) t.id]);
 
   /// Updates the screen first, then saves with [persist]. Returns whether the
