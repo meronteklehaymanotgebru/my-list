@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/date_format.dart';
@@ -5,8 +7,8 @@ import '../../../../core/spacing.dart';
 import '../../../../shared/widgets/ruled_paper.dart';
 import '../../domain/todo.dart';
 
-/// One row of the list: checkbox, title, optional note and star, written on
-/// ruled paper. Swipe left to delete, tap to edit.
+/// One task as a bordered box: checkbox, title, optional note, "Last edit"
+/// line, star and drag handle. Swipe left to delete, tap to edit.
 ///
 /// A "dumb" widget: it gets data and callbacks and knows nothing about
 /// Riverpod, like a presentational React component.
@@ -30,10 +32,13 @@ class TodoTile extends StatelessWidget {
   /// This row's index in the list, which shows a drag handle. Null hides it.
   final int? reorderIndex;
 
-  static const double _controlWidth = 48;
+  // Checkbox, star and handle are 48dp touch targets. The title's text line is
+  // vertically centred on them, so checkbox and title are level.
+  static const double _controlSize = 48;
+  static const _radius = BorderRadius.all(Radius.circular(Spacing.sm));
 
   // Handwriting looks smaller than the system font at the same size, so the
-  // paper text is a little bigger than the usual 16 and 14.
+  // text is a little bigger than the usual 16 and 14.
   static const double _titleSize = 20;
   static const double _noteSize = 18;
   static const double _lastEditSize = 15;
@@ -43,10 +48,12 @@ class TodoTile extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    // The row is always a whole number of ruled lines tall (and at least 48dp),
-    // so the lines of one row continue straight into the next.
-    final minHeight =
-        ruledLinesForTouchTarget(context) * ruledLineHeightOf(context);
+    // Space above and below the text so that the first line (the title) has
+    // its centre exactly at the centre of the 48dp controls.
+    final textPadding = math.max(
+      0.0,
+      (_controlSize - ruledLineHeightOf(context)) / 2,
+    );
 
     // Done tasks: muted colour AND a strikethrough, so the difference never
     // relies on colour alone.
@@ -62,62 +69,64 @@ class TodoTile extends StatelessWidget {
       fontSize: _noteSize,
       color: colors.onSurfaceVariant,
     );
-
     final lastEditStyle = textTheme.bodySmall!.copyWith(
       fontSize: _lastEditSize,
       fontStyle: FontStyle.italic,
       color: colors.onSurfaceVariant,
     );
 
-    return Dismissible(
-      // The key tells Flutter which row is which, like `key` in React lists.
-      key: ValueKey(todo.id),
-      direction: DismissDirection.endToStart,
-      onDismissed: (_) => onDelete(),
-      background: Container(
-        color: colors.errorContainer,
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
-        child: Icon(Icons.delete_outline, color: colors.onErrorContainer),
+    // Each task is one box: a rounded outline around checkbox, text and icons.
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Spacing.md,
+        vertical: Spacing.xs,
       ),
-      child: Material(
-        color: colors.surface,
-        child: InkWell(
-          onTap: onEdit,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // The controls sit outside the ruled area, so no line is ever
-              // drawn through a checkbox, star or handle.
-              SizedBox(
-                width: _controlWidth,
-                height: minHeight,
-                child: Center(
-                  child: Checkbox(
-                    value: todo.isDone,
-                    onChanged: (_) => onToggle(),
+      child: ClipRRect(
+        // Rounds the red "delete" background to the same shape as the box.
+        borderRadius: _radius,
+        child: Dismissible(
+          // The key tells Flutter which row is which, like `key` in React lists.
+          key: ValueKey(todo.id),
+          direction: DismissDirection.endToStart,
+          onDismissed: (_) => onDelete(),
+          background: Container(
+            color: colors.errorContainer,
+            alignment: Alignment.centerRight,
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
+            child: Icon(Icons.delete_outline, color: colors.onErrorContainer),
+          ),
+          child: Material(
+            color: colors.surface,
+            clipBehavior: Clip.antiAlias, // keeps the tap ripple inside the box
+            shape: RoundedRectangleBorder(
+              borderRadius: _radius,
+              side: BorderSide(color: colors.outlineVariant),
+            ),
+            child: InkWell(
+              onTap: onEdit,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox.square(
+                    dimension: _controlSize,
+                    child: Center(
+                      child: Checkbox(
+                        value: todo.isDone,
+                        onChanged: (_) => onToggle(),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              Expanded(
-                // The paper starts here: margin line on its left edge, ruled
-                // lines behind the text.
-                child: RuledPaper(
-                  marginX: 0,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: Spacing.sm),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: minHeight),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: textPadding),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Long titles are cut with "…" so a row never ends
-                          // in the middle of a ruled line. Tap to read it all.
+                          // Long titles are cut with "…" so the box keeps a
+                          // tidy shape. Tap the box to read the whole title.
                           RuledText(todo.title, style: titleStyle, maxLines: 1),
                           if (todo.note.isNotEmpty)
                             RuledText(todo.note, style: noteStyle, maxLines: 2),
-                          // The last line of the row, like a date jotted at
-                          // the bottom of a notebook entry.
                           RuledText(
                             'Last edit: ${formatLastEdit(todo.updatedAt)}',
                             style: lastEditStyle,
@@ -127,42 +136,42 @@ class TodoTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                ),
-              ),
-              SizedBox(
-                height: minHeight,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: todo.isStarred ? 'Remove star' : 'Star',
-                      icon: Icon(
-                        todo.isStarred ? Icons.star : Icons.star_border,
-                      ),
-                      color: todo.isStarred
-                          ? colors.tertiary
-                          : colors.onSurfaceVariant,
-                      onPressed: onToggleStar,
-                    ),
-                    if (reorderIndex != null)
-                      // Starts a drag as soon as it is touched. Only the
-                      // handle drags, so the rest of the row can still be
-                      // swiped to delete.
-                      ReorderableDragStartListener(
-                        index: reorderIndex!,
-                        child: SizedBox.square(
-                          dimension: 48,
-                          child: Icon(
-                            Icons.drag_handle,
-                            semanticLabel: 'Reorder',
-                            color: colors.onSurfaceVariant,
+                  SizedBox(
+                    height: _controlSize,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: todo.isStarred ? 'Remove star' : 'Star',
+                          icon: Icon(
+                            todo.isStarred ? Icons.star : Icons.star_border,
                           ),
+                          color: todo.isStarred
+                              ? colors.tertiary
+                              : colors.onSurfaceVariant,
+                          onPressed: onToggleStar,
                         ),
-                      ),
-                  ],
-                ),
+                        if (reorderIndex != null)
+                          // Starts a drag as soon as it is touched. Only the
+                          // handle drags, so the rest of the box can still be
+                          // swiped to delete.
+                          ReorderableDragStartListener(
+                            index: reorderIndex!,
+                            child: SizedBox.square(
+                              dimension: _controlSize,
+                              child: Icon(
+                                Icons.drag_handle,
+                                semanticLabel: 'Reorder',
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

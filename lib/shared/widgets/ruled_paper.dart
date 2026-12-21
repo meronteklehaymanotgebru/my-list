@@ -16,10 +16,6 @@ const double ruledLineHeight = 24;
 double ruledLineHeightOf(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(ruledLineHeight);
 
-/// Number of ruled lines needed for a touch target of at least 48dp.
-int ruledLinesForTouchTarget(BuildContext context) =>
-    (48 / ruledLineHeightOf(context)).ceil();
-
 /// [base] with a line height that makes each text line exactly one ruled line.
 TextStyle ruledTextStyle(BuildContext context, TextStyle base) {
   final scaledSize = MediaQuery.textScalerOf(context)

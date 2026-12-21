@@ -209,7 +209,7 @@ void main() {
       expect(find.byIcon(Icons.drag_handle), findsOneWidget);
     });
 
-    testWidgets('rows are a whole number of ruled lines tall, at least 48dp', (
+    testWidgets('each task is a bordered box at least 48dp tall', (
       tester,
     ) async {
       final longNote = 'word ' * 40; // wraps, and is cut at two lines
@@ -219,56 +219,84 @@ void main() {
         notes: {'short note': 'one line', 'long note': longNote},
       );
 
+      // Title + "Last edit" line = 72dp, each note line adds 24dp.
       final heights = [
         for (final row in tester.widgetList(find.byType(Dismissible)))
           tester.getSize(find.byWidget(row)).height,
       ];
-      // title + Last edit = 2 lines; + 1 note line = 3; + 2 note lines = 4.
-      expect(heights, [48, 72, 96]);
-      for (final h in heights) {
-        expect(h % ruledLineHeight, 0, reason: 'row of $h dp');
-        expect(h, greaterThanOrEqualTo(48));
-      }
-    });
+      expect(heights, [72, 96, 120]);
 
-    testWidgets('the edit dialog has no ruled lines, only the list does', (
-      tester,
-    ) async {
-      await _pumpPage(tester, titles: ['Buy milk']);
-      expect(find.byType(RuledPaper), findsOneWidget); // the row's paper
-
-      await tester.tap(find.text('Buy milk'));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.byType(RuledPaper),
-        ),
-        findsNothing,
-      );
-      expect(find.byType(RuledPaper), findsOneWidget); // still just the row
-    });
-
-    testWidgets('no ruled line is drawn behind the checkbox, star or handle', (
-      tester,
-    ) async {
-      await _pumpPage(tester, titles: ['Buy milk']);
-
-      final paper = tester.getRect(find.byType(RuledPaper));
-      for (final control in [
-        find.byType(Checkbox),
-        find.byTooltip('Star'),
-        find.byIcon(Icons.drag_handle),
-      ]) {
-        final box = tester.getRect(control);
-        expect(
-          box.overlaps(paper),
-          isFalse,
-          reason: 'a control overlaps the ruled area',
+      // Each box has a rounded outline in the theme's border colour.
+      final border = Theme.of(tester.element(find.byType(TodosPage)))
+          .colorScheme
+          .outlineVariant;
+      for (final row in tester.widgetList(find.byType(Dismissible))) {
+        final box = tester.widget<Material>(
+          find
+              .descendant(
+                of: find.byWidget(row),
+                matching: find.byType(Material),
+              )
+              .first,
         );
+        final shape = box.shape as RoundedRectangleBorder;
+        expect(shape.side.color, border);
+        expect(shape.borderRadius, isNot(BorderRadius.zero));
       }
     });
+
+    testWidgets('checkbox, title and star are level with each other', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['Buy milk']);
+
+      final checkbox = tester.getCenter(find.byType(Checkbox)).dy;
+      final title = tester.getCenter(find.text('Buy milk')).dy;
+      final star = tester.getCenter(find.byTooltip('Star')).dy;
+      expect(title, closeTo(checkbox, 0.5));
+      expect(star, closeTo(checkbox, 0.5));
+    });
+
+    testWidgets('they stay level when the phone font size is larger', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _pumpPage(tester, titles: ['Buy milk']);
+
+      final checkbox = tester.getCenter(find.byType(Checkbox)).dy;
+      final title = tester.getCenter(find.text('Buy milk')).dy;
+      expect(title, closeTo(checkbox, 0.5));
+    });
+
+    testWidgets(
+      'the whole box, with its text and icons, is inside the border',
+      (tester) async {
+        await _pumpPage(
+          tester,
+          titles: ['Buy milk'],
+          notes: {'Buy milk': 'Oat'},
+        );
+
+        final box = tester.getRect(find.byType(Dismissible));
+        for (final inside in [
+          find.byType(Checkbox),
+          find.text('Buy milk'),
+          find.text('Oat'),
+          find.textContaining('Last edit'),
+          find.byTooltip('Star'),
+          find.byIcon(Icons.drag_handle),
+        ]) {
+          final r = tester.getRect(inside);
+          expect(box.contains(r.topLeft), isTrue, reason: '$inside top-left');
+          expect(
+            box.contains(r.bottomRight - const Offset(0.5, 0.5)),
+            isTrue,
+            reason: '$inside bottom-right',
+          );
+        }
+      },
+    );
 
     testWidgets('each row shows "Last edit" in small italic text', (
       tester,
