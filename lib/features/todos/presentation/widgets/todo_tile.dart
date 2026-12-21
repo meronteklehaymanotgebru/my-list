@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/spacing.dart';
 import '../../domain/todo.dart';
 
-/// One row of the list: checkbox + title. Swipe left to delete, tap to edit.
+/// One row of the list: checkbox, title and star. Swipe left to delete, tap to edit.
 ///
 /// A "dumb" widget: it gets data and callbacks and knows nothing about
 /// Riverpod, like a presentational React component.
@@ -12,12 +12,14 @@ class TodoTile extends StatelessWidget {
     super.key,
     required this.todo,
     required this.onToggle,
+    required this.onToggleStar,
     required this.onEdit,
     required this.onDelete,
   });
 
   final Todo todo;
   final VoidCallback onToggle;
+  final VoidCallback onToggleStar;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -52,6 +54,12 @@ class TodoTile extends StatelessWidget {
         minTileHeight: 56,
         leading: Checkbox(value: todo.isDone, onChanged: (_) => onToggle()),
         title: Text(todo.title, style: titleStyle),
+        trailing: IconButton(
+          tooltip: todo.isStarred ? 'Remove star' : 'Star',
+          icon: Icon(todo.isStarred ? Icons.star : Icons.star_border),
+          color: todo.isStarred ? colors.tertiary : colors.onSurfaceVariant,
+          onPressed: onToggleStar,
+        ),
         onTap: onEdit,
       ),
     );

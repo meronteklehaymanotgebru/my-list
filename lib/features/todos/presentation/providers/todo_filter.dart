@@ -7,7 +7,8 @@ import 'todos_notifier.dart';
 enum TodoFilter {
   all('All'),
   active('Active'),
-  done('Done');
+  done('Done'),
+  starred('Starred');
 
   const TodoFilter(this.label);
   final String label;
@@ -16,6 +17,7 @@ enum TodoFilter {
     TodoFilter.all => true,
     TodoFilter.active => !todo.isDone,
     TodoFilter.done => todo.isDone,
+    TodoFilter.starred => todo.isStarred,
   };
 }
 

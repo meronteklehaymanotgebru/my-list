@@ -70,6 +70,18 @@ void main() {
       expect(c.read(todosProvider).requireValue.single.isDone, isFalse);
     });
 
+    test('toggleStar stars and un-stars a task', () async {
+      final c = await _makeContainer();
+      final notifier = c.read(todosProvider.notifier);
+      await notifier.add('Buy milk');
+
+      await notifier.toggleStar(c.read(todosProvider).requireValue.single);
+      expect(c.read(todosProvider).requireValue.single.isStarred, isTrue);
+
+      await notifier.toggleStar(c.read(todosProvider).requireValue.single);
+      expect(c.read(todosProvider).requireValue.single.isStarred, isFalse);
+    });
+
     test(
       'delete removes the task and restore brings it back in place',
       () async {
@@ -153,6 +165,15 @@ void main() {
       final c = await withTwoTasks();
       c.read(todoFilterProvider.notifier).select(TodoFilter.done);
       expect(visible(c), ['finished task']);
+    });
+
+    test('Starred shows only starred tasks', () async {
+      final c = await withTwoTasks();
+      await c
+          .read(todosProvider.notifier)
+          .toggleStar(c.read(todosProvider).requireValue.first);
+      c.read(todoFilterProvider.notifier).select(TodoFilter.starred);
+      expect(visible(c), ['open task']);
     });
 
     test('activeCount counts tasks that are not done', () async {

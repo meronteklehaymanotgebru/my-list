@@ -49,6 +49,9 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   Future<void> toggle(Todo todo) =>
       _replace(todo.copyWith(isDone: !todo.isDone));
 
+  Future<void> toggleStar(Todo todo) =>
+      _replace(todo.copyWith(isStarred: !todo.isStarred));
+
   Future<void> delete(Todo todo) => _change(
     (list) => list.where((t) => t.id != todo.id).toList(),
     () => _repo.delete(todo.id),

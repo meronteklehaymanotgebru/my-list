@@ -12,6 +12,7 @@ Future<InMemoryTodoRepository> _pumpPage(
   WidgetTester tester, {
   List<String> titles = const [],
   List<String> doneTitles = const [],
+  List<String> starredTitles = const [],
 }) async {
   final repo = InMemoryTodoRepository();
   for (final title in titles) {
@@ -20,6 +21,11 @@ Future<InMemoryTodoRepository> _pumpPage(
   for (final title in doneTitles) {
     final todo = await repo.add(title);
     await repo.update(todo.copyWith(isDone: true));
+  }
+
+  for (final title in starredTitles) {
+    final todo = await repo.add(title);
+    await repo.update(todo.copyWith(isStarred: true));
   }
 
   await tester.pumpWidget(
@@ -97,6 +103,39 @@ void main() {
         expect(find.text('0 tasks left'), findsOneWidget);
       },
     );
+
+    testWidgets('the star button stars and un-stars a task', (tester) async {
+      await _pumpPage(tester, titles: ['Buy milk']);
+
+      await tester.tap(find.byTooltip('Star'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Remove star'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Remove star'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Star'), findsOneWidget);
+    });
+
+    testWidgets('the Starred filter shows only starred tasks', (tester) async {
+      await _pumpPage(
+        tester,
+        titles: ['plain task'],
+        starredTitles: ['important task'],
+      );
+
+      await _selectFilter(tester, 'Starred');
+
+      expect(find.text('important task'), findsOneWidget);
+      expect(find.text('plain task'), findsNothing);
+    });
+
+    testWidgets('shows "No starred tasks" when nothing is starred', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['plain task']);
+      await _selectFilter(tester, 'Starred');
+      expect(find.text('No starred tasks'), findsOneWidget);
+    });
 
     testWidgets('edits a task title', (tester) async {
       await _pumpPage(tester, titles: ['Buy milk']);

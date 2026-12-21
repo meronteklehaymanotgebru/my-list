@@ -31,6 +31,11 @@ class TodosEmptyState extends StatelessWidget {
         'No completed tasks',
         'Tick a task and it will show up here.',
       ),
+      TodoFilter.starred => (
+        Icons.star_border,
+        'No starred tasks',
+        'Tap the star on a task to keep it here.',
+      ),
     };
 
     return Center(

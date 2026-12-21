@@ -8,6 +8,12 @@ void main() {
       expect(todo.isDone, isFalse);
     });
 
+    test('is not starred by default', () {
+      const todo = Todo(id: 1, title: 'Buy milk');
+      expect(todo.isStarred, isFalse);
+      expect(todo.copyWith(isStarred: true).isStarred, isTrue);
+    });
+
     test('copyWith changes only the given fields', () {
       const todo = Todo(id: 1, title: 'Buy milk');
       final done = todo.copyWith(isDone: true);

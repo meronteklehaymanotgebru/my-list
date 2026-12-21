@@ -26,15 +26,9 @@ class TodosPage extends ConsumerWidget {
       appBar: AppBar(title: const Text('My tasks')),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(Spacing.md),
-            child: SizedBox(
-              width: double.infinity,
-              child: TodoFilterBar(
-                selected: filter,
-                onChanged: ref.read(todoFilterProvider.notifier).select,
-              ),
-            ),
+          TodoFilterBar(
+            selected: filter,
+            onChanged: ref.read(todoFilterProvider.notifier).select,
           ),
           TodosSummaryBar(
             activeCount: ref.watch(activeCountProvider),
@@ -80,6 +74,7 @@ class _TodoList extends ConsumerWidget {
         return TodoTile(
           todo: todo,
           onToggle: () => notifier.toggle(todo),
+          onToggleStar: () => notifier.toggleStar(todo),
           onEdit: () => _editTodo(context, ref, todo),
           onDelete: () => _deleteTodo(context, ref, todo),
         );
