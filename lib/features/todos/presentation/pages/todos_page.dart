@@ -8,6 +8,7 @@ import '../widgets/todo_edit_dialog.dart';
 import '../widgets/todo_filter_bar.dart';
 import '../widgets/todo_quick_add.dart';
 import '../widgets/todo_tile.dart';
+import '../widgets/todos_app_bar.dart';
 import '../widgets/todos_empty_state.dart';
 import '../widgets/todos_summary_bar.dart';
 
@@ -23,7 +24,7 @@ class TodosPage extends ConsumerWidget {
     final filter = ref.watch(todoFilterProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My list')),
+      appBar: const TodosAppBar(),
       body: Column(
         children: [
           TodoFilterBar(
@@ -41,10 +42,13 @@ class TodosPage extends ConsumerWidget {
               error: (_, _) =>
                   const Center(child: Text('Could not load your tasks.')),
               data: (todos) => todos.isEmpty
-                  ? TodosEmptyState(filter: filter)
+                  ? TodosEmptyState(
+                      filter: filter,
+                      isSearching: ref.watch(isSearchingProvider),
+                    )
                   : _TodoList(
                       todos: todos,
-                      canReorder: filter == TodoFilter.all,
+                      canReorder: ref.watch(canReorderProvider),
                     ),
             ),
           ),
@@ -60,7 +64,7 @@ class _TodoList extends ConsumerWidget {
 
   final List<Todo> todos;
 
-  /// Dragging only makes sense on the full list (see TodosNotifier.reorder).
+  /// Whether to show drag handles (see canReorderProvider).
   final bool canReorder;
 
   @override
@@ -92,8 +96,10 @@ class _TodoList extends ConsumerWidget {
 // Kept outside build() so build only describes the screen.
 
 Future<void> _addTodo(WidgetRef ref, String title) async {
-  // A new task is neither done nor starred, so on those tabs it would seem
-  // to vanish. Go back to All so the user sees it appear.
+  // A new task is neither done nor starred, and may not match the search, so
+  // it would seem to vanish. Go back to All and clear the search so the user
+  // sees it appear.
+  ref.read(todoSearchProvider.notifier).clear();
   final filter = ref.read(todoFilterProvider);
   if (filter == TodoFilter.done || filter == TodoFilter.starred) {
     ref.read(todoFilterProvider.notifier).select(TodoFilter.all);

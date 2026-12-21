@@ -5,6 +5,7 @@ import 'package:todo_list/app/theme.dart';
 import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
 import 'package:todo_list/features/todos/presentation/pages/todos_page.dart';
+import 'package:todo_list/features/todos/presentation/providers/todo_sort.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 import 'package:todo_list/shared/widgets/ruled_paper.dart';
 
@@ -523,6 +524,175 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('done task'), findsOneWidget);
+    });
+  });
+
+  group('search and sort', () {
+    Future<void> openSearch(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Search'));
+      await tester.pumpAndSettle();
+    }
+
+    // The search field is the one that says "Search tasks"; the other
+    // TextField on the page is the quick-add box.
+    Future<void> typeSearch(WidgetTester tester, String text) async {
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Search tasks'),
+        text,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> chooseSort(WidgetTester tester, String label) async {
+      await tester.tap(find.byTooltip('Sort'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<TodoSort>, label),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    /// Titles in the order they appear on screen, top to bottom.
+    List<String> onScreen(WidgetTester tester, List<String> titles) =>
+        titles.where((t) => find.text(t).evaluate().isNotEmpty).toList()..sort(
+          (a, b) => tester
+              .getTopLeft(find.text(a))
+              .dy
+              .compareTo(tester.getTopLeft(find.text(b)).dy),
+        );
+
+    testWidgets('the search icon opens a field that filters as you type', (
+      tester,
+    ) async {
+      await _pumpPage(
+        tester,
+        titles: ['Buy milk', 'Walk the dog'],
+        notes: {'Walk the dog': 'red leash'},
+      );
+      await openSearch(tester);
+
+      await typeSearch(tester, 'mil');
+      expect(find.text('Buy milk'), findsOneWidget);
+      expect(find.text('Walk the dog'), findsNothing);
+
+      await typeSearch(tester, 'leash'); // matches the note
+      expect(find.text('Walk the dog'), findsOneWidget);
+      expect(find.text('Buy milk'), findsNothing);
+    });
+
+    testWidgets('opening search moves the cursor into the search field', (
+      tester,
+    ) async {
+      await _pumpPage(tester);
+      // Quick add keeps the keyboard open after adding, so it still has focus.
+      await _addTask(tester, 'Buy milk');
+
+      await openSearch(tester);
+
+      final searchInput = find.descendant(
+        of: find.widgetWithText(TextField, 'Search tasks'),
+        matching: find.byType(EditableText),
+      );
+      expect(
+        tester.widget<EditableText>(searchInput).focusNode.hasFocus,
+        isTrue,
+      );
+    });
+
+    testWidgets('shows "No tasks found" when nothing matches', (tester) async {
+      await _pumpPage(tester, titles: ['Buy milk']);
+      await openSearch(tester);
+      await typeSearch(tester, 'zzz');
+
+      expect(find.text('No tasks found'), findsOneWidget);
+      expect(find.text('No tasks yet'), findsNothing);
+    });
+
+    testWidgets('closing the search brings every task back', (tester) async {
+      await _pumpPage(tester, titles: ['Buy milk', 'Walk the dog']);
+      await openSearch(tester);
+      await typeSearch(tester, 'mil');
+
+      await tester.tap(find.byTooltip('Close search'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Buy milk'), findsOneWidget);
+      expect(find.text('Walk the dog'), findsOneWidget);
+      expect(find.text('My list'), findsOneWidget);
+    });
+
+    testWidgets('adding a task while searching clears the search', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['Buy milk']);
+      await openSearch(tester);
+      await typeSearch(tester, 'milk');
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Add a task'),
+        'Pay rent',
+      );
+      await tester.tap(find.byTooltip('Add task'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pay rent'), findsOneWidget);
+      expect(find.text('Buy milk'), findsOneWidget);
+      final field = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'Search tasks'),
+      );
+      expect(field.controller!.text, isEmpty);
+    });
+
+    testWidgets('the sort menu reorders the list and marks the choice', (
+      tester,
+    ) async {
+      const titles = ['banana', 'Apple', 'cherry'];
+      await _pumpPage(tester, titles: titles, starredTitles: ['zucchini']);
+      const all = [...titles, 'zucchini'];
+
+      expect(onScreen(tester, all), ['banana', 'Apple', 'cherry', 'zucchini']);
+
+      await chooseSort(tester, 'A to Z');
+      expect(onScreen(tester, all), ['Apple', 'banana', 'cherry', 'zucchini']);
+
+      await chooseSort(tester, 'Starred first');
+      expect(onScreen(tester, all).first, 'zucchini');
+
+      await chooseSort(tester, 'Manual');
+      expect(onScreen(tester, all), ['banana', 'Apple', 'cherry', 'zucchini']);
+    });
+
+    testWidgets('the sort menu shows a tick next to the current sort', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['a']);
+      await chooseSort(tester, 'A to Z');
+
+      await tester.tap(find.byTooltip('Sort'));
+      await tester.pumpAndSettle();
+      final ticked = tester
+          .widgetList<CheckedPopupMenuItem<TodoSort>>(
+            find.byType(CheckedPopupMenuItem<TodoSort>),
+          )
+          .where((item) => item.checked)
+          .toList();
+      expect(ticked, hasLength(1));
+      expect((ticked.single.child as Text).data, 'A to Z');
+    });
+
+    testWidgets('drag handles hide while searching or sorting', (tester) async {
+      await _pumpPage(tester, titles: ['Buy milk', 'Buy bread']);
+      expect(find.byIcon(Icons.drag_handle), findsNWidgets(2));
+
+      await chooseSort(tester, 'A to Z');
+      expect(find.byIcon(Icons.drag_handle), findsNothing);
+
+      await chooseSort(tester, 'Manual');
+      expect(find.byIcon(Icons.drag_handle), findsNWidgets(2));
+
+      await openSearch(tester);
+      await typeSearch(tester, 'buy');
+      expect(find.byIcon(Icons.drag_handle), findsNothing);
     });
   });
 }
