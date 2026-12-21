@@ -1,2 +1,215 @@
-# todo-list
-Flutter to-do list app: add, edit, complete and delete tasks. 
+# My list
+
+A to-do list app for Android, built with Flutter. It is a practice project: the goal is to learn how a real Flutter app is organised (feature-first layers, Riverpod, go_router, tests) while building something small but complete.
+
+<p align="center">
+  <img src="docs/images/tasks.png" width="240" alt="The task list in light mode">
+  <img src="docs/images/calendar-day.png" width="240" alt="The calendar with the tasks due on 25 December">
+  <img src="docs/images/tasks-dark.png" width="240" alt="The task list in dark mode">
+</p>
+
+> **Status:** everything on the "phone" side is done (see [Features](#features)). Tasks live **in memory**, so closing the app loses them. The app starts with a few sample tasks so there is something to try. Saving to the device (Drift) is the next step, see [Roadmap](#roadmap).
+
+## Contents
+
+1. [Features](#features)
+2. [Run it](#run-it)
+3. [How the code is organised](#how-the-code-is-organised)
+4. [Packages used](#packages-used)
+5. [Design and accessibility](#design-and-accessibility)
+6. [Tests](#tests)
+7. [Documentation and references used](#documentation-and-references-used)
+8. [Licences](#licences)
+9. [Roadmap](#roadmap)
+
+## Features
+
+### Tasks
+
+Add, edit, tick, star and delete tasks. Each task is a rounded box with a checkbox, a title, an optional note, an optional due date and a small "Last edit" line.
+
+| Add a task | Edit a task | Are you sure? |
+| :---: | :---: | :---: |
+| <img src="docs/images/add-dialog.png" width="220" alt="New task dialog with a title, a note and a due date"> | <img src="docs/images/edit-dialog.png" width="220" alt="Edit task dialog with a bin icon next to Cancel and Save"> | <img src="docs/images/confirm-delete.png" width="220" alt="Delete this task? confirmation"> |
+| The **+** button opens the dialog: title, note and an optional due date from a date picker. | Tap a task to edit it. The bin icon deletes it, after an "Are you sure?" step. | Cancel keeps the task. Delete removes it, and the **Undo** snackbar still appears. |
+
+| Tick and star | Drag to reorder | Swipe to delete |
+| :---: | :---: | :---: |
+| <img src="docs/images/tick-star.png" width="220" alt="A ticked task with a strikethrough and a starred task"> | <img src="docs/images/reordered.png" width="220" alt="The list after dragging a task down"> | <img src="docs/images/swipe-undo.png" width="220" alt="Task deleted snackbar with an Undo button"> |
+| A done task is muted **and** struck through. A starred task has a filled yellow star; an unstarred one has an outline. | Drag the handle on the right. Only works on the full list in manual order. | Swipe a task left to delete it. Undo brings it back where it was. |
+
+- "Last edit" changes when you edit, tick or star a task, but **not** when you only reorder.
+- A task that is overdue says so in words and with a warning icon (never colour alone): `Overdue: 19 Dec`.
+
+### Search, filter and sort
+
+| Search | Filter and sort | Filter on | Sort A to Z |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/images/search.png" width="170" alt="Search for tennis showing one task"> | <img src="docs/images/filter-sheet.png" width="170" alt="The filter and sort bottom sheet"> | <img src="docs/images/filter-starred.png" width="170" alt="Showing: Starred chip above the list"> | <img src="docs/images/sort-az.png" width="170" alt="Tasks sorted alphabetically"> |
+
+- **Search** (magnifier icon) filters by title and note as you type. If nothing matches you see "No tasks found".
+- **Filter and sort** (sliders icon) opens a bottom sheet. *Show*: All, Active, Done, Starred, each with its count. *Sort by*: Manual, Last edited, A to Z, Starred first. The current choice has a check mark and a bold label.
+- When a filter is on, a chip says why some tasks are hidden (`Showing: Starred (4)`), with an x to clear it, and the sliders icon gets a dot.
+- Drag handles hide while you search, filter, or use any sort except Manual, because reordering only makes sense on the full list.
+
+### Urgent tasks (the bell)
+
+<img src="docs/images/urgent.png" width="220" align="right" alt="The Urgent tasks page, overdue first">
+
+The bell in the app bar shows how many tasks are **urgent**: not done, and due today or overdue. A star alone does not make a task urgent. The badge disappears at zero, and a screen reader hears "3 urgent tasks" instead of just "3".
+
+Tap the bell to open the list, overdue first. You can tick, star, edit or delete tasks right there. It is an in-app bell only: there are no system or push notifications.
+
+<br clear="right">
+
+### Calendar
+
+<img src="docs/images/calendar.png" width="220" align="right" alt="The calendar month view with dots under days that have tasks">
+
+A month view (with the `table_calendar` package). A dot marks every day that has tasks, today has an outline, and the picked day is a filled circle. Tap a day to list the tasks due that day. **Add task** creates a task due on the picked day. Swipe sideways to change month; the whole page scrolls up and down.
+
+<br clear="right">
+
+### Theme
+
+<img src="docs/images/theme-dark.png" width="220" align="right" alt="The Theme page with Dark selected">
+
+Light or Dark, with a check mark on the one in use. The app always starts on Light. The choice is not saved yet (a restart goes back to Light), because saving comes with the Drift step.
+
+<br clear="right">
+
+### Works on small and sideways screens
+
+<img src="docs/images/landscape.png" width="480" alt="The task list in landscape">
+
+Every page scrolls when its content is taller than the screen. The last task is never hidden behind the **+** button or the keyboard, and drag-to-reorder auto-scrolls near the edges of a long list. This is covered by tests with 50+ tasks on upright, sideways, very small and keyboard-open screens.
+
+## Run it
+
+You need Flutter **3.47.1** (Dart 3.13) and the Android SDK, plus an emulator or a phone.
+
+```bash
+git clone git@github.com:meronteklehaymanotgebru/todo-list.git
+cd todo-list
+flutter pub get
+flutter run            # pick your emulator or phone when asked
+```
+
+Checks:
+
+```bash
+flutter analyze        # static analysis, should say "No issues found"
+flutter test           # runs all 215 tests
+dart format lib test   # formatting
+```
+
+Only the Android project exists in this repository.
+
+## How the code is organised
+
+The code is **feature-first**, and inside each feature it is split into layers.
+
+```
+lib/
+  main.dart                  # starts the app; the one place that picks the storage
+  app/                       # app widget, router (go_router), theme
+  core/                      # small shared helpers (spacing, clock, dates, routes)
+  features/
+    todos/
+      domain/                # pure Dart: Todo, TodoRepository (interface)
+      data/                  # InMemoryTodoRepository, sample tasks
+      presentation/          # Riverpod providers, the Tasks page, widgets, dialogs
+    calendar/                # month view, built on the todos data
+    notifications/           # the urgent bell and the Urgent tasks page
+    theme/                   # the Light/Dark choice and the Theme page
+  shared/widgets/            # widgets used by several features (side menu, empty message)
+test/                        # mirrors lib/
+```
+
+The rules that keep it tidy:
+
+- **Presentation only knows the `TodoRepository` interface**, never the concrete class. `main.dart` is the only file that creates `InMemoryTodoRepository`. Swapping it for a database later changes one line.
+- **State lives in Riverpod providers**, not inside `build()`. `TodosNotifier` holds the full task list and every change; other providers derive from it (filtered list, counts, urgent tasks, calendar days).
+- **Updates are optimistic:** the list on screen changes first, then the change is saved.
+- **One-way dependencies:** `calendar` and `notifications` use `todos`, never the other way round. The router hands the bell to the Tasks page (`TodosPage(extraActions: [UrgentBell()])`), so `todos` does not import `notifications`.
+- **Time is injected.** A `clockProvider` gives "now", so tests can freeze the date (overdue, urgent and calendar logic are all tested this way).
+- **Colours are named in one file** (`lib/app/theme.dart`). Widgets read them from the theme.
+
+## Packages used
+
+| Package | Version | Why |
+| --- | --- | --- |
+| [`flutter_riverpod`](https://pub.dev/packages/flutter_riverpod) | 3.5.0 | State management (providers and notifiers), without code generation |
+| [`go_router`](https://pub.dev/packages/go_router) | 18.2.1 | Navigation between Tasks, Calendar, Theme and Urgent tasks |
+| [`table_calendar`](https://pub.dev/packages/table_calendar) | 3.3.0 | The month grid on the Calendar page |
+| [`flutter_lints`](https://pub.dev/packages/flutter_lints) | 6.0.0 | Recommended lint rules (dev only) |
+
+The handwriting font (Patrick Hand) is a bundled asset, not a package. Date formatting is written by hand, so `intl` is not a direct dependency. Code generators (`riverpod_generator`, `freezed`) are deliberately not used.
+
+## Design and accessibility
+
+- **Material 3** with `ColorScheme.fromSeed`. The seed is a calm teal (`#00796B`), and Material builds the light and dark palettes from it.
+- **Handwriting text** (Patrick Hand) with a fixed line height that scales with the system font size, so a row's text lines up with its 48dp controls (covered by a unit test; not tried on a real device).
+- **Starred tasks use a yellow that is defined once in the theme** (a `ThemeExtension`): a deeper amber in light mode (3.2:1 against the screen) and a bright amber in dark mode (11:1). Both pass the 3:1 minimum for graphics.
+- **Colour is never the only clue:** done tasks are muted *and* struck through, starred tasks are filled *and* outlined when not starred, overdue tasks have words *and* an icon, the chosen filter and sort have a check mark *and* bold text, and the bell's count is spoken.
+- **Touch targets** are at least 48dp, and spacing follows an 8dp grid.
+- **Contrast is tested** for both themes (4.5:1 for text, 3:1 for icons and graphics).
+
+## Tests
+
+215 tests in `test/`, mirroring `lib/`:
+
+- **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent), the notifier (add, edit, reorder, undo, "last edited" times), filters, search, sort, calendar grouping, date formatting.
+- **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, filters and sort, the urgent bell, the calendar, the theme switch, and the side menu.
+- **Layout and accessibility tests:** touch-target sizes, aligned controls, contrast ratios in both themes, spoken labels, and scrolling with 50+ tasks on small and sideways screens.
+
+Test data uses everyday tasks such as "Play tennis", "Call Rigbe" and "Buy milk". No real personal data.
+
+## Documentation and references used
+
+These are the official docs and standards behind each part of the app. Start here if you want to read more.
+
+**Flutter and Dart**
+
+- [Flutter documentation](https://docs.flutter.dev) and the [Dart language guide](https://dart.dev/language)
+- [Theming a Flutter app](https://docs.flutter.dev/cookbook/design/themes) and [`ColorScheme.fromSeed`](https://api.flutter.dev/flutter/material/ColorScheme/ColorScheme.fromSeed.html)
+- [`ThemeExtension`](https://api.flutter.dev/flutter/material/ThemeExtension-class.html) (the star colour)
+- [Navigation in Flutter](https://docs.flutter.dev/ui/navigation) and [`NavigationDrawer`](https://api.flutter.dev/flutter/material/NavigationDrawer-class.html)
+- [`ReorderableListView`](https://api.flutter.dev/flutter/material/ReorderableListView-class.html) (drag to reorder), [`Dismissible`](https://api.flutter.dev/flutter/widgets/Dismissible-class.html) (swipe to delete), [`FloatingActionButton`](https://api.flutter.dev/flutter/material/FloatingActionButton-class.html), [`Badge`](https://api.flutter.dev/flutter/material/Badge-class.html)
+- [Slivers and `CustomScrollView`](https://docs.flutter.dev/ui/layout/scrolling/slivers) (the scrolling Calendar page)
+- [Adaptive and responsive design](https://docs.flutter.dev/ui/layout/adaptive-responsive)
+- [Accessibility in Flutter](https://docs.flutter.dev/ui/accessibility) and [`Semantics`](https://api.flutter.dev/flutter/widgets/Semantics-class.html)
+- [Testing Flutter apps](https://docs.flutter.dev/testing/overview) and [Widget test introduction](https://docs.flutter.dev/cookbook/testing/widget/introduction)
+
+**Packages**
+
+- [Riverpod](https://riverpod.dev) ([getting started](https://riverpod.dev/docs/introduction/getting_started))
+- [go_router](https://pub.dev/documentation/go_router/latest/)
+- [table_calendar](https://pub.dev/packages/table_calendar) ([example](https://pub.dev/packages/table_calendar/example))
+
+**Design and accessibility standards**
+
+- [Material Design 3](https://m3.material.io)
+- [WCAG 2.2: Contrast (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html), 4.5:1 for text
+- [WCAG 2.2: Non-text Contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html), 3:1 for icons and graphics
+
+**Font**
+
+- [Patrick Hand on Google Fonts](https://fonts.google.com/specimen/Patrick+Hand) and the [SIL Open Font License](https://openfontlicense.org)
+
+**For the next step (saving data)**
+
+- [drift](https://pub.dev/packages/drift)
+
+## Licences
+
+- The app code in this repository is a personal practice project.
+- **Patrick Hand** is licensed under the SIL Open Font License 1.1. The licence text is bundled with the app in [`assets/fonts/OFL.txt`](assets/fonts/OFL.txt).
+- Packages keep their own licences (see their pages on pub.dev).
+
+## Roadmap
+
+- [x] Phase 1: tasks, filters, search and sort, drag to reorder, due dates, calendar, Light and Dark theme.
+- [x] Phase 2a (review feedback): urgent bell, scrolling on every page, yellow stars, a **+** button instead of the quick-add field, one "Filter and sort" sheet instead of filter chips, and an "Are you sure?" step before deleting from the edit dialog.
+- [ ] Phase 2b: save tasks and the theme choice on the device with Drift. Only the data layer changes; the screens and providers stay as they are. The sample tasks are removed at that point.
+- Not planned: login, a backend or sync, system or push notifications.
