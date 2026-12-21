@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:todo_list/core/save_error.dart';
 import 'package:todo_list/features/theme/presentation/providers/theme_mode_provider.dart';
 
+import '../../../../support/failing_repositories.dart';
 import '../../../../support/in_memory_theme_repository.dart';
 
 ProviderContainer _container(
@@ -43,5 +45,16 @@ void main() {
     expect(repo.isDark, isTrue);
     c.read(themeModeProvider.notifier).select(ThemeMode.light);
     expect(repo.isDark, isFalse);
+  });
+
+  test('if the choice cannot be saved, the look still changes and an error is '
+      'reported', () async {
+    final c = _container(FailingThemeRepository());
+
+    c.read(themeModeProvider.notifier).select(ThemeMode.dark);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(c.read(themeModeProvider), ThemeMode.dark);
+    expect(c.read(saveErrorProvider)?.message, startsWith("Couldn't remember"));
   });
 }

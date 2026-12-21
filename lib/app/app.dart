@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/theme/presentation/providers/theme_mode_provider.dart';
+import '../shared/widgets/save_error_listener.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -16,6 +17,7 @@ class TodoApp extends ConsumerWidget {
       darkTheme: AppTheme.dark,
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) => SaveErrorListener(child: child!),
     );
   }
 }

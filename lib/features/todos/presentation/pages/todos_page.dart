@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/clock.dart';
 import '../../../../core/spacing.dart';
 import '../../../../shared/widgets/app_drawer.dart';
+import '../../../../shared/widgets/empty_message.dart';
 import '../../domain/todo.dart';
 import '../providers/todo_filter.dart';
 import '../providers/todos_notifier.dart';
@@ -73,8 +74,15 @@ class _TodosPageState extends ConsumerState<TodosPage> {
           Expanded(
             child: visible.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, _) =>
-                  const Center(child: Text('Could not load your tasks.')),
+              error: (_, _) => EmptyMessage(
+                icon: Icons.error_outline,
+                title: "Couldn't load your tasks",
+                hint: 'Your saved tasks are safe. Try again.',
+                action: FilledButton.tonal(
+                  onPressed: () => ref.invalidate(todosProvider),
+                  child: const Text('Try again'),
+                ),
+              ),
               data: (todos) => todos.isEmpty
                   ? TodosEmptyState(
                       filter: filter,

@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/core/clock.dart';
+import 'package:todo_list/core/save_error.dart';
 
+import '../../../../support/failing_repositories.dart';
 import '../../../../support/in_memory_todo_repository.dart';
 
 import 'package:todo_list/features/todos/domain/repeat.dart';
 import 'package:todo_list/features/todos/domain/todo.dart';
+import 'package:todo_list/features/todos/domain/todo_repository.dart';
 import 'package:todo_list/features/todos/presentation/providers/todo_filter.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 
@@ -13,7 +16,7 @@ import 'package:todo_list/features/todos/presentation/providers/todos_notifier.d
 /// "wait" without sleeping.
 var clockNow = DateTime(2026, 12, 21, 10, 51);
 
-Future<ProviderContainer> _makeContainer([InMemoryTodoRepository? repo]) async {
+Future<ProviderContainer> _makeContainer([TodoRepository? repo]) async {
   clockNow = DateTime(2026, 12, 21, 10, 51);
   final container = ProviderContainer(
     overrides: [
@@ -591,6 +594,137 @@ void main() {
 
       expect((await repo.getAll()).single.isDone, isTrue);
     });
+  });
+
+  group('when saving fails', () {
+    /// Three saved tasks (read top to bottom: c, b, a) and a repository that
+    /// then starts failing.
+    Future<(ProviderContainer, FailingTodoRepository)> failing() async {
+      final repo = FailingTodoRepository();
+      final c = await _makeContainer(repo);
+      await _addAll(c.read(todosProvider.notifier), ['c', 'b', 'a']);
+      repo.failSaves = true;
+      return (c, repo);
+    }
+
+    String? message(ProviderContainer c) => c.read(saveErrorProvider)?.message;
+
+    Todo task(ProviderContainer c, String title) =>
+        c.read(todosProvider).requireValue.firstWhere((t) => t.title == title);
+
+    test('no error is reported while saving works', () async {
+      final c = await _makeContainer();
+      await c.read(todosProvider.notifier).add('a');
+      expect(message(c), isNull);
+    });
+
+    test('a task that could not be added is not in the list', () async {
+      final (c, _) = await failing();
+      await c.read(todosProvider.notifier).add('d');
+
+      expect(_titles(c), ['c', 'b', 'a']);
+      expect(message(c), "Couldn't add the task. Nothing was saved.");
+    });
+
+    test('a failed edit puts the old title and place back', () async {
+      final (c, _) = await failing();
+      await c
+          .read(todosProvider.notifier)
+          .edit(
+            task(c, 'a'),
+            title: 'a2',
+            note: '',
+            dueDate: null,
+            repeat: Repeat.none,
+          );
+
+      expect(_titles(c), ['c', 'b', 'a']);
+      expect(message(c), "Couldn't save your changes. The task is as it was.");
+    });
+
+    test(
+      'a failed tick puts the checkbox back, and returns no due day',
+      () async {
+        final (c, _) = await failing();
+        final next = await c.read(todosProvider.notifier).toggle(task(c, 'a'));
+
+        expect(next, isNull);
+        expect(task(c, 'a').isDone, isFalse);
+        expect(message(c), "Couldn't update the task. It is as it was.");
+      },
+    );
+
+    test('a failed tick of a repeating task keeps its old due day', () async {
+      final repo = FailingTodoRepository();
+      final c = await _makeContainer(repo);
+      final notifier = c.read(todosProvider.notifier);
+      final due = DateTime(2026, 12, 21);
+      await notifier.add('rent', dueDate: due, repeat: Repeat.monthly);
+      repo.failSaves = true;
+
+      final next = await notifier.toggle(task(c, 'rent'));
+
+      expect(next, isNull);
+      expect(task(c, 'rent').dueDate, due);
+    });
+
+    test('a failed star puts the star back', () async {
+      final (c, _) = await failing();
+      await c.read(todosProvider.notifier).toggleStar(task(c, 'a'));
+
+      expect(task(c, 'a').isStarred, isFalse);
+      expect(message(c), "Couldn't update the star. It is as it was.");
+    });
+
+    test('a failed drag puts the order back', () async {
+      final (c, _) = await failing();
+      await c.read(todosProvider.notifier).reorder(0, 2);
+
+      expect(_titles(c), ['c', 'b', 'a']);
+      expect(message(c), "Couldn't save the new order. The list is as it was.");
+    });
+
+    test('a failed delete keeps the task', () async {
+      final (c, _) = await failing();
+      await c.read(todosProvider.notifier).delete(task(c, 'b'));
+
+      expect(_titles(c), ['c', 'b', 'a']);
+      expect(message(c), "Couldn't delete the task. It is still in your list.");
+    });
+
+    test('a failed Undo leaves the task deleted', () async {
+      final (c, repo) = await failing();
+      repo.failSaves = false;
+      final b = task(c, 'b');
+      await c.read(todosProvider.notifier).delete(b);
+      repo.failSaves = true;
+      await c.read(todosProvider.notifier).restore(b);
+
+      expect(_titles(c), ['c', 'a']);
+      expect(message(c), "Couldn't bring the task back.");
+    });
+
+    test('the same failure twice is reported twice', () async {
+      final (c, _) = await failing();
+      final reported = <SaveError?>[];
+      c.listen(saveErrorProvider, (_, e) => reported.add(e));
+
+      await c.read(todosProvider.notifier).add('d');
+      await c.read(todosProvider.notifier).add('d');
+
+      expect(reported, hasLength(2));
+    });
+
+    test(
+      'if the saved list cannot be read either, the old list stays',
+      () async {
+        final (c, repo) = await failing();
+        repo.failLoad = true;
+        await c.read(todosProvider.notifier).delete(task(c, 'b'));
+
+        expect(_titles(c), ['c', 'b', 'a']);
+      },
+    );
   });
 
   group('filter and derived providers', () {

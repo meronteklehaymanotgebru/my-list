@@ -2,19 +2,22 @@ import 'package:flutter/material.dart';
 
 import '../../core/spacing.dart';
 
-/// An icon, a title and a hint for an empty list. Scrolls when the screen is
-/// short.
+/// An icon, a title and a hint for an empty list, and an optional [action]
+/// button. Scrolls when the screen is short.
 class EmptyMessage extends StatelessWidget {
   const EmptyMessage({
     super.key,
     required this.icon,
     required this.title,
     required this.hint,
+    this.action,
   });
 
   final IconData icon;
   final String title;
   final String hint;
+
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +45,10 @@ class EmptyMessage extends StatelessWidget {
                       color: colors.onSurfaceVariant,
                     ),
                   ),
+                  if (action != null) ...[
+                    const SizedBox(height: Spacing.md),
+                    action!,
+                  ],
                 ],
               ),
             ),

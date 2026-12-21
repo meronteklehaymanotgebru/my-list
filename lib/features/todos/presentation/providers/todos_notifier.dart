@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/clock.dart';
 import '../../../../core/dates.dart';
+import '../../../../core/save_error.dart';
 import '../../domain/repeat.dart';
 import '../../domain/todo.dart';
 import '../../domain/todo_repository.dart';
@@ -15,7 +16,8 @@ final todoRepositoryProvider = Provider<TodoRepository>(
 );
 
 /// The full task list and every action that changes it. Updates are optimistic:
-/// the list changes first, then is saved.
+/// the list changes first, then is saved. If saving fails, the list goes back
+/// to what is really saved and a [SaveError] is reported.
 class TodosNotifier extends AsyncNotifier<List<Todo>> {
   TodoRepository get _repo => ref.read(todoRepositoryProvider);
 
@@ -34,14 +36,21 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   }) async {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return;
-    final todo = await _repo.add(
-      trimmed,
-      _now(),
-      note: note.trim(),
-      dueDate: dueDate == null ? null : dateOnly(dueDate),
-      repeat: dueDate == null ? Repeat.none : repeat,
+    await _guard(
+      "Couldn't add the task. Nothing was saved.",
+      _current,
+      () async {
+        final todo = await _repo.add(
+          trimmed,
+          _now(),
+          note: note.trim(),
+          dueDate: dueDate == null ? null : dateOnly(dueDate),
+          repeat: dueDate == null ? Repeat.none : repeat,
+        );
+        state = AsyncData(_atTop([..._current, todo], todo.id));
+        await _saveOrder();
+      },
     );
-    await _change((list) => _atTop([...list, todo], todo.id), _saveOrder);
   }
 
   /// A blank title, or no change at all, is ignored. A saved edit moves the
@@ -71,6 +80,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
         repeat: newRepeat,
         clearDueDate: newDue == null,
       ),
+      "Couldn't save your changes. The task is as it was.",
       toTop: true,
     );
   }
@@ -79,39 +89,49 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   /// that new day, or null for any other task.
   Future<DateTime?> toggle(Todo todo) async {
     final next = todo.isDone ? null : todo.nextDue(ref.read(todayProvider));
-    await _replace(
+    final saved = await _replace(
       next == null
           ? todo.copyWith(isDone: !todo.isDone)
           : todo.copyWith(dueDate: next),
+      "Couldn't update the task. It is as it was.",
     );
-    return next;
+    return saved ? next : null;
   }
 
-  Future<void> toggleStar(Todo todo) =>
-      _replace(todo.copyWith(isStarred: !todo.isStarred));
+  Future<void> toggleStar(Todo todo) => _replace(
+    todo.copyWith(isStarred: !todo.isStarred),
+    "Couldn't update the star. It is as it was.",
+  );
 
   /// Indexes refer to the full list in manual order (see `canReorderProvider`).
   Future<void> reorder(int oldIndex, int newIndex) {
     final moved = [..._current];
     moved.insert(newIndex, moved.removeAt(oldIndex));
-    return _change((_) => _numbered(moved), _saveOrder);
+    return _change(
+      "Couldn't save the new order. The list is as it was.",
+      (_) => _numbered(moved),
+      _saveOrder,
+    );
   }
 
   Future<void> delete(Todo todo) => _change(
+    "Couldn't delete the task. It is still in your list.",
     (list) => list.where((t) => t.id != todo.id).toList(),
     () => _repo.delete(todo.id),
   );
 
   Future<void> restore(Todo todo) => _change(
+    "Couldn't bring the task back.",
     (list) => [...list, todo]..sort(Todo.byPosition),
     () => _repo.restore(todo),
   );
 
   /// Saves a changed task with a new `updatedAt`. Reorder and restore skip
   /// this, so "last edited" stays. With [toTop] the task also goes first.
-  Future<void> _replace(Todo changed, {bool toTop = false}) {
+  Future<bool> _replace(Todo changed, String failure, {bool toTop = false}) {
     final updated = changed.copyWith(updatedAt: _now());
     return _change(
+      failure,
       (list) {
         final replaced = [
           for (final t in list) t.id == updated.id ? updated : t,
@@ -138,13 +158,37 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   /// Saves the order of the list now on screen.
   Future<void> _saveOrder() => _repo.reorder([for (final t in _current) t.id]);
 
-  /// Updates the screen first, then saves with [persist].
-  Future<void> _change(
+  /// Updates the screen first, then saves with [persist]. Returns whether the
+  /// save worked.
+  Future<bool> _change(
+    String failure,
     List<Todo> Function(List<Todo> list) change,
     Future<void> Function() persist,
   ) {
-    state = AsyncData(change(_current));
-    return persist();
+    final before = _current;
+    state = AsyncData(change(before));
+    return _guard(failure, before, persist);
+  }
+
+  /// Runs [action]. If it throws, the list goes back to what is saved (or to
+  /// [before] if even that cannot be read) and [failure] is reported.
+  Future<bool> _guard(
+    String failure,
+    List<Todo> before,
+    Future<void> Function() action,
+  ) async {
+    try {
+      await action();
+      return true;
+    } catch (_) {
+      try {
+        state = AsyncData(await _repo.getAll());
+      } catch (_) {
+        state = AsyncData(before);
+      }
+      ref.read(saveErrorProvider.notifier).report(failure);
+      return false;
+    }
   }
 }
 

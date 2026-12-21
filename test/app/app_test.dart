@@ -7,6 +7,7 @@ import 'package:todo_list/app/app.dart';
 import 'package:todo_list/core/app_routes.dart';
 import 'package:todo_list/core/clock.dart';
 
+import '../support/failing_repositories.dart';
 import '../support/in_memory_todo_repository.dart';
 
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
@@ -72,6 +73,96 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('My list'), findsOneWidget);
+  });
+
+  group('when saving fails', () {
+    Future<FailingTodoRepository> pumpApp(
+      WidgetTester tester, {
+      List<String> titles = const [],
+    }) async {
+      final repo = FailingTodoRepository();
+      for (final title in titles) {
+        await repo.add(title, DateTime(2026, 12, 21));
+      }
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [todoRepositoryProvider.overrideWithValue(repo)],
+          child: const TodoApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return repo;
+    }
+
+    testWidgets('ticking a task that cannot be saved shows a message and '
+        'unticks it', (tester) async {
+      final repo = await pumpApp(tester, titles: ['Buy milk']);
+      repo.failSaves = true;
+
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text("Couldn't update the task. It is as it was."),
+        findsOneWidget,
+      );
+      expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
+    });
+
+    testWidgets('a new task that cannot be saved is not shown', (tester) async {
+      final repo = await pumpApp(tester);
+      repo.failSaves = true;
+
+      await addTask(tester, 'Call Rigbe');
+
+      expect(
+        find.text("Couldn't add the task. Nothing was saved."),
+        findsOneWidget,
+      );
+      expect(find.text('Call Rigbe'), findsNothing);
+    });
+
+    testWidgets('a message replaces the Undo snackbar of a failed delete', (
+      tester,
+    ) async {
+      final repo = await pumpApp(tester, titles: ['Buy milk']);
+      repo.failSaves = true;
+
+      await tester.drag(find.text('Buy milk'), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text("Couldn't delete the task. It is still in your list."),
+        findsOneWidget,
+      );
+      expect(find.text('Task deleted'), findsNothing);
+      expect(find.text('Buy milk'), findsOneWidget);
+    });
+
+    testWidgets('a list that cannot be loaded offers Try again', (
+      tester,
+    ) async {
+      final repo = FailingTodoRepository();
+      await repo.add('Buy milk', DateTime(2026, 12, 21));
+      repo.failLoad = true;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [todoRepositoryProvider.overrideWithValue(repo)],
+          child: const TodoApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text("Couldn't load your tasks"), findsOneWidget);
+      expect(find.text('Buy milk'), findsNothing);
+
+      repo.failLoad = false;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Buy milk'), findsOneWidget);
+      expect(find.text("Couldn't load your tasks"), findsNothing);
+    });
   });
 
   group('side menu', () {

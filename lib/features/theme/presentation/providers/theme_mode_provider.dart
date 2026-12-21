@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/save_error.dart';
 import '../../domain/theme_repository.dart';
 
 /// Has no value on purpose: `main.dart` and tests override it.
@@ -23,9 +24,21 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 
   void select(ThemeMode mode) {
     state = mode;
-    unawaited(
-      ref.read(themeRepositoryProvider).saveIsDark(mode == ThemeMode.dark),
-    );
+    unawaited(_save(mode));
+  }
+
+  Future<void> _save(ThemeMode mode) async {
+    try {
+      await ref
+          .read(themeRepositoryProvider)
+          .saveIsDark(mode == ThemeMode.dark);
+    } catch (_) {
+      ref
+          .read(saveErrorProvider.notifier)
+          .report(
+            "Couldn't remember your choice. The app may open in the other look next time.",
+          );
+    }
   }
 }
 

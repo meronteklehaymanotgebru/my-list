@@ -81,10 +81,8 @@ class TodoTile extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: _radius,
-        child: Dismissible(
-          key: ValueKey(todo.id),
-          direction: DismissDirection.endToStart,
-          onDismissed: (_) => onDelete(),
+        child: _SwipeToDelete(
+          onDelete: onDelete,
           background: Container(
             color: colors.errorContainer,
             alignment: Alignment.centerRight,
@@ -185,6 +183,42 @@ class TodoTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Swipe left to delete. A swiped-away [Dismissible] must leave the tree, but
+/// if the delete fails the row comes back. A fresh [Dismissible] after each
+/// swipe (a new key) makes that work.
+class _SwipeToDelete extends StatefulWidget {
+  const _SwipeToDelete({
+    required this.onDelete,
+    required this.background,
+    required this.child,
+  });
+
+  final VoidCallback onDelete;
+  final Widget background;
+  final Widget child;
+
+  @override
+  State<_SwipeToDelete> createState() => _SwipeToDeleteState();
+}
+
+class _SwipeToDeleteState extends State<_SwipeToDelete> {
+  int _swipes = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dismissible(
+      key: ValueKey(_swipes),
+      direction: DismissDirection.endToStart,
+      onDismissed: (_) {
+        setState(() => _swipes++);
+        widget.onDelete();
+      },
+      background: widget.background,
+      child: widget.child,
     );
   }
 }
