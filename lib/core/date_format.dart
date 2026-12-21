@@ -21,3 +21,9 @@ String formatLastEdit(DateTime time) {
   final period = time.hour < 12 ? 'am' : 'pm';
   return '${time.day} ${_months[time.month - 1]}, $hour:$minute $period';
 }
+
+/// "21 Dec", or "21 Dec 2027" when it is not in the current year.
+String formatDay(DateTime day, DateTime today) {
+  final text = '${day.day} ${_months[day.month - 1]}';
+  return day.year == today.year ? text : '$text ${day.year}';
+}

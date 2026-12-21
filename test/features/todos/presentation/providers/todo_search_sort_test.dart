@@ -30,7 +30,12 @@ Future<ProviderContainer> _makeContainer(
   }
   for (final todo in container.read(todosProvider).requireValue) {
     if (notes.containsKey(todo.title)) {
-      await notifier.edit(todo, title: todo.title, note: notes[todo.title]!);
+      await notifier.edit(
+        todo,
+        title: todo.title,
+        note: notes[todo.title]!,
+        dueDate: null,
+      );
     }
     if (starred.contains(todo.title)) await notifier.toggleStar(todo);
   }

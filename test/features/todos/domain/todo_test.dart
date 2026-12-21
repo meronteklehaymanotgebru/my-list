@@ -17,6 +17,44 @@ void main() {
       expect(todo.copyWith(note: 'Oat').note, 'Oat');
     });
 
+    group('due date', () {
+      final today = DateTime(2026, 12, 21, 14, 30);
+      Todo task({DateTime? due, bool done = false}) => Todo(
+        id: 1,
+        title: 'x',
+        createdAt: t0,
+        updatedAt: t0,
+        dueDate: due,
+        isDone: done,
+      );
+
+      test('is empty by default', () {
+        expect(task().dueDate, isNull);
+      });
+
+      test('copyWith can set it, keep it, and clear it', () {
+        final due = DateTime(2026, 12, 25);
+        final withDue = task().copyWith(dueDate: due);
+        expect(withDue.dueDate, due);
+        expect(withDue.copyWith(title: 'y').dueDate, due);
+        expect(withDue.copyWith(clearDueDate: true).dueDate, isNull);
+      });
+
+      test('overdue means before today, whatever the time of day', () {
+        expect(task(due: DateTime(2026, 12, 20)).isOverdue(today), isTrue);
+        expect(task(due: DateTime(2026, 12, 21)).isOverdue(today), isFalse);
+        expect(task(due: DateTime(2026, 12, 22)).isOverdue(today), isFalse);
+      });
+
+      test('a done task or one without a due date is never overdue', () {
+        expect(
+          task(due: DateTime(2026, 1, 1), done: true).isOverdue(today),
+          isFalse,
+        );
+        expect(task().isOverdue(today), isFalse);
+      });
+    });
+
     test('byPosition sorts by position, then by id', () {
       final first = Todo(
         id: 9,

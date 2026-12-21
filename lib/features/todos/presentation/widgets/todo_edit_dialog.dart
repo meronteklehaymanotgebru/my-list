@@ -1,35 +1,65 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/clock.dart';
+import '../../../../core/date_format.dart';
 import '../../../../core/spacing.dart';
 import '../../domain/todo.dart';
 
-/// What the edit dialog returns. A Dart "record": a small bundle of named
+/// What the dialog returns. A Dart "record": a small bundle of named
 /// values, like a TypeScript `{ title: string; note: string }`.
-typedef TodoEdit = ({String title, String note});
+typedef TodoEdit = ({String title, String note, DateTime? dueDate});
 
 /// Opens the edit dialog for [todo]. Returns the new values, or null if
 /// the user cancelled.
 Future<TodoEdit?> showTodoEditDialog(BuildContext context, Todo todo) {
   return showDialog<TodoEdit>(
     context: context,
-    builder: (_) => _TodoEditDialog(todo: todo),
+    builder: (_) => _TodoDialog(
+      heading: 'Edit task',
+      title: todo.title,
+      note: todo.note,
+      dueDate: todo.dueDate,
+    ),
   );
 }
 
-// A StatefulWidget is needed here only because TextField controllers must be
-// created once and disposed. Like `useRef` + a cleanup in `useEffect`.
-class _TodoEditDialog extends StatefulWidget {
-  const _TodoEditDialog({required this.todo});
-
-  final Todo todo;
-
-  @override
-  State<_TodoEditDialog> createState() => _TodoEditDialogState();
+/// Opens the same dialog empty, to create a task. [dueDate] pre-fills the due
+/// date (the calendar passes the day you tapped).
+Future<TodoEdit?> showNewTodoDialog(BuildContext context, {DateTime? dueDate}) {
+  return showDialog<TodoEdit>(
+    context: context,
+    builder: (_) =>
+        _TodoDialog(heading: 'New task', title: '', note: '', dueDate: dueDate),
+  );
 }
 
-class _TodoEditDialogState extends State<_TodoEditDialog> {
-  late final _title = TextEditingController(text: widget.todo.title);
-  late final _note = TextEditingController(text: widget.todo.note);
+// A stateful widget is needed because TextField controllers must be created
+// once and disposed (like `useRef` + a cleanup in `useEffect`), and because
+// the chosen due date is state that only this dialog cares about.
+// `ConsumerStatefulWidget` is the same thing with `ref` available, which we
+// use to read the clock.
+class _TodoDialog extends ConsumerStatefulWidget {
+  const _TodoDialog({
+    required this.heading,
+    required this.title,
+    required this.note,
+    required this.dueDate,
+  });
+
+  final String heading;
+  final String title;
+  final String note;
+  final DateTime? dueDate;
+
+  @override
+  ConsumerState<_TodoDialog> createState() => _TodoDialogState();
+}
+
+class _TodoDialogState extends ConsumerState<_TodoDialog> {
+  late final _title = TextEditingController(text: widget.title);
+  late final _note = TextEditingController(text: widget.note);
+  late DateTime? _dueDate = widget.dueDate;
 
   bool get _canSave => _title.text.trim().isNotEmpty;
 
@@ -42,13 +72,28 @@ class _TodoEditDialogState extends State<_TodoEditDialog> {
 
   void _save() {
     if (!_canSave) return;
-    Navigator.of(context).pop((title: _title.text, note: _note.text));
+    Navigator.of(context)
+        .pop((title: _title.text, note: _note.text, dueDate: _dueDate));
+  }
+
+  Future<void> _pickDueDate() async {
+    final today = ref.read(clockProvider)();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _dueDate ?? today,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _dueDate = picked);
   }
 
   @override
   Widget build(BuildContext context) {
+    final today = ref.read(clockProvider)();
+    final due = _dueDate;
+
     return AlertDialog(
-      title: const Text('Edit task'),
+      title: Text(widget.heading),
       scrollable: true, // so it still fits when the keyboard is open
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -71,6 +116,29 @@ class _TodoEditDialogState extends State<_TodoEditDialog> {
             minLines: 2,
             maxLines: 4,
             decoration: const InputDecoration(labelText: 'Note (optional)'),
+          ),
+          const SizedBox(height: Spacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('edit-due'),
+                  icon: const Icon(Icons.event_outlined),
+                  label: Text(
+                    due == null
+                        ? 'Add due date'
+                        : 'Due ${formatDay(due, today)}',
+                  ),
+                  onPressed: _pickDueDate,
+                ),
+              ),
+              if (due != null)
+                IconButton(
+                  tooltip: 'Remove due date',
+                  icon: const Icon(Icons.close),
+                  onPressed: () => setState(() => _dueDate = null),
+                ),
+            ],
           ),
         ],
       ),

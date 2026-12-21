@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/clock.dart';
+import '../../../../core/dates.dart';
 import '../../domain/todo.dart';
 import '../../domain/todo_repository.dart';
 
@@ -35,21 +36,41 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   Future<List<Todo>> build() => ref.watch(todoRepositoryProvider).getAll();
 
   /// Adds a task. Blank titles are ignored.
-  Future<void> add(String title) async {
+  Future<void> add(String title, {DateTime? dueDate}) async {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return;
-    final todo = await _repo.add(trimmed, _now());
+    final todo = await _repo.add(
+      trimmed,
+      _now(),
+      dueDate: dueDate == null ? null : dateOnly(dueDate),
+    );
     state = AsyncData([..._current, todo]);
   }
 
-  /// Changes a task's title and note. A blank title is ignored.
-  Future<void> edit(Todo todo, {required String title, required String note}) {
+  /// Changes a task's title, note and due date (null = no due date). A blank
+  /// title, or no change at all, is ignored.
+  Future<void> edit(
+    Todo todo, {
+    required String title,
+    required String note,
+    required DateTime? dueDate,
+  }) {
     final newTitle = title.trim();
     final newNote = note.trim();
-    if (newTitle.isEmpty || (newTitle == todo.title && newNote == todo.note)) {
-      return Future.value();
-    }
-    return _replace(todo.copyWith(title: newTitle, note: newNote));
+    final newDue = dueDate == null ? null : dateOnly(dueDate);
+    final unchanged =
+        newTitle == todo.title &&
+        newNote == todo.note &&
+        newDue == todo.dueDate;
+    if (newTitle.isEmpty || unchanged) return Future.value();
+    return _replace(
+      todo.copyWith(
+        title: newTitle,
+        note: newNote,
+        dueDate: newDue,
+        clearDueDate: newDue == null,
+      ),
+    );
   }
 
   Future<void> toggle(Todo todo) =>

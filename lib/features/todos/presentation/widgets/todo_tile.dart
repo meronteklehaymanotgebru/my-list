@@ -7,8 +7,8 @@ import '../../../../core/spacing.dart';
 import '../../../../shared/widgets/handwriting_text.dart';
 import '../../domain/todo.dart';
 
-/// One task as a bordered box: checkbox, title, optional note, "Last edit"
-/// line, star and drag handle. Swipe left to delete, tap to edit.
+/// One task as a bordered box: checkbox, title, optional note, due date,
+/// "Last edit" line, star and drag handle. Swipe left to delete, tap to edit.
 ///
 /// A "dumb" widget: it gets data and callbacks and knows nothing about
 /// Riverpod, like a presentational React component.
@@ -16,6 +16,7 @@ class TodoTile extends StatelessWidget {
   const TodoTile({
     super.key,
     required this.todo,
+    required this.today,
     required this.onToggle,
     required this.onToggleStar,
     required this.onEdit,
@@ -24,6 +25,9 @@ class TodoTile extends StatelessWidget {
   });
 
   final Todo todo;
+
+  /// The current day, to tell whether the task is overdue.
+  final DateTime today;
   final VoidCallback onToggle;
   final VoidCallback onToggleStar;
   final VoidCallback onEdit;
@@ -127,6 +131,12 @@ class TodoTile extends StatelessWidget {
                           RuledText(todo.title, style: titleStyle, maxLines: 1),
                           if (todo.note.isNotEmpty)
                             RuledText(todo.note, style: noteStyle, maxLines: 2),
+                          if (todo.dueDate != null)
+                            _DueLine(
+                              due: todo.dueDate!,
+                              today: today,
+                              overdue: todo.isOverdue(today),
+                            ),
                           RuledText(
                             'Last edit: ${formatLastEdit(todo.updatedAt)}',
                             style: lastEditStyle,
@@ -175,6 +185,50 @@ class TodoTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "Due 21 Dec", or "Overdue: 21 Dec" with a warning icon and the error
+/// colour. The word and the icon say it too, so colour is never the only clue.
+class _DueLine extends StatelessWidget {
+  const _DueLine({
+    required this.due,
+    required this.today,
+    required this.overdue,
+  });
+
+  final DateTime due;
+  final DateTime today;
+  final bool overdue;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final color = overdue ? colors.error : colors.onSurfaceVariant;
+    final style = Theme.of(context).textTheme.bodySmall!.copyWith(
+      fontSize: TodoTile._lastEditSize,
+      fontWeight: overdue ? FontWeight.bold : null,
+      color: color,
+    );
+    final day = formatDay(due, today);
+
+    return Row(
+      children: [
+        Icon(
+          overdue ? Icons.warning_amber_rounded : Icons.event_outlined,
+          size: TodoTile._lastEditSize + 3,
+          color: color,
+        ),
+        const SizedBox(width: Spacing.xs),
+        Flexible(
+          child: RuledText(
+            overdue ? 'Overdue: $day' : 'Due $day',
+            style: style,
+            maxLines: 1,
+          ),
+        ),
+      ],
     );
   }
 }

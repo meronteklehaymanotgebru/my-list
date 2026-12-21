@@ -26,6 +26,13 @@ void main() {
       expect(todo.updatedAt, t0);
     });
 
+    test('add keeps an optional due date', () async {
+      final due = DateTime(2026, 12, 25);
+      expect((await repo.add('with', t0, dueDate: due)).dueDate, due);
+      expect((await repo.add('without', t0)).dueDate, isNull);
+      expect((await repo.getAll()).first.dueDate, due);
+    });
+
     test('update replaces the task with the same id', () async {
       final todo = await repo.add('write tests', t0);
       await repo.update(todo.copyWith(isDone: true, title: 'write more tests'));

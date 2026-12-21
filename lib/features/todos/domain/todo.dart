@@ -1,3 +1,5 @@
+import '../../../core/dates.dart';
+
 /// A single task. Immutable: to "change" one you make a copy with [copyWith],
 /// like spreading an object in JS (`{...todo, isDone: true}`).
 class Todo {
@@ -10,6 +12,7 @@ class Todo {
     this.isDone = false,
     this.isStarred = false,
     this.position = 0,
+    this.dueDate,
   });
 
   final int id;
@@ -29,6 +32,18 @@ class Todo {
   /// Where the task sits in the list. Smaller comes first. Changed by dragging.
   final int position;
 
+  /// The day the task is due (no time of day), or null for "no due date".
+  final DateTime? dueDate;
+
+  /// Past its due date and still not done. [today] is passed in (not read
+  /// from the system clock) so tests can pick the day.
+  bool isOverdue(DateTime today) {
+    final due = dueDate;
+    return due != null && !isDone && due.isBefore(dateOnly(today));
+  }
+
+  /// A copy with some fields changed. A null argument means "keep the old
+  /// value", so to remove the due date pass `clearDueDate: true`.
   Todo copyWith({
     String? title,
     DateTime? updatedAt,
@@ -36,6 +51,8 @@ class Todo {
     bool? isDone,
     bool? isStarred,
     int? position,
+    DateTime? dueDate,
+    bool clearDueDate = false,
   }) {
     return Todo(
       id: id,
@@ -46,6 +63,7 @@ class Todo {
       isDone: isDone ?? this.isDone,
       isStarred: isStarred ?? this.isStarred,
       position: position ?? this.position,
+      dueDate: clearDueDate ? null : dueDate ?? this.dueDate,
     );
   }
 

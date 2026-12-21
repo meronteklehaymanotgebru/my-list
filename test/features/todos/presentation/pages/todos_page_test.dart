@@ -21,11 +21,12 @@ Future<InMemoryTodoRepository> _pumpPage(
   List<String> doneTitles = const [],
   List<String> starredTitles = const [],
   Map<String, String> notes = const {}, // title -> note
+  Map<String, DateTime> dueDates = const {}, // title -> due day
 }) async {
   _clockNow = _created;
   final repo = InMemoryTodoRepository();
   for (final title in titles) {
-    final todo = await repo.add(title, _created);
+    final todo = await repo.add(title, _created, dueDate: dueDates[title]);
     final note = notes[title];
     if (note != null) await repo.update(todo.copyWith(note: note));
   }
@@ -693,6 +694,140 @@ void main() {
       await openSearch(tester);
       await typeSearch(tester, 'buy');
       expect(find.byIcon(Icons.drag_handle), findsNothing);
+    });
+  });
+  group('due dates', () {
+    // The fake clock says 21 Dec 2026.
+    testWidgets('a row shows its due date, and none when there is none', (
+      tester,
+    ) async {
+      await _pumpPage(
+        tester,
+        titles: ['Pay rent', 'Someday'],
+        dueDates: {'Pay rent': DateTime(2026, 12, 25)},
+      );
+
+      expect(find.text('Due 25 Dec'), findsOneWidget);
+      expect(find.textContaining('Overdue'), findsNothing);
+      expect(find.byIcon(Icons.event_outlined), findsOneWidget);
+    });
+
+    testWidgets('an overdue row says so in words and with an icon', (
+      tester,
+    ) async {
+      await _pumpPage(
+        tester,
+        titles: ['Pay rent'],
+        dueDates: {'Pay rent': DateTime(2026, 12, 20)},
+      );
+
+      expect(find.text('Overdue: 20 Dec'), findsOneWidget);
+      expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+    });
+
+    testWidgets('a task due today, or a done task, is not overdue', (
+      tester,
+    ) async {
+      await _pumpPage(
+        tester,
+        titles: ['Due today'],
+        doneTitles: ['Done late'],
+        dueDates: {
+          'Due today': DateTime(2026, 12, 21),
+          'Done late': DateTime(2026, 12, 1),
+        },
+      );
+
+      expect(find.textContaining('Overdue'), findsNothing);
+      expect(find.text('Due 21 Dec'), findsOneWidget);
+    });
+
+    testWidgets('ticking an overdue task stops it being overdue', (
+      tester,
+    ) async {
+      await _pumpPage(
+        tester,
+        titles: ['Pay rent'],
+        dueDates: {'Pay rent': DateTime(2026, 12, 20)},
+      );
+
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Overdue'), findsNothing);
+      expect(find.text('Due 20 Dec'), findsOneWidget);
+    });
+
+    Future<void> openEditDialog(WidgetTester tester, String title) async {
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the edit dialog sets a due date with the date picker', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['Pay rent']);
+      await openEditDialog(tester, 'Pay rent');
+
+      expect(find.text('Add due date'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('edit-due')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('28')); // the picker opens on December 2026
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Due 28 Dec'), findsOneWidget); // on the dialog button
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Due 28 Dec'), findsOneWidget); // now on the row
+    });
+
+    testWidgets('the edit dialog shows and removes an existing due date', (
+      tester,
+    ) async {
+      await _pumpPage(
+        tester,
+        titles: ['Pay rent'],
+        dueDates: {'Pay rent': DateTime(2026, 12, 25)},
+      );
+      await openEditDialog(tester, 'Pay rent');
+
+      expect(find.text('Due 25 Dec'), findsNWidgets(2)); // row + dialog button
+      await tester.tap(find.byTooltip('Remove due date'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add due date'), findsOneWidget);
+
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Due '), findsNothing);
+    });
+
+    testWidgets('cancelling the date picker keeps the old due date', (
+      tester,
+    ) async {
+      await _pumpPage(
+        tester,
+        titles: ['Pay rent'],
+        dueDates: {'Pay rent': DateTime(2026, 12, 25)},
+      );
+      await openEditDialog(tester, 'Pay rent');
+
+      await tester.tap(find.byKey(const Key('edit-due')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('28'));
+      // Both the picker and the dialog behind it have a Cancel button.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DatePickerDialog),
+          matching: find.text('Cancel'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Back in the edit dialog, still on the old date.
+      expect(find.text('Due 25 Dec'), findsNWidgets(2));
     });
   });
 }

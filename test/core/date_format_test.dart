@@ -46,4 +46,16 @@ void main() {
       ]);
     });
   });
+
+  group('formatDay', () {
+    final today = DateTime(2026, 12, 21);
+
+    test('shows "21 Dec" for this year', () {
+      expect(formatDay(DateTime(2026, 3, 5), today), '5 Mar');
+    });
+
+    test('adds the year for another year', () {
+      expect(formatDay(DateTime(2027, 1, 9), today), '9 Jan 2027');
+    });
+  });
 }

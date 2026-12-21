@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
+import 'package:todo_list/features/todos/domain/todo.dart';
 import 'package:todo_list/features/todos/presentation/providers/todo_filter.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 
@@ -56,6 +57,7 @@ void main() {
               c.read(todosProvider).requireValue.single,
               title: 'Buy oat milk',
               note: '',
+              dueDate: null,
             );
 
         final todo = c.read(todosProvider).requireValue.single;
@@ -91,6 +93,7 @@ void main() {
             c.read(todosProvider).requireValue.single,
             title: 'Buy milk',
             note: '',
+            dueDate: null,
           );
       expect(c.read(todosProvider).requireValue.single.updatedAt, created);
     });
@@ -165,6 +168,7 @@ void main() {
         c.read(todosProvider).requireValue.single,
         title: ' Buy oat milk ',
         note: '  2 cartons  ',
+        dueDate: null,
       );
 
       final todo = c.read(todosProvider).requireValue.single;
@@ -180,6 +184,7 @@ void main() {
         c.read(todosProvider).requireValue.single,
         title: 'Buy milk',
         note: 'Oat, not cow',
+        dueDate: null,
       );
       expect(c.read(todosProvider).requireValue.single.note, 'Oat, not cow');
     });
@@ -192,11 +197,13 @@ void main() {
         c.read(todosProvider).requireValue.single,
         title: 'Buy milk',
         note: 'Oat',
+        dueDate: null,
       );
       await notifier.edit(
         c.read(todosProvider).requireValue.single,
         title: 'Buy milk',
         note: '',
+        dueDate: null,
       );
       expect(c.read(todosProvider).requireValue.single.note, isEmpty);
     });
@@ -209,11 +216,82 @@ void main() {
         c.read(todosProvider).requireValue.single,
         title: '  ',
         note: 'ignored too',
+        dueDate: null,
       );
 
       final todo = c.read(todosProvider).requireValue.single;
       expect(todo.title, 'Buy milk');
       expect(todo.note, isEmpty);
+    });
+
+    group('due date', () {
+      final later = DateTime(2026, 12, 22, 15, 5);
+
+      Todo only(ProviderContainer c) =>
+          c.read(todosProvider).requireValue.single;
+
+      test('add can set a due date, stored as a plain day', () async {
+        final c = await _makeContainer();
+        await c
+            .read(todosProvider.notifier)
+            .add('Pay rent', dueDate: DateTime(2026, 12, 30, 17, 45));
+        expect(only(c).dueDate, DateTime(2026, 12, 30));
+      });
+
+      test('edit sets, changes and clears the due date', () async {
+        final c = await _makeContainer();
+        final notifier = c.read(todosProvider.notifier);
+        await notifier.add('Pay rent');
+
+        Future<void> setDue(DateTime? due) =>
+            notifier.edit(only(c), title: 'Pay rent', note: '', dueDate: due);
+
+        await setDue(DateTime(2026, 12, 30));
+        expect(only(c).dueDate, DateTime(2026, 12, 30));
+        await setDue(DateTime(2027, 1, 2));
+        expect(only(c).dueDate, DateTime(2027, 1, 2));
+        await setDue(null);
+        expect(only(c).dueDate, isNull);
+      });
+
+      test('changing only the due date counts as an edit', () async {
+        final c = await _makeContainer();
+        final notifier = c.read(todosProvider.notifier);
+        await notifier.add('Pay rent');
+
+        clockNow = later;
+        await notifier.edit(
+          only(c),
+          title: 'Pay rent',
+          note: '',
+          dueDate: DateTime(2026, 12, 30),
+        );
+        expect(only(c).updatedAt, later);
+      });
+
+      test('the same due date again changes nothing', () async {
+        final c = await _makeContainer();
+        final notifier = c.read(todosProvider.notifier);
+        await notifier.add('Pay rent', dueDate: DateTime(2026, 12, 30));
+
+        clockNow = later;
+        await notifier.edit(
+          only(c),
+          title: 'Pay rent',
+          note: '',
+          dueDate: DateTime(2026, 12, 30, 9),
+        );
+        expect(only(c).updatedAt, DateTime(2026, 12, 21, 10, 51));
+      });
+
+      test('the due date is saved in the repository too', () async {
+        final repo = InMemoryTodoRepository();
+        final c = await _makeContainer(repo);
+        await c
+            .read(todosProvider.notifier)
+            .add('Pay rent', dueDate: DateTime(2026, 12, 30));
+        expect((await repo.getAll()).single.dueDate, DateTime(2026, 12, 30));
+      });
     });
 
     test('toggle flips done and back', () async {

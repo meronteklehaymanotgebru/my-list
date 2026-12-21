@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/clock.dart';
 import '../../../../shared/widgets/app_drawer.dart';
 import '../../domain/todo.dart';
 import '../providers/todo_filter.dart';
 import '../providers/todos_notifier.dart';
-import '../widgets/todo_edit_dialog.dart';
+import '../todo_actions.dart';
 import '../widgets/todo_filter_bar.dart';
 import '../widgets/todo_quick_add.dart';
 import '../widgets/todo_tile.dart';
@@ -72,6 +73,7 @@ class _TodoList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(todosProvider.notifier);
+    final today = ref.watch(todayProvider);
 
     return ReorderableListView.builder(
       buildDefaultDragHandles: false, // we draw our own handle in each row
@@ -80,14 +82,15 @@ class _TodoList extends ConsumerWidget {
       itemBuilder: (context, index) {
         final todo = todos[index];
         return TodoTile(
+          today: today,
           // ReorderableListView needs a key on every row to track it while dragging.
           key: ValueKey(todo.id),
           todo: todo,
           reorderIndex: canReorder ? index : null,
           onToggle: () => notifier.toggle(todo),
           onToggleStar: () => notifier.toggleStar(todo),
-          onEdit: () => _editTodo(context, ref, todo),
-          onDelete: () => _deleteTodo(context, ref, todo),
+          onEdit: () => editTodo(context, ref, todo),
+          onDelete: () => deleteTodo(context, ref, todo),
         );
       },
     );
@@ -109,54 +112,17 @@ Future<void> _addTodo(WidgetRef ref, String title) async {
   await ref.read(todosProvider.notifier).add(title);
 }
 
-Future<void> _editTodo(BuildContext context, WidgetRef ref, Todo todo) async {
-  final edit = await showTodoEditDialog(context, todo);
-  if (edit == null) return;
-  await ref
-      .read(todosProvider.notifier)
-      .edit(todo, title: edit.title, note: edit.note);
-}
-
-// The next two grab the ScaffoldMessenger (the thing that shows snackbars) up
-// front. "Undo" runs seconds later, when the row that started it may be gone,
-// so it must not depend on that row's BuildContext.
-
-void _deleteTodo(BuildContext context, WidgetRef ref, Todo todo) {
-  final notifier = ref.read(todosProvider.notifier);
-  notifier.delete(todo);
-  _showUndo(
-    ScaffoldMessenger.of(context),
-    message: 'Task deleted',
-    onUndo: () => notifier.restore([todo]),
-  );
-}
-
 Future<void> _clearCompleted(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
   final notifier = ref.read(todosProvider.notifier);
   final removed = await notifier.clearCompleted();
   if (removed.isEmpty) return;
 
-  _showUndo(
+  showUndo(
     messenger,
     message: removed.length == 1
         ? '1 completed task cleared'
         : '${removed.length} completed tasks cleared',
     onUndo: () => notifier.restore(removed),
   );
-}
-
-void _showUndo(
-  ScaffoldMessengerState messenger, {
-  required String message,
-  required VoidCallback onUndo,
-}) {
-  messenger
-    ..clearSnackBars()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(message),
-        action: SnackBarAction(label: 'Undo', onPressed: onUndo),
-      ),
-    );
 }
