@@ -32,11 +32,7 @@ void main() {
             c.onSurfaceVariant,
             c.surfaceContainerHighest,
           );
-          expectText(
-            'selected chip',
-            c.onSecondaryContainer,
-            c.secondaryContainer,
-          );
+          expectText('selected filter chip', c.onPrimary, c.primary);
           expectText('swipe-delete icon', c.onErrorContainer, c.errorContainer);
         },
       );
@@ -54,6 +50,10 @@ void main() {
       test('icons, the calendar dot and the today ring are clear (3:1)', () {
         expect(contrastRatio(c.primary, c.surface), greaterThanOrEqualTo(3));
         expect(contrastRatio(c.tertiary, c.surface), greaterThanOrEqualTo(3));
+      });
+
+      test('the unselected filter chip border is clear (3:1)', () {
+        expect(contrastRatio(c.outline, c.surface), greaterThanOrEqualTo(3));
       });
 
       test('the task box border is faint but still visible', () {
