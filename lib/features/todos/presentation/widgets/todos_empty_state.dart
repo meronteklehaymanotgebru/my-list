@@ -19,7 +19,7 @@ class TodosEmptyState extends StatelessWidget {
       TodoFilter.all => (
         Icons.checklist_rounded,
         'No tasks yet',
-        'Tap "Add task" to create your first one.',
+        'Type a task below to create your first one.',
       ),
       TodoFilter.active => (
         Icons.celebration_outlined,

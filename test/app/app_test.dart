@@ -22,11 +22,8 @@ void main() {
     expect(find.text('My tasks'), findsOneWidget);
     expect(find.text('No tasks yet'), findsOneWidget);
 
-    await tester.tap(find.text('Add task'));
-    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Call mentor');
-    await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    await tester.tap(find.byTooltip('Add task'));
     await tester.pumpAndSettle();
 
     expect(find.text('Call mentor'), findsOneWidget);

@@ -38,12 +38,10 @@ Future<InMemoryTodoRepository> _pumpPage(
   return repo;
 }
 
+/// Types in the quick-add field at the bottom and taps its + button.
 Future<void> _addTask(WidgetTester tester, String title) async {
-  await tester.tap(find.text('Add task'));
-  await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField), title);
-  await tester.pump();
-  await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+  await tester.tap(find.byTooltip('Add task'));
   await tester.pumpAndSettle();
 }
 
@@ -76,18 +74,34 @@ void main() {
       expect(find.text('1 task left'), findsOneWidget);
     });
 
-    testWidgets('does not allow saving a blank task', (tester) async {
+    testWidgets('quick add ignores a blank task', (tester) async {
       await _pumpPage(tester);
-      await tester.tap(find.text('Add task'));
+      await _addTask(tester, '   ');
+      expect(find.text('No tasks yet'), findsOneWidget);
+    });
+
+    testWidgets('pressing Done on the keyboard adds the task', (tester) async {
+      await _pumpPage(tester);
+
+      await tester.enterText(find.byType(TextField), 'Buy milk');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField), '   ');
-      await tester.pump();
+      expect(find.text('Buy milk'), findsOneWidget);
+    });
 
-      final add = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Add'),
-      );
-      expect(add.onPressed, isNull);
+    testWidgets('quick add clears and keeps focus so you can add another', (
+      tester,
+    ) async {
+      await _pumpPage(tester);
+      await _addTask(tester, 'first');
+      await _addTask(tester, 'second');
+
+      expect(find.text('first'), findsOneWidget);
+      expect(find.text('second'), findsOneWidget);
+      final field = tester.widget<EditableText>(find.byType(EditableText));
+      expect(field.controller.text, isEmpty);
+      expect(field.focusNode.hasFocus, isTrue);
     });
 
     testWidgets(
@@ -144,7 +158,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Edit task'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField), 'Buy oat milk');
+      // Two text fields are on screen now: the dialog's and the quick-add one.
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        'Buy oat milk',
+      );
       await tester.pump();
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/spacing.dart';
 import '../../domain/todo.dart';
 import '../providers/todo_filter.dart';
 import '../providers/todos_notifier.dart';
 import '../widgets/todo_edit_dialog.dart';
 import '../widgets/todo_filter_bar.dart';
+import '../widgets/todo_quick_add.dart';
 import '../widgets/todo_tile.dart';
 import '../widgets/todos_empty_state.dart';
 import '../widgets/todos_summary_bar.dart';
@@ -45,12 +45,8 @@ class TodosPage extends ConsumerWidget {
                   : _TodoList(todos: todos),
             ),
           ),
+          TodoQuickAdd(onAdd: (title) => _addTodo(ref, title)),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _addTodo(context, ref),
-        icon: const Icon(Icons.add),
-        label: const Text('Add task'),
       ),
     );
   }
@@ -66,8 +62,6 @@ class _TodoList extends ConsumerWidget {
     final notifier = ref.read(todosProvider.notifier);
 
     return ListView.builder(
-      // Extra space at the bottom so the floating button never hides the last task.
-      padding: const EdgeInsets.only(bottom: Spacing.xl * 3),
       itemCount: todos.length,
       itemBuilder: (context, index) {
         final todo = todos[index];
@@ -86,19 +80,18 @@ class _TodoList extends ConsumerWidget {
 // --- Actions: what happens when the user taps something. -------------------
 // Kept outside build() so build only describes the screen.
 
-Future<void> _addTodo(BuildContext context, WidgetRef ref) async {
-  final title = await showTodoEditDialog(context);
-  if (title == null) return;
-
-  // A new task is never "done", so on the Done tab it would seem to vanish.
-  if (ref.read(todoFilterProvider) == TodoFilter.done) {
+Future<void> _addTodo(WidgetRef ref, String title) async {
+  // A new task is neither done nor starred, so on those tabs it would seem
+  // to vanish. Go back to All so the user sees it appear.
+  final filter = ref.read(todoFilterProvider);
+  if (filter == TodoFilter.done || filter == TodoFilter.starred) {
     ref.read(todoFilterProvider.notifier).select(TodoFilter.all);
   }
   await ref.read(todosProvider.notifier).add(title);
 }
 
 Future<void> _editTodo(BuildContext context, WidgetRef ref, Todo todo) async {
-  final title = await showTodoEditDialog(context, todo: todo);
+  final title = await showTodoEditDialog(context, todo);
   if (title == null) return;
   await ref.read(todosProvider.notifier).rename(todo, title);
 }

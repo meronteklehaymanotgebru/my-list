@@ -2,21 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../../domain/todo.dart';
 
-/// Opens the add/edit dialog. Returns the new title, or null if cancelled.
-/// Pass [todo] to edit it; leave it out to add a new task.
-Future<String?> showTodoEditDialog(BuildContext context, {Todo? todo}) {
+/// Opens the edit dialog for [todo]. Returns the new title, or null if cancelled.
+Future<String?> showTodoEditDialog(BuildContext context, Todo todo) {
   return showDialog<String>(
     context: context,
-    builder: (_) => _TodoEditDialog(initialTitle: todo?.title),
+    builder: (_) => _TodoEditDialog(initialTitle: todo.title),
   );
 }
 
 // A StatefulWidget is needed here only because a TextField's controller must
 // be created once and disposed. Like `useRef` + a cleanup in `useEffect`.
 class _TodoEditDialog extends StatefulWidget {
-  const _TodoEditDialog({this.initialTitle});
+  const _TodoEditDialog({required this.initialTitle});
 
-  final String? initialTitle;
+  final String initialTitle;
 
   @override
   State<_TodoEditDialog> createState() => _TodoEditDialogState();
@@ -27,7 +26,6 @@ class _TodoEditDialogState extends State<_TodoEditDialog> {
     text: widget.initialTitle,
   );
 
-  bool get _isEditing => widget.initialTitle != null;
   bool get _canSave => _controller.text.trim().isNotEmpty;
 
   @override
@@ -44,7 +42,7 @@ class _TodoEditDialogState extends State<_TodoEditDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(_isEditing ? 'Edit task' : 'New task'),
+      title: const Text('Edit task'),
       content: TextField(
         controller: _controller,
         autofocus: true,
@@ -61,7 +59,7 @@ class _TodoEditDialogState extends State<_TodoEditDialog> {
         ),
         FilledButton(
           onPressed: _canSave ? _save : null,
-          child: Text(_isEditing ? 'Save' : 'Add'),
+          child: const Text('Save'),
         ),
       ],
     );
