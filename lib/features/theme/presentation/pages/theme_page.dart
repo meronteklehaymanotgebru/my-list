@@ -4,19 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/widgets/app_drawer.dart';
 import '../providers/theme_mode_provider.dart';
 
-/// Pick Light or Dark. Until the user picks, the app follows the phone, so the
-/// option that is in effect right now is the one shown as selected.
+/// Pick Light (the default) or Dark. The option in effect has a check mark.
 class ThemePage extends ConsumerWidget {
   const ThemePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(themeModeProvider);
-    final phoneIsDark =
-        MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-    final isDark = mode == ThemeMode.system
-        ? phoneIsDark
-        : mode == ThemeMode.dark;
+    final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
     final notifier = ref.read(themeModeProvider.notifier);
 
     return Scaffold(

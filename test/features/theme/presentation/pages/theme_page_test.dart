@@ -35,7 +35,7 @@ bool _isSelected(WidgetTester tester, String label) =>
     tester.widget<ListTile>(_option(label)).selected;
 
 /// The background colour of the screen the user is looking at.
-Color _paper(WidgetTester tester) =>
+Color _background(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(Scaffold))).colorScheme.surface;
 
 void main() {
@@ -67,43 +67,34 @@ void main() {
       );
     });
 
-    testWidgets('while following the phone, a dark phone shows Dark ticked', (
+    testWidgets('starts on Light even when the phone is in dark mode', (
       tester,
     ) async {
       await _pumpThemePage(tester, phone: Brightness.dark);
 
-      expect(_isSelected(tester, 'Dark'), isTrue);
-      expect(_isSelected(tester, 'Light'), isFalse);
-      expect(_paper(tester), AppTheme.dark.colorScheme.surface);
+      expect(_isSelected(tester, 'Light'), isTrue);
+      expect(_isSelected(tester, 'Dark'), isFalse);
+      expect(_background(tester), AppTheme.light.colorScheme.surface);
     });
 
     testWidgets(
       'choosing Dark switches the whole app, and Light switches back',
       (tester) async {
         await _pumpThemePage(tester);
-        expect(_paper(tester), AppTheme.light.colorScheme.surface);
+        expect(_background(tester), AppTheme.light.colorScheme.surface);
 
         await tester.tap(_option('Dark'));
         await tester.pumpAndSettle();
-        expect(_paper(tester), AppTheme.dark.colorScheme.surface);
+        expect(_background(tester), AppTheme.dark.colorScheme.surface);
         expect(_isSelected(tester, 'Dark'), isTrue);
         expect(_isSelected(tester, 'Light'), isFalse);
 
         await tester.tap(_option('Light'));
         await tester.pumpAndSettle();
-        expect(_paper(tester), AppTheme.light.colorScheme.surface);
+        expect(_background(tester), AppTheme.light.colorScheme.surface);
         expect(_isSelected(tester, 'Light'), isTrue);
       },
     );
-
-    testWidgets('a choice beats the phone setting', (tester) async {
-      await _pumpThemePage(tester, phone: Brightness.dark);
-
-      await tester.tap(_option('Light'));
-      await tester.pumpAndSettle();
-
-      expect(_paper(tester), AppTheme.light.colorScheme.surface);
-    });
 
     testWidgets('the choice stays when you leave the page and come back', (
       tester,
@@ -122,7 +113,7 @@ void main() {
       }
 
       await goTo('Tasks');
-      expect(_paper(tester), AppTheme.dark.colorScheme.surface);
+      expect(_background(tester), AppTheme.dark.colorScheme.surface);
       await goTo('Theme');
       expect(_isSelected(tester, 'Dark'), isTrue);
     });
