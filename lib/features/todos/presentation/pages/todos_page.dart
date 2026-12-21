@@ -42,7 +42,10 @@ class TodosPage extends ConsumerWidget {
                   const Center(child: Text('Could not load your tasks.')),
               data: (todos) => todos.isEmpty
                   ? TodosEmptyState(filter: filter)
-                  : _TodoList(todos: todos),
+                  : _TodoList(
+                      todos: todos,
+                      canReorder: filter == TodoFilter.all,
+                    ),
             ),
           ),
           TodoQuickAdd(onAdd: (title) => _addTodo(ref, title)),
@@ -53,20 +56,28 @@ class TodosPage extends ConsumerWidget {
 }
 
 class _TodoList extends ConsumerWidget {
-  const _TodoList({required this.todos});
+  const _TodoList({required this.todos, required this.canReorder});
 
   final List<Todo> todos;
+
+  /// Dragging only makes sense on the full list (see TodosNotifier.reorder).
+  final bool canReorder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(todosProvider.notifier);
 
-    return ListView.builder(
+    return ReorderableListView.builder(
+      buildDefaultDragHandles: false, // we draw our own handle in each row
+      onReorderItem: notifier.reorder,
       itemCount: todos.length,
       itemBuilder: (context, index) {
         final todo = todos[index];
         return TodoTile(
+          // ReorderableListView needs a key on every row to track it while dragging.
+          key: ValueKey(todo.id),
           todo: todo,
+          reorderIndex: canReorder ? index : null,
           onToggle: () => notifier.toggle(todo),
           onToggleStar: () => notifier.toggleStar(todo),
           onEdit: () => _editTodo(context, ref, todo),

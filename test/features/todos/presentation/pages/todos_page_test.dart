@@ -151,6 +151,51 @@ void main() {
       expect(find.text('No starred tasks'), findsOneWidget);
     });
 
+    testWidgets('dragging the handle reorders tasks and saves the order', (
+      tester,
+    ) async {
+      final repo = await _pumpPage(
+        tester,
+        titles: ['first', 'second', 'third'],
+      );
+
+      // Press the first row's handle and drag it down 80dp: past the middle of
+      // the second row (rows are 56dp tall) but not past the third.
+      // Move in small steps with a frame in between: the list works out where
+      // to drop on every frame, so one big jump would not register.
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byIcon(Icons.drag_handle).first),
+      );
+      for (var i = 0; i < 4; i++) {
+        await gesture.moveBy(const Offset(0, 20));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      double top(String title) => tester.getTopLeft(find.text(title)).dy;
+      expect(top('second'), lessThan(top('first')));
+      expect(top('first'), lessThan(top('third')));
+      expect((await repo.getAll()).map((t) => t.title), [
+        'second',
+        'first',
+        'third',
+      ]);
+    });
+
+    testWidgets('drag handles only show on the All filter', (tester) async {
+      await _pumpPage(tester, titles: ['open task']);
+      expect(find.byIcon(Icons.drag_handle), findsOneWidget);
+
+      for (final filter in ['Active', 'Done', 'Starred']) {
+        await _selectFilter(tester, filter);
+        expect(find.byIcon(Icons.drag_handle), findsNothing, reason: filter);
+      }
+
+      await _selectFilter(tester, 'All');
+      expect(find.byIcon(Icons.drag_handle), findsOneWidget);
+    });
+
     testWidgets('edits a task title', (tester) async {
       await _pumpPage(tester, titles: ['Buy milk']);
 

@@ -15,6 +15,7 @@ class TodoTile extends StatelessWidget {
     required this.onToggleStar,
     required this.onEdit,
     required this.onDelete,
+    this.reorderIndex,
   });
 
   final Todo todo;
@@ -22,6 +23,9 @@ class TodoTile extends StatelessWidget {
   final VoidCallback onToggleStar;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+
+  /// This row's index in the list, which shows a drag handle. Null hides it.
+  final int? reorderIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -57,11 +61,30 @@ class TodoTile extends StatelessWidget {
         subtitle: todo.note.isEmpty
             ? null
             : Text(todo.note, maxLines: 2, overflow: TextOverflow.ellipsis),
-        trailing: IconButton(
-          tooltip: todo.isStarred ? 'Remove star' : 'Star',
-          icon: Icon(todo.isStarred ? Icons.star : Icons.star_border),
-          color: todo.isStarred ? colors.tertiary : colors.onSurfaceVariant,
-          onPressed: onToggleStar,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: todo.isStarred ? 'Remove star' : 'Star',
+              icon: Icon(todo.isStarred ? Icons.star : Icons.star_border),
+              color: todo.isStarred ? colors.tertiary : colors.onSurfaceVariant,
+              onPressed: onToggleStar,
+            ),
+            if (reorderIndex != null)
+              // Starts a drag as soon as it is touched. Only the handle drags,
+              // so the rest of the row can still be swiped to delete.
+              ReorderableDragStartListener(
+                index: reorderIndex!,
+                child: SizedBox.square(
+                  dimension: 48,
+                  child: Icon(
+                    Icons.drag_handle,
+                    semanticLabel: 'Reorder',
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+          ],
         ),
         onTap: onEdit,
       ),

@@ -55,6 +55,20 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   Future<void> toggleStar(Todo todo) =>
       _replace(todo.copyWith(isStarred: !todo.isStarred));
 
+  /// Moves the task at [oldIndex] to [newIndex]. The indexes refer to the
+  /// full list, so the UI only offers dragging when nothing is filtered out.
+  Future<void> reorder(int oldIndex, int newIndex) {
+    final moved = [..._current];
+    moved.insert(newIndex, moved.removeAt(oldIndex));
+    final reordered = [
+      for (var i = 0; i < moved.length; i++) moved[i].copyWith(position: i),
+    ];
+    return _change(
+      (_) => reordered,
+      () => _repo.reorder([for (final t in reordered) t.id]),
+    );
+  }
+
   Future<void> delete(Todo todo) => _change(
     (list) => list.where((t) => t.id != todo.id).toList(),
     () => _repo.delete(todo.id),
@@ -73,7 +87,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
 
   /// Puts deleted tasks back (the "Undo" action).
   Future<void> restore(List<Todo> todos) => _change(
-    (list) => [...list, ...todos]..sort((a, b) => a.id.compareTo(b.id)),
+    (list) => [...list, ...todos]..sort(Todo.byPosition),
     () => _repo.restore(todos),
   );
 

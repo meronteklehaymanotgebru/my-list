@@ -53,6 +53,31 @@ void main() {
       expect((await repo.getAll()).map((t) => t.title), ['b']);
     });
 
+    test('reorder saves the new order', () async {
+      final a = await repo.add('a');
+      final b = await repo.add('b');
+      final c = await repo.add('c');
+      await repo.reorder([c.id, a.id, b.id]);
+
+      expect((await repo.getAll()).map((t) => t.title), ['c', 'a', 'b']);
+    });
+
+    test('a task added after a reorder goes last', () async {
+      final a = await repo.add('a');
+      final b = await repo.add('b');
+      await repo.reorder([b.id, a.id]);
+      await repo.add('c');
+
+      expect((await repo.getAll()).map((t) => t.title), ['b', 'a', 'c']);
+    });
+
+    test('reorder ignores ids that do not exist', () async {
+      final a = await repo.add('a');
+      await repo.reorder([999, a.id]);
+
+      expect((await repo.getAll()).map((t) => t.title), ['a']);
+    });
+
     test('restore puts a deleted task back in its old position', () async {
       final a = await repo.add('a');
       await repo.add('b');

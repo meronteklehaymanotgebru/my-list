@@ -14,6 +14,15 @@ void main() {
       expect(todo.copyWith(note: 'Oat').note, 'Oat');
     });
 
+    test('byPosition sorts by position, then by id', () {
+      const first = Todo(id: 9, title: 'first', position: 0);
+      const second = Todo(id: 3, title: 'second', position: 1);
+      const tie = Todo(id: 5, title: 'tie', position: 1);
+
+      final sorted = [second, tie, first]..sort(Todo.byPosition);
+      expect(sorted.map((t) => t.title), ['first', 'second', 'tie']);
+    });
+
     test('is not starred by default', () {
       const todo = Todo(id: 1, title: 'Buy milk');
       expect(todo.isStarred, isFalse);

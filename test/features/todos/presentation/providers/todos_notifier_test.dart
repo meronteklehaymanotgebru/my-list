@@ -122,6 +122,44 @@ void main() {
       expect(c.read(todosProvider).requireValue.single.isStarred, isFalse);
     });
 
+    test('reorder moves a task down and up', () async {
+      final repo = InMemoryTodoRepository();
+      final c = await _makeContainer(repo);
+      final notifier = c.read(todosProvider.notifier);
+      for (final title in ['a', 'b', 'c']) {
+        await notifier.add(title);
+      }
+
+      await notifier.reorder(0, 2); // a goes to the end
+      expect(_titles(c), ['b', 'c', 'a']);
+
+      await notifier.reorder(2, 0); // and back to the start
+      expect(_titles(c), ['a', 'b', 'c']);
+    });
+
+    test('reorder is saved to the repository', () async {
+      final repo = InMemoryTodoRepository();
+      final c = await _makeContainer(repo);
+      final notifier = c.read(todosProvider.notifier);
+      for (final title in ['a', 'b', 'c']) {
+        await notifier.add(title);
+      }
+
+      await notifier.reorder(2, 0);
+      expect((await repo.getAll()).map((t) => t.title), ['c', 'a', 'b']);
+    });
+
+    test('a task added after a reorder goes last', () async {
+      final c = await _makeContainer();
+      final notifier = c.read(todosProvider.notifier);
+      await notifier.add('a');
+      await notifier.add('b');
+      await notifier.reorder(1, 0);
+      await notifier.add('c');
+
+      expect(_titles(c), ['b', 'a', 'c']);
+    });
+
     test(
       'delete removes the task and restore brings it back in place',
       () async {

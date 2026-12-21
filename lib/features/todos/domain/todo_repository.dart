@@ -6,7 +6,7 @@ import 'todo.dart';
 /// this list of methods, never the concrete class. Phase 1 uses memory,
 /// Phase 2 will use Drift, and nothing above this layer changes.
 abstract interface class TodoRepository {
-  /// All tasks, oldest first.
+  /// All tasks in list order.
   Future<List<Todo>> getAll();
 
   /// Creates a task with a new id and returns it.
@@ -18,6 +18,9 @@ abstract interface class TodoRepository {
   Future<void> delete(int id);
 
   Future<void> deleteCompleted();
+
+  /// Saves a new order: the task with `orderedIds[0]` goes first, and so on.
+  Future<void> reorder(List<int> orderedIds);
 
   /// Puts back tasks that were deleted (used by "Undo"), keeping their ids.
   Future<void> restore(Iterable<Todo> todos);
