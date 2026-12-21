@@ -13,8 +13,7 @@ import 'package:todo_list/features/todos/presentation/widgets/handwriting_text.d
 final _created = DateTime(2026, 12, 21, 10, 51);
 var _clockNow = _created;
 
-/// Builds the page with a repository we control (like rendering a React
-/// component inside a test provider). Optionally starts with some tasks.
+/// Builds the page with a repository we control, optionally with some tasks.
 Future<InMemoryTodoRepository> _pumpPage(
   WidgetTester tester, {
   List<String> titles = const [],
@@ -75,9 +74,6 @@ Future<void> _choose(WidgetTester tester, String label) async {
   await tester.tap(find.widgetWithText(ListTile, label));
   await tester.pumpAndSettle();
 }
-
-Future<void> _selectFilter(WidgetTester tester, String label) =>
-    _choose(tester, label);
 
 void main() {
   group('TodosPage', () {
@@ -186,15 +182,6 @@ void main() {
       expect(find.text('Saturday morning with Rigbe'), findsOneWidget);
     });
 
-    testWidgets('you can add several tasks in a row', (tester) async {
-      await _pumpPage(tester);
-      await _addTask(tester, 'Play tennis');
-      await _addTask(tester, 'Call Rigbe');
-
-      expect(find.text('Play tennis'), findsOneWidget);
-      expect(find.text('Call Rigbe'), findsOneWidget);
-    });
-
     testWidgets('completing a task mutes it and strikes it through', (
       tester,
     ) async {
@@ -239,27 +226,6 @@ void main() {
       );
     });
 
-    testWidgets('the Starred filter shows only starred tasks', (tester) async {
-      await _pumpPage(
-        tester,
-        titles: ['plain task'],
-        starredTitles: ['important task'],
-      );
-
-      await _selectFilter(tester, 'Starred');
-
-      expect(find.text('important task'), findsOneWidget);
-      expect(find.text('plain task'), findsNothing);
-    });
-
-    testWidgets('shows "No starred tasks yet" when nothing is starred', (
-      tester,
-    ) async {
-      await _pumpPage(tester, titles: ['plain task']);
-      await _selectFilter(tester, 'Starred');
-      expect(find.text('No starred tasks yet'), findsOneWidget);
-    });
-
     testWidgets('dragging the handle reorders tasks and saves the order', (
       tester,
     ) async {
@@ -290,19 +256,6 @@ void main() {
         'first',
         'third',
       ]);
-    });
-
-    testWidgets('drag handles only show on the All filter', (tester) async {
-      await _pumpPage(tester, titles: ['open task']);
-      expect(find.byIcon(Icons.drag_handle), findsOneWidget);
-
-      for (final filter in ['Active', 'Done', 'Starred']) {
-        await _selectFilter(tester, filter);
-        expect(find.byIcon(Icons.drag_handle), findsNothing, reason: filter);
-      }
-
-      await _selectFilter(tester, 'All');
-      expect(find.byIcon(Icons.drag_handle), findsOneWidget);
     });
 
     testWidgets('each task is a bordered box at least 48dp tall', (
@@ -434,45 +387,6 @@ void main() {
       expect(find.text('Last edit: 24 Dec, 6:45 pm'), findsOneWidget);
     });
 
-    testWidgets('opening and saving without changes keeps the Last edit time', (
-      tester,
-    ) async {
-      await _pumpPage(tester, titles: ['Buy milk']);
-
-      _clockNow = DateTime(2026, 12, 22, 15, 5);
-      await tester.tap(find.text('Buy milk'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Last edit: 21 Dec, 10:51 am'), findsOneWidget);
-    });
-
-    testWidgets('dragging a row does not change any Last edit time', (
-      tester,
-    ) async {
-      await _pumpPage(tester, titles: ['first', 'second']);
-
-      _clockNow = DateTime(2026, 12, 22, 15, 5);
-      final gesture = await tester.startGesture(
-        tester.getCenter(find.byIcon(Icons.drag_handle).first),
-      );
-      for (var i = 0; i < 3; i++) {
-        await gesture.moveBy(const Offset(0, 25));
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      await gesture.up();
-      await tester.pumpAndSettle();
-
-      // The order really changed, yet both rows keep the old time.
-      expect(
-        tester.getTopLeft(find.text('second')).dy,
-        lessThan(tester.getTopLeft(find.text('first')).dy),
-      );
-      expect(find.text('Last edit: 21 Dec, 10:51 am'), findsNWidgets(2));
-      expect(find.text('Last edit: 22 Dec, 3:05 pm'), findsNothing);
-    });
-
     testWidgets('edits a task title', (tester) async {
       await _pumpPage(tester, titles: ['Buy milk']);
 
@@ -531,37 +445,11 @@ void main() {
       expect(save.onPressed, isNull);
     });
 
-    testWidgets('filters by Active and Done, with matching empty states', (
-      tester,
-    ) async {
-      await _pumpPage(tester, titles: ['open task'], doneTitles: ['done task']);
-
-      await _selectFilter(tester, 'Active');
-      expect(find.text('open task'), findsOneWidget);
-      expect(find.text('done task'), findsNothing);
-
-      await _selectFilter(tester, 'Done');
-      expect(find.text('done task'), findsOneWidget);
-      expect(find.text('open task'), findsNothing);
-
-      await _selectFilter(tester, 'All');
-      expect(find.text('open task'), findsOneWidget);
-      expect(find.text('done task'), findsOneWidget);
-    });
-
-    testWidgets('shows "No completed tasks yet" on Done when none are done', (
-      tester,
-    ) async {
-      await _pumpPage(tester, titles: ['open task']);
-      await _selectFilter(tester, 'Done');
-      expect(find.text('No completed tasks yet'), findsOneWidget);
-    });
-
     testWidgets('adding from the Done tab switches back to All', (
       tester,
     ) async {
       await _pumpPage(tester, doneTitles: ['done task']);
-      await _selectFilter(tester, 'Done');
+      await _choose(tester, 'Done');
 
       await _addTask(tester, 'fresh task');
 

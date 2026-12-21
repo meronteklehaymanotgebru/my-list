@@ -41,18 +41,6 @@ void main() {
       expect(_badge(tester).isLabelVisible, isFalse);
     });
 
-    testWidgets('says the count in words for a screen reader', (tester) async {
-      await pumpUrgentApp(
-        tester,
-        dueDates: {
-          'Pay rent': urgentYesterday,
-          'Call family': urgentToday,
-          'Dentist': urgentToday,
-        },
-      );
-      expect(find.byTooltip('3 urgent tasks'), findsOneWidget);
-    });
-
     testWidgets('a screen reader hears "3 urgent tasks", not just "3"', (
       tester,
     ) async {

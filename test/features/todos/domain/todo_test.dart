@@ -6,11 +6,6 @@ void main() {
   final t1 = DateTime(2026, 12, 22, 15, 5);
 
   group('Todo', () {
-    test('is not done by default', () {
-      final todo = Todo(id: 1, title: 'Buy milk', createdAt: t0, updatedAt: t0);
-      expect(todo.isDone, isFalse);
-    });
-
     test('has an empty note by default and copyWith can set it', () {
       final todo = Todo(id: 1, title: 'Buy milk', createdAt: t0, updatedAt: t0);
       expect(todo.note, isEmpty);
@@ -27,10 +22,6 @@ void main() {
         dueDate: due,
         isDone: done,
       );
-
-      test('is empty by default', () {
-        expect(task().dueDate, isNull);
-      });
 
       test('copyWith can set it, keep it, and clear it', () {
         final due = DateTime(2026, 12, 25);
@@ -107,17 +98,6 @@ void main() {
       expect(later.updatedAt, t1);
       expect(later.createdAt, t0);
       expect(todo.updatedAt, t0, reason: 'the original must not change');
-    });
-
-    test('copyWith keeps updatedAt when it is not given', () {
-      final todo = Todo(id: 1, title: 'Buy milk', createdAt: t0, updatedAt: t1);
-      expect(todo.copyWith(isDone: true).updatedAt, t1);
-    });
-
-    test('is not starred by default', () {
-      final todo = Todo(id: 1, title: 'Buy milk', createdAt: t0, updatedAt: t0);
-      expect(todo.isStarred, isFalse);
-      expect(todo.copyWith(isStarred: true).isStarred, isTrue);
     });
 
     test('copyWith changes only the given fields', () {

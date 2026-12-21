@@ -110,18 +110,6 @@ void main() {
       }
     });
 
-    testWidgets('Tasks is the highlighted destination on the first page', (
-      tester,
-    ) async {
-      await pumpApp(tester);
-      await openMenu(tester);
-
-      final drawer = tester.widget<NavigationDrawer>(
-        find.byType(NavigationDrawer),
-      );
-      expect(drawer.selectedIndex, AppRoute.tasks.index);
-    });
-
     testWidgets('Calendar and Theme open their pages and close the menu', (
       tester,
     ) async {

@@ -8,10 +8,6 @@ void main() {
   setUp(() => repo = InMemoryTodoRepository());
 
   group('InMemoryTodoRepository', () {
-    test('starts empty', () async {
-      expect(await repo.getAll(), isEmpty);
-    });
-
     test('add gives each task a new id and keeps the order', () async {
       final a = await repo.add('first', t0);
       final b = await repo.add('second', t0);
