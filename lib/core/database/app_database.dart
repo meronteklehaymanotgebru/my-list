@@ -2,8 +2,6 @@ import 'package:drift/drift.dart';
 
 part 'app_database.g.dart';
 
-/// One row per task. `repeat` is the name of a `Repeat` value, so this file
-/// does not need to know the domain.
 @DataClassName('TodoRow')
 class Todos extends Table {
   IntColumn get id => integer().autoIncrement()();
