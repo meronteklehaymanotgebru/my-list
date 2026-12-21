@@ -5,14 +5,15 @@ import '../../../../core/clock.dart';
 import '../../../../core/date_format.dart';
 import '../../../../core/spacing.dart';
 import '../../domain/todo.dart';
+import 'todo_delete_confirm_dialog.dart';
 
 /// What the dialog returns. A Dart "record": a small bundle of named
 /// values, like a TypeScript `{ title: string; note: string }`.
 typedef TodoEdit = ({String title, String note, DateTime? dueDate});
 
 /// Opens the edit dialog for [todo]. Returns the new values, or null if
-/// the user cancelled. The "Delete task" button closes the dialog (also
-/// returning null) and then calls [onDelete].
+/// the user cancelled. The bin button asks "Delete this task?" first; if
+/// confirmed, it closes the dialog (also returning null) and calls [onDelete].
 Future<TodoEdit?> showTodoEditDialog(
   BuildContext context,
   Todo todo, {
@@ -86,7 +87,9 @@ class _TodoDialogState extends ConsumerState<_TodoDialog> {
         .pop((title: _title.text, note: _note.text, dueDate: _dueDate));
   }
 
-  void _delete() {
+  Future<void> _delete() async {
+    final confirmed = await confirmDeleteTodo(context, widget.title);
+    if (!confirmed || !mounted) return;
     Navigator.of(context).pop();
     widget.onDelete?.call();
   }
@@ -156,31 +159,38 @@ class _TodoDialogState extends ConsumerState<_TodoDialog> {
                 ),
             ],
           ),
-          if (onDelete != null) ...[
-            const SizedBox(height: Spacing.md),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
+        ],
+      ),
+      // One row, so the bin sits on the same line as Cancel and Save.
+      actions: [
+        Row(
+          children: [
+            if (onDelete != null)
+              IconButton(
                 key: const Key('edit-delete'),
+                tooltip: 'Delete task',
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('Delete task'),
-                style: TextButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.error,
+                color: Theme.of(context).colorScheme.error,
+                // A 48dp tap area with the icon on its left edge, so the icon
+                // lines up with the left edge of the text fields above.
+                style: IconButton.styleFrom(
+                  fixedSize: const Size.square(48),
+                  padding: EdgeInsets.zero,
+                  alignment: Alignment.centerLeft,
                 ),
                 onPressed: _delete,
               ),
+            const Spacer(),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            const SizedBox(width: Spacing.sm),
+            FilledButton(
+              onPressed: _canSave ? _save : null,
+              child: const Text('Save'),
             ),
           ],
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: _canSave ? _save : null,
-          child: const Text('Save'),
         ),
       ],
     );

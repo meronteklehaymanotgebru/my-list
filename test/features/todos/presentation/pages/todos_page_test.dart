@@ -620,7 +620,7 @@ void main() {
     });
 
     testWidgets(
-      'the Edit dialog can delete the task, and Undo brings it back',
+      'the Edit dialog asks "Are you sure?", then deletes, and Undo brings it back',
       (tester) async {
         await _pumpPage(tester, titles: ['Buy milk', 'Walk dog']);
 
@@ -629,7 +629,15 @@ void main() {
         await tester.tap(find.byKey(const Key('edit-delete')));
         await tester.pumpAndSettle();
 
+        // Nothing is deleted yet: the question names the task.
+        expect(find.text('Delete this task?'), findsOneWidget);
+        expect(find.textContaining('"Buy milk"'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('confirm-delete')));
+        await tester.pumpAndSettle();
+
         expect(find.text('Edit task'), findsNothing);
+        expect(find.text('Delete this task?'), findsNothing);
         expect(find.text('Buy milk'), findsNothing);
         expect(find.text('Walk dog'), findsOneWidget);
         expect(find.text('Task deleted'), findsOneWidget);
@@ -638,6 +646,62 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Buy milk'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Cancel in "Are you sure?" keeps the task and the Edit dialog',
+      (tester) async {
+        await _pumpPage(tester, titles: ['Buy milk']);
+
+        await tester.tap(find.text('Buy milk'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('edit-delete')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog).last,
+            matching: find.text('Cancel'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Delete this task?'), findsNothing);
+        expect(find.text('Edit task'), findsOneWidget);
+        expect(find.text('Task deleted'), findsNothing);
+
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(find.text('Buy milk'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'the delete button is an icon with a spoken label, lined up with the other controls',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        await _pumpPage(tester, titles: ['Buy milk']);
+
+        await tester.tap(find.text('Buy milk'));
+        await tester.pumpAndSettle();
+
+        final bin = find.byKey(const Key('edit-delete'));
+        expect(find.text('Delete task'), findsNothing); // no text label
+        expect(tester.getSemantics(bin).tooltip, 'Delete task');
+
+        // Same line as Save, and the icon starts where the fields start.
+        final binBox = tester.getRect(bin);
+        final saveBox = tester.getRect(
+          find.widgetWithText(FilledButton, 'Save'),
+        );
+        expect(binBox.center.dy, closeTo(saveBox.center.dy, 1));
+        expect(binBox.height, greaterThanOrEqualTo(48));
+        final icon = tester.getRect(
+          find.descendant(of: bin, matching: find.byType(Icon)),
+        );
+        final field = tester.getRect(find.byKey(const Key('edit-title')));
+        expect(icon.left, closeTo(field.left, 1));
+        semantics.dispose();
       },
     );
 
