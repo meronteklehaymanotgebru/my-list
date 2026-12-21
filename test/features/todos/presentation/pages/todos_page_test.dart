@@ -5,6 +5,7 @@ import 'package:todo_list/app/theme.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
 import 'package:todo_list/features/todos/presentation/pages/todos_page.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
+import 'package:todo_list/shared/widgets/ruled_paper.dart';
 
 /// Builds the page with a repository we control (like rendering a React
 /// component inside a test provider). Optionally starts with some tasks.
@@ -13,10 +14,13 @@ Future<InMemoryTodoRepository> _pumpPage(
   List<String> titles = const [],
   List<String> doneTitles = const [],
   List<String> starredTitles = const [],
+  Map<String, String> notes = const {}, // title -> note
 }) async {
   final repo = InMemoryTodoRepository();
   for (final title in titles) {
-    await repo.add(title);
+    final todo = await repo.add(title);
+    final note = notes[title];
+    if (note != null) await repo.update(todo.copyWith(note: note));
   }
   for (final title in doneTitles) {
     final todo = await repo.add(title);
@@ -159,14 +163,14 @@ void main() {
         titles: ['first', 'second', 'third'],
       );
 
-      // Press the first row's handle and drag it down 80dp: past the middle of
-      // the second row (rows are 56dp tall) but not past the third.
+      // Press the first row's handle and drag it down 60dp: past the middle of
+      // the second row (rows are 48dp tall) but not past the third.
       // Move in small steps with a frame in between: the list works out where
       // to drop on every frame, so one big jump would not register.
       final gesture = await tester.startGesture(
         tester.getCenter(find.byIcon(Icons.drag_handle).first),
       );
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 3; i++) {
         await gesture.moveBy(const Offset(0, 20));
         await tester.pump(const Duration(milliseconds: 50));
       }
@@ -196,6 +200,47 @@ void main() {
       expect(find.byIcon(Icons.drag_handle), findsOneWidget);
     });
 
+    testWidgets('rows are a whole number of ruled lines tall, at least 48dp', (
+      tester,
+    ) async {
+      final longNote = 'word ' * 40; // wraps, and is cut at two lines
+      await _pumpPage(
+        tester,
+        titles: ['plain', 'short note', 'long note'],
+        notes: {'short note': 'one line', 'long note': longNote},
+      );
+
+      final heights = [
+        for (final row in tester.widgetList(find.byType(Dismissible)))
+          tester.getSize(find.byWidget(row)).height,
+      ];
+      expect(heights, [48, 48, 72]);
+      for (final h in heights) {
+        expect(h % ruledLineHeight, 0, reason: 'row of $h dp');
+        expect(h, greaterThanOrEqualTo(48));
+      }
+    });
+
+    testWidgets('the edit dialog is on ruled paper with a 48dp title field', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['Buy milk']);
+      await tester.tap(find.text('Buy milk'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(RuledPaper),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('edit-title'))).height,
+        greaterThanOrEqualTo(48),
+      );
+    });
+
     testWidgets('edits a task title', (tester) async {
       await _pumpPage(tester, titles: ['Buy milk']);
 
@@ -205,7 +250,7 @@ void main() {
 
       // Several text fields are on screen, so pick the dialog's by its label.
       await tester.enterText(
-        find.widgetWithText(TextField, 'Task'),
+        find.byKey(const Key('edit-title')),
         'Buy oat milk',
       );
       await tester.pump();
@@ -223,10 +268,7 @@ void main() {
 
       await tester.tap(find.text('Buy milk'));
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Note (optional)'),
-        '2 cartons',
-      );
+      await tester.enterText(find.byKey(const Key('edit-note')), '2 cartons');
       await tester.pump();
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();
@@ -237,8 +279,8 @@ void main() {
 
     testWidgets('a task without a note shows no subtitle', (tester) async {
       await _pumpPage(tester, titles: ['Buy milk']);
-      expect(find.text('2 cartons'), findsNothing);
-      expect(tester.widget<ListTile>(find.byType(ListTile)).subtitle, isNull);
+      // Only the title is written on the row, no second text line.
+      expect(find.byType(RuledText), findsOneWidget);
     });
 
     testWidgets('cannot save the edit dialog with a blank title', (
@@ -248,7 +290,7 @@ void main() {
       await tester.tap(find.text('Buy milk'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.widgetWithText(TextField, 'Task'), '   ');
+      await tester.enterText(find.byKey(const Key('edit-title')), '   ');
       await tester.pump();
 
       final save = tester.widget<FilledButton>(

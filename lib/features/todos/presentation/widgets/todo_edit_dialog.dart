@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/spacing.dart';
+import '../../../../shared/widgets/ruled_paper.dart';
 import '../../domain/todo.dart';
 
 /// What the edit dialog returns. A Dart "record": a small bundle of named
@@ -47,30 +47,62 @@ class _TodoEditDialogState extends State<_TodoEditDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final line = ruledLineHeightOf(context);
+    final textStyle = Theme.of(context).textTheme.bodyLarge!;
+    final hintStyle = textStyle.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+
     return AlertDialog(
       title: const Text('Edit task'),
       scrollable: true, // so it still fits when the keyboard is open
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _title,
-            autofocus: true,
-            textCapitalization: TextCapitalization.sentences,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(labelText: 'Task'),
-            onChanged: (_) =>
-                setState(() {}), // re-check whether Save is allowed
-          ),
-          const SizedBox(height: Spacing.md),
-          TextField(
-            controller: _note,
-            textCapitalization: TextCapitalization.sentences,
-            minLines: 2,
-            maxLines: 4,
-            decoration: const InputDecoration(labelText: 'Note (optional)'),
-          ),
-        ],
+      content: RuledPaper(
+        child: Column(
+          children: [
+            // Two lines tall (48dp) so it is an easy target; the text sits on
+            // the lower line.
+            SizedBox(
+              height: line * ruledLinesForTouchTarget(context),
+              child: Semantics(
+                label: 'Task',
+                child: TextField(
+                  key: const Key('edit-title'),
+                  controller: _title,
+                  autofocus: true,
+                  expands: true,
+                  maxLines: null,
+                  textAlignVertical: TextAlignVertical.bottom,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.next,
+                  style: ruledTextStyle(context, textStyle),
+                  strutStyle: ruledStrutStyle(context, textStyle),
+                  decoration: InputDecoration.collapsed(
+                    hintText: 'Task',
+                    hintStyle: ruledTextStyle(context, hintStyle),
+                  ),
+                  onChanged: (_) => setState(() {}), // re-check Save
+                ),
+              ),
+            ),
+            SizedBox(height: line), // an empty line between the two fields
+            Semantics(
+              label: 'Note (optional)',
+              child: TextField(
+                key: const Key('edit-note'),
+                controller: _note,
+                minLines: 3,
+                maxLines: 5,
+                textCapitalization: TextCapitalization.sentences,
+                style: ruledTextStyle(context, textStyle),
+                strutStyle: ruledStrutStyle(context, textStyle),
+                decoration: InputDecoration.collapsed(
+                  hintText: 'Note (optional)',
+                  hintStyle: ruledTextStyle(context, hintStyle),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
