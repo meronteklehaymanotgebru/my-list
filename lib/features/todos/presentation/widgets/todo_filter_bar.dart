@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/spacing.dart';
+import '../../../../core/star_color.dart';
 import '../providers/todo_filter.dart';
 
 /// The All / Active / Done / Starred switch: a row of rounded chips that
@@ -53,13 +54,21 @@ class _FilterChip extends StatelessWidget {
   final ColorScheme colors;
   final VoidCallback onTap;
 
+  /// White on the filled chip. Off, the Starred chip shows the star yellow.
+  Color _iconColor(BuildContext context) {
+    if (isSelected) return colors.onPrimary;
+    return filter == TodoFilter.starred
+        ? Theme.of(context).starColor
+        : colors.primary;
+  }
+
   @override
   Widget build(BuildContext context) {
     return ChoiceChip(
       avatar: Icon(
         _iconFor(filter, isSelected),
         size: 18,
-        color: isSelected ? colors.onPrimary : colors.primary,
+        color: _iconColor(context),
       ),
       label: Text(filter.label),
       labelStyle: TextStyle(

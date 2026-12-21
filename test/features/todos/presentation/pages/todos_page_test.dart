@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/app/theme.dart';
 import 'package:todo_list/core/clock.dart';
+import 'package:todo_list/core/star_color.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
 import 'package:todo_list/features/todos/presentation/pages/todos_page.dart';
 import 'package:todo_list/features/todos/presentation/providers/todo_sort.dart';
@@ -143,6 +144,26 @@ void main() {
       await tester.tap(find.byTooltip('Remove star'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Star'), findsOneWidget);
+    });
+
+    testWidgets('a starred task has a filled yellow star, others an outline', (
+      tester,
+    ) async {
+      await _pumpPage(
+        tester,
+        titles: ['Play tennis'],
+        starredTitles: ['Call Rigbe'],
+      );
+
+      final filled = find.widgetWithIcon(IconButton, Icons.star);
+      final outline = find.widgetWithIcon(IconButton, Icons.star_border);
+      expect(filled, findsOneWidget);
+      expect(outline, findsOneWidget);
+      expect(tester.widget<IconButton>(filled).color, AppTheme.light.starColor);
+      expect(
+        tester.widget<IconButton>(outline).color,
+        isNot(AppTheme.light.starColor),
+      );
     });
 
     testWidgets('the Starred filter shows only starred tasks', (tester) async {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/app/theme.dart';
+import 'package:todo_list/core/star_color.dart';
 import 'package:todo_list/features/todos/presentation/providers/todo_filter.dart';
 import 'package:todo_list/features/todos/presentation/widgets/todo_filter_bar.dart';
 
@@ -55,6 +56,18 @@ void main() {
 
       await tester.pumpWidget(_bar(selected: TodoFilter.starred));
       expect(icon('Starred').icon, isNot(starOff));
+    });
+
+    testWidgets('the Starred chip shows a yellow star until it is chosen', (
+      tester,
+    ) async {
+      Color? starColor() => ((_chip(tester, 'Starred').avatar!) as Icon).color;
+
+      await tester.pumpWidget(_bar(selected: TodoFilter.all));
+      expect(starColor(), AppTheme.light.starColor);
+
+      await tester.pumpWidget(_bar(selected: TodoFilter.starred));
+      expect(starColor(), AppTheme.light.colorScheme.onPrimary);
     });
 
     testWidgets('tapping a chip reports that filter', (tester) async {

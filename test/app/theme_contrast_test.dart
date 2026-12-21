@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/app/theme.dart';
+import 'package:todo_list/core/star_color.dart';
 
 import '../support/contrast.dart';
 
@@ -55,6 +56,13 @@ void main() {
 
       test('the unselected filter chip border is clear (3:1)', () {
         expect(contrastRatio(c.outline, c.surface), greaterThanOrEqualTo(3));
+      });
+
+      test('the yellow star is clear on the task box (3:1)', () {
+        expect(
+          contrastRatio(theme.starColor, c.surface),
+          greaterThanOrEqualTo(3),
+        );
       });
 
       test('the task box border is faint but still visible', () {

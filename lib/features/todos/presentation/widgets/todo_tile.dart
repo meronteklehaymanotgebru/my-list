@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/date_format.dart';
 import '../../../../core/spacing.dart';
+import '../../../../core/star_color.dart';
 import '../../domain/todo.dart';
 import 'handwriting_text.dart';
 
@@ -165,7 +166,7 @@ class TodoTile extends StatelessWidget {
                             todo.isStarred ? Icons.star : Icons.star_border,
                           ),
                           color: todo.isStarred
-                              ? colors.tertiary
+                              ? Theme.of(context).starColor
                               : colors.onSurfaceVariant,
                           onPressed: onToggleStar,
                         ),
