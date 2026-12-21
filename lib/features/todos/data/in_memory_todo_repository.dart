@@ -20,11 +20,7 @@ class InMemoryTodoRepository implements TodoRepository {
 
   @override
   Future<Todo> add(String title) async {
-    final todo = Todo(
-      id: ++_lastId,
-      title: title,
-      createdAt: DateTime.now(),
-    );
+    final todo = Todo(id: ++_lastId, title: title, createdAt: DateTime.now());
     _todos[todo.id] = todo;
     return todo;
   }
