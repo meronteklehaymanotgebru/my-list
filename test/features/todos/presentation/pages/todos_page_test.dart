@@ -5,6 +5,7 @@ import 'package:todo_list/app/theme.dart';
 import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/core/star_color.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
+import 'package:todo_list/features/todos/domain/repeat.dart';
 import 'package:todo_list/features/todos/presentation/pages/todos_page.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 import 'package:todo_list/features/todos/presentation/widgets/handwriting_text.dart';
@@ -21,11 +22,17 @@ Future<InMemoryTodoRepository> _pumpPage(
   List<String> starredTitles = const [],
   Map<String, String> notes = const {}, // title -> note
   Map<String, DateTime> dueDates = const {}, // title -> due day
+  Map<String, Repeat> repeats = const {}, // title -> how it repeats
 }) async {
   _clockNow = _created;
   final repo = InMemoryTodoRepository();
   for (final title in titles) {
-    final todo = await repo.add(title, _created, dueDate: dueDates[title]);
+    final todo = await repo.add(
+      title,
+      _created,
+      dueDate: dueDates[title],
+      repeat: repeats[title] ?? Repeat.none,
+    );
     final note = notes[title];
     if (note != null) await repo.update(todo.copyWith(note: note));
   }
@@ -885,6 +892,122 @@ void main() {
 
       await _choose(tester, 'Active');
       expect(find.text('Play tennis'), findsOneWidget);
+    });
+  });
+
+  group('repeating tasks', () {
+    // The fake clock says 21 Dec 2026.
+    Future<void> openEditDialog(WidgetTester tester, String title) async {
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+    }
+
+    Repeat shown(WidgetTester tester) => tester
+        .widget<DropdownButton<Repeat>>(find.byKey(const Key('edit-repeat')))
+        .value!;
+
+    testWidgets('the repeat menu is off until the task has a due date', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['Take vitamins']);
+      await openEditDialog(tester, 'Take vitamins');
+
+      expect(find.text('Add a due date to repeat'), findsOneWidget);
+      expect(
+        tester
+            .widget<DropdownButton<Repeat>>(
+              find.byKey(const Key('edit-repeat')),
+            )
+            .onChanged,
+        isNull,
+      );
+    });
+
+    testWidgets('choosing Every week shows it on the row', (tester) async {
+      await _pumpPage(
+        tester,
+        titles: ['Take vitamins'],
+        dueDates: {'Take vitamins': DateTime(2026, 12, 25)},
+      );
+      await openEditDialog(tester, 'Take vitamins');
+
+      await tester.tap(find.byKey(const Key('edit-repeat')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Every week').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Due 25 Dec · Every week'), findsOneWidget);
+    });
+
+    testWidgets('removing the due date also turns the repeat off', (
+      tester,
+    ) async {
+      await _pumpPage(
+        tester,
+        titles: ['Take vitamins'],
+        dueDates: {'Take vitamins': DateTime(2026, 12, 25)},
+        repeats: {'Take vitamins': Repeat.weekly},
+      );
+      await openEditDialog(tester, 'Take vitamins');
+      expect(shown(tester), Repeat.weekly);
+
+      await tester.tap(find.byTooltip('Remove due date'));
+      await tester.pumpAndSettle();
+      expect(shown(tester), Repeat.none);
+
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Every week'), findsNothing);
+    });
+
+    testWidgets(
+      'ticking a repeating task keeps it open and says when it is due next',
+      (tester) async {
+        await _pumpPage(
+          tester,
+          titles: ['Take vitamins'],
+          dueDates: {'Take vitamins': DateTime(2026, 12, 21)},
+          repeats: {'Take vitamins': Repeat.daily},
+        );
+        expect(find.text('Due 21 Dec · Every day'), findsOneWidget);
+
+        await tester.tap(find.byType(Checkbox));
+        await tester.pumpAndSettle();
+
+        expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
+        expect(find.text('Due 22 Dec · Every day'), findsOneWidget);
+        expect(find.text('Done. Next due 22 Dec'), findsOneWidget);
+      },
+    );
+
+    testWidgets('an overdue repeating row still says so, and the repeat', (
+      tester,
+    ) async {
+      await _pumpPage(
+        tester,
+        titles: ['Pay rent'],
+        dueDates: {'Pay rent': DateTime(2026, 12, 20)},
+        repeats: {'Pay rent': Repeat.monthly},
+      );
+
+      expect(find.text('Overdue: 20 Dec · Every month'), findsOneWidget);
+    });
+
+    testWidgets('a task that does not repeat shows no snackbar when ticked', (
+      tester,
+    ) async {
+      await _pumpPage(
+        tester,
+        titles: ['Pay rent'],
+        dueDates: {'Pay rent': DateTime(2026, 12, 21)},
+      );
+
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Next due'), findsNothing);
     });
   });
 

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
+import 'package:todo_list/features/todos/domain/repeat.dart';
 import 'package:todo_list/features/todos/domain/todo.dart';
 import 'package:todo_list/features/todos/presentation/providers/todo_filter.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
@@ -233,6 +234,123 @@ void main() {
       final todo = c.read(todosProvider).requireValue.single;
       expect(todo.title, 'Buy milk');
       expect(todo.note, isEmpty);
+    });
+
+    group('repeat', () {
+      final later = DateTime(2026, 12, 22, 15, 5);
+
+      Todo only(ProviderContainer c) =>
+          c.read(todosProvider).requireValue.single;
+
+      test('add and edit keep how a task repeats', () async {
+        final c = await _makeContainer();
+        final notifier = c.read(todosProvider.notifier);
+        await notifier.add(
+          'Take vitamins',
+          dueDate: DateTime(2026, 12, 21),
+          repeat: Repeat.daily,
+        );
+        expect(only(c).repeat, Repeat.daily);
+
+        await notifier.edit(
+          only(c),
+          title: 'Take vitamins',
+          note: '',
+          dueDate: DateTime(2026, 12, 21),
+          repeat: Repeat.weekly,
+        );
+        expect(only(c).repeat, Repeat.weekly);
+      });
+
+      test('a repeat without a due date is dropped', () async {
+        final c = await _makeContainer();
+        final notifier = c.read(todosProvider.notifier);
+        await notifier.add('Take vitamins', repeat: Repeat.daily);
+        expect(only(c).repeat, Repeat.none);
+
+        await notifier.edit(
+          only(c),
+          title: 'Take vitamins',
+          note: '',
+          dueDate: DateTime(2026, 12, 21),
+          repeat: Repeat.daily,
+        );
+        await notifier.edit(
+          only(c),
+          title: 'Take vitamins',
+          note: '',
+          dueDate: null,
+          repeat: Repeat.daily,
+        );
+        expect(only(c).repeat, Repeat.none);
+        expect(only(c).dueDate, isNull);
+      });
+
+      test('changing only the repeat counts as an edit', () async {
+        final c = await _makeContainer();
+        final notifier = c.read(todosProvider.notifier);
+        await notifier.add('Pay rent', dueDate: DateTime(2026, 12, 30));
+
+        clockNow = later;
+        await notifier.edit(
+          only(c),
+          title: 'Pay rent',
+          note: '',
+          dueDate: DateTime(2026, 12, 30),
+          repeat: Repeat.monthly,
+        );
+        expect(only(c).updatedAt, later);
+      });
+
+      test(
+        'ticking a repeating task keeps it open and moves its day on',
+        () async {
+          final c = await _makeContainer();
+          final notifier = c.read(todosProvider.notifier);
+          await notifier.add(
+            'Take vitamins',
+            dueDate: DateTime(2026, 12, 21),
+            repeat: Repeat.daily,
+          );
+
+          clockNow = later;
+          final next = await notifier.toggle(only(c));
+
+          expect(next, DateTime(2026, 12, 23));
+          expect(only(c).isDone, isFalse);
+          expect(only(c).dueDate, DateTime(2026, 12, 23));
+          expect(only(c).updatedAt, later);
+        },
+      );
+
+      test(
+        'ticking a task that does not repeat returns null and ticks it',
+        () async {
+          final c = await _makeContainer();
+          final notifier = c.read(todosProvider.notifier);
+          await notifier.add('Pay rent', dueDate: DateTime(2026, 12, 21));
+
+          expect(await notifier.toggle(only(c)), isNull);
+          expect(only(c).isDone, isTrue);
+          expect(only(c).dueDate, DateTime(2026, 12, 21));
+        },
+      );
+
+      test('the new day is saved in the repository too', () async {
+        final repo = InMemoryTodoRepository();
+        final c = await _makeContainer(repo);
+        final notifier = c.read(todosProvider.notifier);
+        await notifier.add(
+          'Weekly review',
+          dueDate: DateTime(2026, 12, 21),
+          repeat: Repeat.weekly,
+        );
+        await notifier.toggle(only(c));
+
+        final saved = (await repo.getAll()).single;
+        expect(saved.dueDate, DateTime(2026, 12, 28));
+        expect(saved.isDone, isFalse);
+      });
     });
 
     group('due date', () {

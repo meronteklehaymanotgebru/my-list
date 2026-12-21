@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
+import 'package:todo_list/features/todos/domain/repeat.dart';
 
 void main() {
   final t0 = DateTime(2026, 12, 21, 10, 51);
@@ -27,6 +28,19 @@ void main() {
       expect((await repo.add('with', t0, dueDate: due)).dueDate, due);
       expect((await repo.add('without', t0)).dueDate, isNull);
       expect((await repo.getAll()).first.dueDate, due);
+    });
+
+    test('add keeps how a task repeats, never by default', () async {
+      final due = DateTime(2026, 12, 25);
+      final weekly = await repo.add(
+        'a',
+        t0,
+        dueDate: due,
+        repeat: Repeat.weekly,
+      );
+      expect(weekly.repeat, Repeat.weekly);
+      expect((await repo.add('b', t0)).repeat, Repeat.none);
+      expect((await repo.getAll()).first.repeat, Repeat.weekly);
     });
 
     test('add keeps an optional note, empty by default', () async {

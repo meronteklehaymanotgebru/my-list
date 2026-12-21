@@ -4,11 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/clock.dart';
 import '../../../../core/date_format.dart';
 import '../../../../core/spacing.dart';
+import '../../domain/repeat.dart';
 import '../../domain/todo.dart';
 import 'todo_delete_confirm_dialog.dart';
 
 /// What the dialog returns: the new values.
-typedef TodoEdit = ({String title, String note, DateTime? dueDate});
+typedef TodoEdit = ({
+  String title,
+  String note,
+  DateTime? dueDate,
+  Repeat repeat,
+});
 
 /// Returns the new values, or null if cancelled. The bin asks "Delete this
 /// task?" first.
@@ -24,6 +30,7 @@ Future<TodoEdit?> showTodoEditDialog(
       title: todo.title,
       note: todo.note,
       dueDate: todo.dueDate,
+      repeat: todo.repeat,
       onDelete: onDelete,
     ),
   );
@@ -33,8 +40,13 @@ Future<TodoEdit?> showTodoEditDialog(
 Future<TodoEdit?> showNewTodoDialog(BuildContext context, {DateTime? dueDate}) {
   return showDialog<TodoEdit>(
     context: context,
-    builder: (_) =>
-        _TodoDialog(heading: 'New task', title: '', note: '', dueDate: dueDate),
+    builder: (_) => _TodoDialog(
+      heading: 'New task',
+      title: '',
+      note: '',
+      dueDate: dueDate,
+      repeat: Repeat.none,
+    ),
   );
 }
 
@@ -45,6 +57,7 @@ class _TodoDialog extends ConsumerStatefulWidget {
     required this.title,
     required this.note,
     required this.dueDate,
+    required this.repeat,
     this.onDelete,
   });
 
@@ -52,6 +65,7 @@ class _TodoDialog extends ConsumerStatefulWidget {
   final String title;
   final String note;
   final DateTime? dueDate;
+  final Repeat repeat;
 
   /// Null for a new task, which has nothing to delete.
   final VoidCallback? onDelete;
@@ -64,6 +78,7 @@ class _TodoDialogState extends ConsumerState<_TodoDialog> {
   late final _title = TextEditingController(text: widget.title);
   late final _note = TextEditingController(text: widget.note);
   late DateTime? _dueDate = widget.dueDate;
+  late Repeat _repeat = widget.repeat;
 
   bool get _canSave => _title.text.trim().isNotEmpty;
 
@@ -76,8 +91,12 @@ class _TodoDialogState extends ConsumerState<_TodoDialog> {
 
   void _save() {
     if (!_canSave) return;
-    Navigator.of(context)
-        .pop((title: _title.text, note: _note.text, dueDate: _dueDate));
+    Navigator.of(context).pop((
+      title: _title.text,
+      note: _note.text,
+      dueDate: _dueDate,
+      repeat: _repeat,
+    ));
   }
 
   Future<void> _delete() async {
@@ -148,9 +167,34 @@ class _TodoDialogState extends ConsumerState<_TodoDialog> {
                 IconButton(
                   tooltip: 'Remove due date',
                   icon: const Icon(Icons.close),
-                  onPressed: () => setState(() => _dueDate = null),
+                  onPressed: () => setState(() {
+                    _dueDate = null;
+                    _repeat = Repeat.none;
+                  }),
                 ),
             ],
+          ),
+          const SizedBox(height: Spacing.md),
+          InputDecorator(
+            decoration: InputDecoration(
+              labelText: 'Repeat',
+              helperText: due == null ? 'Add a due date to repeat' : null,
+              enabled: due != null,
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<Repeat>(
+                key: const Key('edit-repeat'),
+                value: _repeat,
+                isExpanded: true,
+                onChanged: due == null
+                    ? null
+                    : (repeat) => setState(() => _repeat = repeat!),
+                items: [
+                  for (final repeat in Repeat.values)
+                    DropdownMenuItem(value: repeat, child: Text(repeat.label)),
+                ],
+              ),
+            ),
           ),
         ],
       ),

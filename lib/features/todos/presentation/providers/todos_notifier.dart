@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/clock.dart';
 import '../../../../core/dates.dart';
+import '../../domain/repeat.dart';
 import '../../domain/todo.dart';
 import '../../domain/todo_repository.dart';
 
@@ -25,7 +26,12 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   @override
   Future<List<Todo>> build() => ref.watch(todoRepositoryProvider).getAll();
 
-  Future<void> add(String title, {String note = '', DateTime? dueDate}) async {
+  Future<void> add(
+    String title, {
+    String note = '',
+    DateTime? dueDate,
+    Repeat repeat = Repeat.none,
+  }) async {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return;
     final todo = await _repo.add(
@@ -33,6 +39,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
       _now(),
       note: note.trim(),
       dueDate: dueDate == null ? null : dateOnly(dueDate),
+      repeat: dueDate == null ? Repeat.none : repeat,
     );
     state = AsyncData([..._current, todo]);
   }
@@ -43,27 +50,40 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     required String title,
     required String note,
     required DateTime? dueDate,
+    Repeat repeat = Repeat.none,
   }) {
     final newTitle = title.trim();
     final newNote = note.trim();
     final newDue = dueDate == null ? null : dateOnly(dueDate);
+    final newRepeat = newDue == null ? Repeat.none : repeat;
     final unchanged =
         newTitle == todo.title &&
         newNote == todo.note &&
-        newDue == todo.dueDate;
+        newDue == todo.dueDate &&
+        newRepeat == todo.repeat;
     if (newTitle.isEmpty || unchanged) return Future.value();
     return _replace(
       todo.copyWith(
         title: newTitle,
         note: newNote,
         dueDate: newDue,
+        repeat: newRepeat,
         clearDueDate: newDue == null,
       ),
     );
   }
 
-  Future<void> toggle(Todo todo) =>
-      _replace(todo.copyWith(isDone: !todo.isDone));
+  /// Ticking a repeating task keeps it open and moves its due day on. Returns
+  /// that new day, or null for any other task.
+  Future<DateTime?> toggle(Todo todo) async {
+    final next = todo.isDone ? null : todo.nextDue(ref.read(todayProvider));
+    await _replace(
+      next == null
+          ? todo.copyWith(isDone: !todo.isDone)
+          : todo.copyWith(dueDate: next),
+    );
+    return next;
+  }
 
   Future<void> toggleStar(Todo todo) =>
       _replace(todo.copyWith(isStarred: !todo.isStarred));

@@ -1,3 +1,4 @@
+import '../domain/repeat.dart';
 import '../domain/todo_repository.dart';
 
 /// Example tasks shown at start. Delete this file and its call in `main.dart`
@@ -34,7 +35,9 @@ Future<void> addSampleTodos(TodoRepository repo, DateTime now) async {
       note: 'Read the provider docs and try a small example',
       due: 4,
     ),
-    const _Sample('Pay rent', due: -2, starred: true),
+    const _Sample('Pay rent', due: -2, starred: true, repeat: Repeat.monthly),
+    const _Sample('Take vitamins', due: 0, repeat: Repeat.daily),
+    const _Sample('Weekly review with Rigbe', due: 2, repeat: Repeat.weekly),
     const _Sample('Book dentist', due: -1),
     const _Sample('Write the weekly summary', due: 0),
     const _Sample('Plan the weekend with Rigbe'),
@@ -53,6 +56,7 @@ Future<void> addSampleTodos(TodoRepository repo, DateTime now) async {
       created,
       note: sample.note,
       dueDate: sample.due == null ? null : inDays(sample.due!),
+      repeat: sample.repeat,
     );
     if (sample.starred || sample.done) {
       await repo.update(
@@ -69,6 +73,7 @@ class _Sample {
     this.due,
     this.starred = false,
     this.done = false,
+    this.repeat = Repeat.none,
   });
 
   final String title;
@@ -78,4 +83,5 @@ class _Sample {
   final int? due;
   final bool starred;
   final bool done;
+  final Repeat repeat;
 }

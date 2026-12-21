@@ -1,4 +1,5 @@
 import '../../../core/dates.dart';
+import 'repeat.dart';
 
 /// A single task. Immutable: change it with [copyWith].
 class Todo {
@@ -12,6 +13,7 @@ class Todo {
     this.isStarred = false,
     this.position = 0,
     this.dueDate,
+    this.repeat = Repeat.none,
   });
 
   final int id;
@@ -32,6 +34,9 @@ class Todo {
   /// The day it is due (no time of day), or null.
   final DateTime? dueDate;
 
+  /// Comes back after it is ticked. Only used when there is a due date.
+  final Repeat repeat;
+
   /// Past its due date and not done. [today] is passed in so tests can pick the
   /// day.
   bool isOverdue(DateTime today) {
@@ -45,6 +50,19 @@ class Todo {
     return due != null && !isDone && !due.isAfter(dateOnly(today));
   }
 
+  /// For a repeating task, the next due day after [today] (and after the current
+  /// one). Null if it does not repeat.
+  DateTime? nextDue(DateTime today) {
+    final due = dueDate;
+    if (repeat == Repeat.none || due == null) return null;
+    final day = dateOnly(today);
+    var next = repeat.advance(due);
+    while (!next.isAfter(day)) {
+      next = repeat.advance(next);
+    }
+    return next;
+  }
+
   /// A copy with some fields changed. A null argument keeps the old value; use
   /// `clearDueDate: true` to remove the due date.
   Todo copyWith({
@@ -55,6 +73,7 @@ class Todo {
     bool? isStarred,
     int? position,
     DateTime? dueDate,
+    Repeat? repeat,
     bool clearDueDate = false,
   }) {
     return Todo(
@@ -67,6 +86,7 @@ class Todo {
       isStarred: isStarred ?? this.isStarred,
       position: position ?? this.position,
       dueDate: clearDueDate ? null : dueDate ?? this.dueDate,
+      repeat: repeat ?? this.repeat,
     );
   }
 

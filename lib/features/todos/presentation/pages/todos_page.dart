@@ -97,7 +97,7 @@ class _TodoList extends ConsumerWidget {
           key: ValueKey(todo.id),
           todo: todo,
           reorderIndex: canReorder ? index : null,
-          onToggle: () => notifier.toggle(todo),
+          onToggle: () => toggleTodo(context, ref, todo),
           onToggleStar: () => notifier.toggleStar(todo),
           onEdit: () => editTodo(context, ref, todo),
           onDelete: () => deleteTodo(context, ref, todo),

@@ -1,3 +1,4 @@
+import 'repeat.dart';
 import 'todo.dart';
 
 /// What the app needs from storage. The UI only knows this interface.
@@ -10,6 +11,7 @@ abstract interface class TodoRepository {
     DateTime createdAt, {
     String note = '',
     DateTime? dueDate,
+    Repeat repeat = Repeat.none,
   });
 
   Future<void> update(Todo todo);

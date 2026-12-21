@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/clock.dart';
+import '../../../core/date_format.dart';
 import '../domain/todo.dart';
 import 'providers/todos_notifier.dart';
 import 'widgets/todo_edit_dialog.dart';
@@ -16,7 +18,13 @@ Future<void> editTodo(BuildContext context, WidgetRef ref, Todo todo) async {
   if (edit == null) return;
   await ref
       .read(todosProvider.notifier)
-      .edit(todo, title: edit.title, note: edit.note, dueDate: edit.dueDate);
+      .edit(
+        todo,
+        title: edit.title,
+        note: edit.note,
+        dueDate: edit.dueDate,
+        repeat: edit.repeat,
+      );
 }
 
 /// [beforeAdd] runs after Save and before the task is added.
@@ -31,7 +39,27 @@ Future<void> addTodoWithDialog(
   beforeAdd?.call();
   await ref
       .read(todosProvider.notifier)
-      .add(created.title, note: created.note, dueDate: created.dueDate);
+      .add(
+        created.title,
+        note: created.note,
+        dueDate: created.dueDate,
+        repeat: created.repeat,
+      );
+}
+
+/// Ticks a task. A repeating one stays open, so say when it is due next.
+Future<void> toggleTodo(BuildContext context, WidgetRef ref, Todo todo) async {
+  final next = await ref.read(todosProvider.notifier).toggle(todo);
+  if (next == null || !context.mounted) return;
+  ScaffoldMessenger.of(context)
+    ..clearSnackBars()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          'Done. Next due ${formatDay(next, ref.read(todayProvider))}',
+        ),
+      ),
+    );
 }
 
 // Undo runs seconds later, so it must not depend on the row's BuildContext.

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:todo_list/features/todos/domain/repeat.dart';
 import 'package:todo_list/features/todos/domain/todo.dart';
 
 void main() {
@@ -108,6 +109,52 @@ void main() {
       expect(done.title, 'Buy milk');
       expect(done.id, 1);
       expect(todo.isDone, isFalse, reason: 'the original must not change');
+    });
+  });
+
+  group('nextDue', () {
+    final today = DateTime(2026, 12, 21, 15, 30);
+
+    Todo repeating(Repeat repeat, DateTime? due) => Todo(
+      id: 1,
+      title: 'Take vitamins',
+      createdAt: t0,
+      updatedAt: t0,
+      dueDate: due,
+      repeat: repeat,
+    );
+
+    test('is null when the task does not repeat or has no due date', () {
+      expect(
+        repeating(Repeat.none, DateTime(2026, 12, 21)).nextDue(today),
+        isNull,
+      );
+      expect(repeating(Repeat.daily, null).nextDue(today), isNull);
+    });
+
+    test('a task due today moves on one step', () {
+      final todo = repeating(Repeat.weekly, DateTime(2026, 12, 21));
+      expect(todo.nextDue(today), DateTime(2026, 12, 28));
+    });
+
+    test('a task ticked early moves on one step from its due day', () {
+      final todo = repeating(Repeat.daily, DateTime(2026, 12, 25));
+      expect(todo.nextDue(today), DateTime(2026, 12, 26));
+    });
+
+    test('a long overdue task skips to the first day after today', () {
+      final daily = repeating(Repeat.daily, DateTime(2026, 12, 1));
+      expect(daily.nextDue(today), DateTime(2026, 12, 22));
+      final weekly = repeating(Repeat.weekly, DateTime(2026, 12, 1));
+      expect(weekly.nextDue(today), DateTime(2026, 12, 22));
+      final monthly = repeating(Repeat.monthly, DateTime(2026, 9, 30));
+      expect(monthly.nextDue(today), DateTime(2026, 12, 30));
+    });
+
+    test('copyWith can change the repeat and keeps it otherwise', () {
+      final todo = repeating(Repeat.weekly, DateTime(2026, 12, 21));
+      expect(todo.copyWith(isDone: true).repeat, Repeat.weekly);
+      expect(todo.copyWith(repeat: Repeat.none).repeat, Repeat.none);
     });
   });
 }

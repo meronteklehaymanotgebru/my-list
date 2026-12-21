@@ -1,3 +1,4 @@
+import '../domain/repeat.dart';
 import '../domain/todo.dart';
 import '../domain/todo_repository.dart';
 
@@ -18,6 +19,7 @@ class InMemoryTodoRepository implements TodoRepository {
     DateTime createdAt, {
     String note = '',
     DateTime? dueDate,
+    Repeat repeat = Repeat.none,
   }) async {
     // A new task goes last: its position is its id, which is bigger than any
     // older id or list index.
@@ -30,6 +32,7 @@ class InMemoryTodoRepository implements TodoRepository {
       note: note,
       position: id,
       dueDate: dueDate,
+      repeat: repeat,
     );
     _todos[todo.id] = todo;
     return todo;

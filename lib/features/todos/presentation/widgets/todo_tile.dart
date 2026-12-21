@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/date_format.dart';
 import '../../../../core/spacing.dart';
 import '../../../../core/star_color.dart';
+import '../../domain/repeat.dart';
 import '../../domain/todo.dart';
 import 'handwriting_text.dart';
 
@@ -135,6 +136,7 @@ class TodoTile extends StatelessWidget {
                               due: todo.dueDate!,
                               today: today,
                               overdue: todo.isOverdue(today),
+                              repeat: todo.repeat,
                             ),
                           HandwritingText(
                             'Last edit: ${formatLastEdit(todo.updatedAt)}',
@@ -188,17 +190,19 @@ class TodoTile extends StatelessWidget {
 }
 
 /// "Due 21 Dec", or "Overdue: 21 Dec" with a warning icon, so it is not colour
-/// alone.
+/// alone. A repeating task adds "· Every week".
 class _DueLine extends StatelessWidget {
   const _DueLine({
     required this.due,
     required this.today,
     required this.overdue,
+    required this.repeat,
   });
 
   final DateTime due;
   final DateTime today;
   final bool overdue;
+  final Repeat repeat;
 
   @override
   Widget build(BuildContext context) {
@@ -221,9 +225,10 @@ class _DueLine extends StatelessWidget {
         const SizedBox(width: Spacing.xs),
         Flexible(
           child: HandwritingText(
-            overdue ? 'Overdue: $day' : 'Due $day',
+            '${overdue ? 'Overdue: $day' : 'Due $day'}'
+            '${repeat == Repeat.none ? '' : ' · ${repeat.label}'}',
             style: style,
-            maxLines: 1,
+            maxLines: 2,
           ),
         ),
       ],

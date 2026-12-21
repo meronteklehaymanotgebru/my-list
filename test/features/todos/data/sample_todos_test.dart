@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
 import 'package:todo_list/features/todos/data/sample_todos.dart';
+import 'package:todo_list/features/todos/domain/repeat.dart';
 
 void main() {
   group('addSampleTodos', () {
@@ -25,6 +26,20 @@ void main() {
         expect(todos.any((t) => t.dueDate == null), isTrue);
       },
     );
+
+    test('has tasks that repeat', () async {
+      final todos = await repo.getAll();
+      expect(
+        todos.where((t) => t.repeat != Repeat.none).length,
+        greaterThan(1),
+      );
+      expect(
+        todos
+            .where((t) => t.repeat != Repeat.none)
+            .every((t) => t.dueDate != null),
+        isTrue,
+      );
+    });
 
     test('has starred tasks, done tasks and tasks with a note', () async {
       final todos = await repo.getAll();
