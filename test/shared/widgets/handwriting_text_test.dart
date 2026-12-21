@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/app/theme.dart';
-import 'package:todo_list/shared/widgets/ruled_paper.dart';
+import 'package:todo_list/shared/widgets/handwriting_text.dart';
 
 Widget _wrap(Widget child, {double textScale = 1}) {
   return MaterialApp(

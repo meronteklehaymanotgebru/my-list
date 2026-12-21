@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/date_format.dart';
 import '../../../../core/spacing.dart';
-import '../../../../shared/widgets/ruled_paper.dart';
+import '../../../../shared/widgets/handwriting_text.dart';
 import '../../domain/todo.dart';
 
 /// One task as a bordered box: checkbox, title, optional note, "Last edit"
