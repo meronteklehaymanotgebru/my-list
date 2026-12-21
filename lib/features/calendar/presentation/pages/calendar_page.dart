@@ -35,22 +35,33 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Calendar')),
       drawer: const AppDrawer(),
-      body: Column(
-        children: [
-          CalendarMonth(
-            today: today,
-            focusedDay: _focusedDay,
-            selectedDay: selected,
-            hasTasks: (day) => byDay.containsKey(dateOnly(day)),
-            onDaySelected: (day) {
-              ref.read(selectedDayProvider.notifier).select(day);
-              setState(() => _focusedDay = day);
-            },
-            onPageChanged: (day) => _focusedDay = day,
+      // One scrolling page: the month, the day's header and its tasks move
+      // together, so nothing is squeezed on a short screen.
+      body: CustomScrollView(
+        slivers: [
+          // A "sliver" is a piece of a scrolling area. `SliverToBoxAdapter`
+          // lets an ordinary widget sit inside one.
+          SliverToBoxAdapter(
+            child: Column(
+              children: [
+                CalendarMonth(
+                  today: today,
+                  focusedDay: _focusedDay,
+                  selectedDay: selected,
+                  hasTasks: (day) => byDay.containsKey(dateOnly(day)),
+                  onDaySelected: (day) {
+                    ref.read(selectedDayProvider.notifier).select(day);
+                    setState(() => _focusedDay = day);
+                  },
+                  onPageChanged: (day) => _focusedDay = day,
+                ),
+                const Divider(height: 1),
+                _SelectedDayHeader(day: selected, today: today),
+              ],
+            ),
           ),
-          const Divider(height: 1),
-          _SelectedDayHeader(day: selected, today: today),
-          const Expanded(child: _SelectedDayTasks()),
+          const _SelectedDayTasks(),
+          const SliverPadding(padding: EdgeInsets.only(bottom: Spacing.md)),
         ],
       ),
     );
@@ -86,6 +97,7 @@ class _SelectedDayHeader extends ConsumerWidget {
   }
 }
 
+/// The tasks due on the picked day, as slivers of the page's scroll area.
 class _SelectedDayTasks extends ConsumerWidget {
   const _SelectedDayTasks();
 
@@ -96,16 +108,22 @@ class _SelectedDayTasks extends ConsumerWidget {
     final notifier = ref.read(todosProvider.notifier);
 
     if (todos.isEmpty) {
-      return Center(
-        child: Text(
-          'No tasks on this day',
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      // Fills the space left under the header, so the text stays centred on a
+      // tall screen, and scrolls on a short one.
+      return SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(
+          child: Text(
+            'No tasks on this day',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
         ),
       );
     }
 
-    return ListView.builder(
+    return SliverList.builder(
       itemCount: todos.length,
       itemBuilder: (context, index) {
         final todo = todos[index];

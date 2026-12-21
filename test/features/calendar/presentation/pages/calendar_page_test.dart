@@ -223,4 +223,62 @@ void main() {
       expect(_dot(DateTime(2026, 12, 28)), findsOneWidget);
     });
   });
+
+  group('CalendarPage scrolling', () {
+    // 30 tasks due today, the day the page opens on.
+    final thirty = {
+      for (var i = 1; i <= 30; i++) 'Task $i': DateTime(2026, 12, 21),
+    };
+
+    for (final (name, size) in [
+      ('a phone held upright', const Size(411, 891)),
+      ('a phone on its side', const Size(891, 411)),
+      ('a very small screen', const Size(320, 320)),
+    ]) {
+      testWidgets('the whole page scrolls to the last task on $name', (
+        tester,
+      ) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.reset);
+        await _pumpPage(tester, tasks: thirty);
+
+        await tester.scrollUntilVisible(
+          find.text('Task 30'),
+          300,
+          scrollable: find
+              .descendant(
+                of: find.byType(Scaffold),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+
+        expect(find.text('Task 30'), findsOneWidget);
+        expect(tester.takeException(), isNull); // no "overflowed" stripes
+      });
+    }
+
+    testWidgets('a day with no tasks still fits on a small screen', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(891, 300);
+      addTearDown(tester.view.reset);
+      await _pumpPage(tester);
+
+      await tester.scrollUntilVisible(
+        find.text('No tasks on this day'),
+        100,
+        scrollable: find
+            .descendant(
+              of: find.byType(Scaffold),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(find.text('No tasks on this day'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

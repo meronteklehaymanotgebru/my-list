@@ -53,6 +53,9 @@ class CalendarMonth extends StatelessWidget {
       daysOfWeekHeight: _rowHeight / 2,
       startingDayOfWeek: StartingDayOfWeek.monday,
       availableCalendarFormats: const {CalendarFormat.month: 'Month'},
+      // Swipe sideways to change month. Up and down is left alone so the
+      // page can scroll when the grid fills the screen.
+      availableGestures: AvailableGestures.horizontalSwipe,
       selectedDayPredicate: (day) => isSameDay(day, selectedDay),
       onDaySelected: (selected, _) => onDaySelected(selected),
       onPageChanged: onPageChanged,
