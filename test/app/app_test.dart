@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +21,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('My tasks'), findsOneWidget);
+    expect(find.text('My list'), findsOneWidget);
     expect(find.text('No tasks yet'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Call mentor');
@@ -27,5 +29,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Call mentor'), findsOneWidget);
+  });
+
+  test('the Android app label is "My list"', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    expect(manifest, contains('android:label="My list"'));
   });
 }

@@ -23,7 +23,7 @@ class TodosPage extends ConsumerWidget {
     final filter = ref.watch(todoFilterProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My tasks')),
+      appBar: AppBar(title: const Text('My list')),
       body: Column(
         children: [
           TodoFilterBar(
