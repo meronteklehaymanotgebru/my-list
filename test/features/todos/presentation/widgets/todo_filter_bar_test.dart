@@ -68,6 +68,40 @@ void main() {
       expect(picked, TodoFilter.done);
     });
 
+    testWidgets('chips have room around their content and between them', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_bar(selected: TodoFilter.all));
+
+      Rect chip(String label) =>
+          tester.getRect(find.widgetWithText(ChoiceChip, label));
+      for (final filter in TodoFilter.values) {
+        final box = chip(filter.label);
+        final icon = tester.getRect(
+          find.descendant(
+            of: find.widgetWithText(ChoiceChip, filter.label),
+            matching: find.byType(Icon),
+          ),
+        );
+        final text = tester.getRect(find.text(filter.label));
+        expect(
+          icon.left - box.left,
+          greaterThanOrEqualTo(8),
+          reason: filter.label,
+        );
+        expect(
+          box.right - text.right,
+          greaterThanOrEqualTo(8),
+          reason: filter.label,
+        );
+      }
+      final labels = TodoFilter.values.map((f) => f.label).toList();
+      for (var i = 0; i < labels.length - 1; i++) {
+        final gap = chip(labels[i + 1]).left - chip(labels[i]).right;
+        expect(gap, greaterThanOrEqualTo(8), reason: labels[i]);
+      }
+    });
+
     testWidgets('every chip is at least 48dp tall to tap', (tester) async {
       await tester.pumpWidget(_bar(selected: TodoFilter.all));
 

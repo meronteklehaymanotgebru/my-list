@@ -71,7 +71,7 @@ class _FilterChip extends StatelessWidget {
       showCheckmark: false,
       shape: const StadiumBorder(),
       side: BorderSide(color: isSelected ? colors.primary : colors.outline),
-      padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
+      padding: const EdgeInsets.all(Spacing.sm),
       onSelected: (_) => onTap(),
     );
   }
