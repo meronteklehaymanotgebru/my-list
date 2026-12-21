@@ -189,39 +189,38 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the hamburger lists Tasks, Calendar and Theme', (
-      tester,
-    ) async {
-      await pumpApp(tester);
-      await openMenu(tester);
+    testWidgets(
+      'the hamburger lists Tasks and Calendar, and has no Theme page',
+      (tester) async {
+        await pumpApp(tester);
+        await openMenu(tester);
 
-      for (final label in ['Tasks', 'Calendar', 'Theme']) {
+        for (final label in ['Tasks', 'Calendar']) {
+          expect(
+            find.widgetWithText(NavigationDrawerDestination, label),
+            findsOneWidget,
+          );
+        }
         expect(
-          find.widgetWithText(NavigationDrawerDestination, label),
-          findsOneWidget,
+          find.widgetWithText(NavigationDrawerDestination, 'Theme'),
+          findsNothing,
         );
-      }
-    });
+        expect(find.byType(NavigationDrawerDestination), findsNWidgets(2));
+      },
+    );
 
-    testWidgets('Calendar and Theme open their pages and close the menu', (
-      tester,
-    ) async {
+    testWidgets('Calendar opens its page and closes the menu', (tester) async {
       await pumpApp(tester);
 
       await goTo(tester, 'Calendar');
       expect(find.byType(NavigationDrawer), findsNothing);
       expect(find.widgetWithText(AppBar, 'Calendar'), findsOneWidget);
       expect(find.text('No tasks on this day'), findsOneWidget);
-
-      await goTo(tester, 'Theme');
-      expect(find.widgetWithText(AppBar, 'Theme'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'Dark'), findsOneWidget);
     });
 
     testWidgets('Back from another page returns to Tasks', (tester) async {
       await pumpApp(tester);
       await goTo(tester, 'Calendar');
-      await goTo(tester, 'Theme'); // swaps Calendar, does not stack on it
 
       await tester.binding.handlePopRoute(); // the phone's Back button
       await tester.pumpAndSettle();

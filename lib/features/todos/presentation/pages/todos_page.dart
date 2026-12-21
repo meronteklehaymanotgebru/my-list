@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/clock.dart';
 import '../../../../core/spacing.dart';
-import '../../../../shared/widgets/app_drawer.dart';
 import '../../../../shared/widgets/empty_message.dart';
 import '../../domain/todo.dart';
 import '../providers/todo_filter.dart';
@@ -16,10 +15,13 @@ import '../widgets/todos_empty_state.dart';
 
 /// The main screen: the task list.
 class TodosPage extends ConsumerStatefulWidget {
-  const TodosPage({super.key, this.extraActions = const []});
+  const TodosPage({super.key, this.extraActions = const [], this.drawer});
 
   /// Extra app bar buttons, given by whoever builds the page.
   final List<Widget> extraActions;
+
+  /// The side menu, given by whoever builds the page.
+  final Widget? drawer;
 
   @override
   ConsumerState<TodosPage> createState() => _TodosPageState();
@@ -51,7 +53,7 @@ class _TodosPageState extends ConsumerState<TodosPage> {
 
     return Scaffold(
       appBar: TodosAppBar(extraActions: widget.extraActions),
-      drawer: const AppDrawer(),
+      drawer: widget.drawer,
       floatingActionButton: FloatingActionButton(
         tooltip: 'Add task',
         onPressed: () => addTodoWithDialog(

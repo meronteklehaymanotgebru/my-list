@@ -4,9 +4,17 @@ import 'package:go_router/go_router.dart';
 import '../../core/app_routes.dart';
 import '../../core/spacing.dart';
 
-/// The side menu. Each screen puts it in its Scaffold's `drawer:` slot.
+/// The side menu. Each screen puts it in its Scaffold's `drawer:` slot. The
+/// router fills the [header] and [footer] slots, so this widget knows no
+/// feature.
 class AppDrawer extends StatelessWidget {
-  const AppDrawer({super.key});
+  const AppDrawer({super.key, this.header, this.footer});
+
+  /// Shown under the title.
+  final Widget? header;
+
+  /// Shown under the destinations.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -32,13 +40,23 @@ class AppDrawer extends StatelessWidget {
             Spacing.md,
             Spacing.md,
           ),
-          child: Text('My list', style: Theme.of(context).textTheme.titleLarge),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('My list', style: Theme.of(context).textTheme.titleLarge),
+              if (header != null) ...[
+                const SizedBox(height: Spacing.md),
+                header!,
+              ],
+            ],
+          ),
         ),
         for (final route in AppRoute.values)
           NavigationDrawerDestination(
             icon: Icon(route.icon),
             label: Text(route.label),
           ),
+        if (footer != null) ...[const Divider(indent: Spacing.lg), footer!],
       ],
     );
   }
@@ -49,9 +67,7 @@ void _open(GoRouter router, AppRoute target, {required String from}) {
   if (target.path == from) return;
   if (target == AppRoute.tasks) {
     router.go(target.path);
-  } else if (from == AppRoute.tasks.path) {
-    router.push(target.path);
   } else {
-    router.pushReplacement(target.path);
+    router.push(target.path);
   }
 }

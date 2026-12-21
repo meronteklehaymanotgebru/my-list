@@ -5,7 +5,6 @@ import '../../../../core/clock.dart';
 import '../../../../core/date_format.dart';
 import '../../../../core/dates.dart';
 import '../../../../core/spacing.dart';
-import '../../../../shared/widgets/app_drawer.dart';
 import '../../../todos/presentation/providers/todos_notifier.dart';
 import '../../../todos/presentation/todo_actions.dart';
 import '../../../todos/presentation/widgets/todo_tile.dart';
@@ -15,7 +14,10 @@ import '../widgets/calendar_month.dart';
 /// A month calendar with the day's tasks under it and a button to add a task
 /// due that day.
 class CalendarPage extends ConsumerStatefulWidget {
-  const CalendarPage({super.key});
+  const CalendarPage({super.key, this.drawer});
+
+  /// The side menu, given by whoever builds the page.
+  final Widget? drawer;
 
   @override
   ConsumerState<CalendarPage> createState() => _CalendarPageState();
@@ -33,7 +35,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Calendar')),
-      drawer: const AppDrawer(),
+      drawer: widget.drawer,
       // One scrolling page, so nothing is squeezed on a short screen.
       body: CustomScrollView(
         slivers: [
