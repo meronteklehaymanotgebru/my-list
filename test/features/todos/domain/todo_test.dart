@@ -46,6 +46,24 @@ void main() {
         expect(task(due: DateTime(2026, 12, 22)).isOverdue(today), isFalse);
       });
 
+      test('urgent means due today or overdue, and not done', () {
+        expect(task(due: DateTime(2026, 12, 20)).isUrgent(today), isTrue);
+        expect(task(due: DateTime(2026, 12, 21)).isUrgent(today), isTrue);
+        expect(task(due: DateTime(2026, 12, 22)).isUrgent(today), isFalse);
+      });
+
+      test('a done task or one without a due date is never urgent', () {
+        expect(
+          task(due: DateTime(2026, 12, 20), done: true).isUrgent(today),
+          isFalse,
+        );
+        expect(task().isUrgent(today), isFalse);
+      });
+
+      test('a star alone does not make a task urgent', () {
+        expect(task().copyWith(isStarred: true).isUrgent(today), isFalse);
+      });
+
       test('a done task or one without a due date is never overdue', () {
         expect(
           task(due: DateTime(2026, 1, 1), done: true).isOverdue(today),

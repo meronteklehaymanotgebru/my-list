@@ -42,6 +42,13 @@ class Todo {
     return due != null && !isDone && due.isBefore(dateOnly(today));
   }
 
+  /// Needs attention today: not done, and due today or already overdue. A star
+  /// alone does not make a task urgent.
+  bool isUrgent(DateTime today) {
+    final due = dueDate;
+    return due != null && !isDone && !due.isAfter(dateOnly(today));
+  }
+
   /// A copy with some fields changed. A null argument means "keep the old
   /// value", so to remove the due date pass `clearDueDate: true`.
   Todo copyWith({
