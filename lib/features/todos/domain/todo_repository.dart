@@ -1,0 +1,24 @@
+import 'todo.dart';
+
+/// What the app needs from "somewhere that stores tasks".
+///
+/// Like a Python `Protocol` or a TypeScript `interface`: the UI only knows
+/// this list of methods, never the concrete class. Phase 1 uses memory,
+/// Phase 2 will use Drift, and nothing above this layer changes.
+abstract interface class TodoRepository {
+  /// All tasks, oldest first.
+  Future<List<Todo>> getAll();
+
+  /// Creates a task with a new id and returns it.
+  Future<Todo> add(String title);
+
+  /// Replaces the stored task that has the same id.
+  Future<void> update(Todo todo);
+
+  Future<void> delete(int id);
+
+  Future<void> deleteCompleted();
+
+  /// Puts back tasks that were deleted (used by "Undo"), keeping their ids.
+  Future<void> restore(Iterable<Todo> todos);
+}
