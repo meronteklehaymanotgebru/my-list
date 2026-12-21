@@ -38,17 +38,20 @@ void main() {
         expectText('swipe-delete icon', c.onErrorContainer, c.errorContainer);
       });
 
-      test('text stays readable where it crosses a ruled line', () {
-        expectText('title over a line', c.onSurface, c.outlineVariant);
-        expectText('note over a line', c.onSurfaceVariant, c.outlineVariant);
+      test('calendar and due-date text is readable', () {
+        expectText('day number', c.onSurface, c.surface);
+        expectText('day outside the month', c.onSurfaceVariant, c.surface);
+        expectText('selected day number', c.onPrimary, c.primary);
+        expectText('overdue text', c.error, c.surface);
+        expectText('due text', c.onSurfaceVariant, c.surface);
       });
 
-      test('icons are clear (3:1 for graphics)', () {
+      test('icons, the calendar dot and the today ring are clear (3:1)', () {
         expect(contrastRatio(c.primary, c.surface), greaterThanOrEqualTo(3));
         expect(contrastRatio(c.tertiary, c.surface), greaterThanOrEqualTo(3));
       });
 
-      test('ruled lines are faint but still visible', () {
+      test('the task box border is faint but still visible', () {
         final ratio = contrastRatio(c.outlineVariant, c.surface);
         expect(ratio, inInclusiveRange(1.2, 2.5));
       });

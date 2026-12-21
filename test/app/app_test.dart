@@ -90,7 +90,7 @@ void main() {
       await goTo(tester, 'Calendar');
       expect(find.byType(NavigationDrawer), findsNothing);
       expect(find.widgetWithText(AppBar, 'Calendar'), findsOneWidget);
-      expect(find.text('Coming soon'), findsOneWidget);
+      expect(find.text('No tasks on this day'), findsOneWidget);
 
       await goTo(tester, 'Theme');
       expect(find.widgetWithText(AppBar, 'Theme'), findsOneWidget);

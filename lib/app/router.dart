@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/app_routes.dart';
+import '../features/calendar/presentation/pages/calendar_page.dart';
 import '../features/todos/presentation/pages/todos_page.dart';
 import 'coming_soon_page.dart';
 
@@ -16,13 +17,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoute.tasks.path,
         builder: (context, state) => const TodosPage(),
       ),
-      // Placeholders until their own stages build the real pages.
-      for (final route in [AppRoute.calendar, AppRoute.theme])
-        GoRoute(
-          path: route.path,
-          builder: (context, state) =>
-              ComingSoonPage(title: route.label, icon: route.icon),
+      GoRoute(
+        path: AppRoute.calendar.path,
+        builder: (context, state) => const CalendarPage(),
+      ),
+      // A placeholder until the theme stage builds the real page.
+      GoRoute(
+        path: AppRoute.theme.path,
+        builder: (context, state) => ComingSoonPage(
+          title: AppRoute.theme.label,
+          icon: AppRoute.theme.icon,
         ),
+      ),
     ],
   );
 });
