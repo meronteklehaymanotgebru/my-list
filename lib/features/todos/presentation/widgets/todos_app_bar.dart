@@ -22,9 +22,19 @@ class TodosAppBar extends ConsumerStatefulWidget
 }
 
 class _TodosAppBarState extends ConsumerState<TodosAppBar> {
-  final _controller = TextEditingController();
   final _focusNode = FocusNode();
-  bool _searching = false;
+  late final TextEditingController _controller;
+  late bool _searching;
+
+  @override
+  void initState() {
+    super.initState();
+    // The search text lives in a provider, so it survives leaving this page
+    // (e.g. through the side menu). Coming back, reopen the field with it.
+    final query = ref.read(todoSearchProvider);
+    _controller = TextEditingController(text: query);
+    _searching = query.isNotEmpty;
+  }
 
   @override
   void dispose() {

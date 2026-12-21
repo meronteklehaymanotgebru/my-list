@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/widgets/app_drawer.dart';
 import '../../domain/todo.dart';
 import '../providers/todo_filter.dart';
 import '../providers/todos_notifier.dart';
@@ -25,6 +26,7 @@ class TodosPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: const TodosAppBar(),
+      drawer: const AppDrawer(),
       body: Column(
         children: [
           TodoFilterBar(

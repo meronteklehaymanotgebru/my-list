@@ -1,16 +1,28 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/app_routes.dart';
 import '../features/todos/presentation/pages/todos_page.dart';
+import 'coming_soon_page.dart';
 
 /// All the app's screens and their URLs, like React Router's route table.
-/// There is only one screen for now, but this is where new ones are added.
+/// The paths come from [AppRoute] so the side menu uses the same ones.
 ///
 /// It is a provider (not a global variable) so every test gets a fresh router.
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const TodosPage()),
+      GoRoute(
+        path: AppRoute.tasks.path,
+        builder: (context, state) => const TodosPage(),
+      ),
+      // Placeholders until their own stages build the real pages.
+      for (final route in [AppRoute.calendar, AppRoute.theme])
+        GoRoute(
+          path: route.path,
+          builder: (context, state) =>
+              ComingSoonPage(title: route.label, icon: route.icon),
+        ),
     ],
   );
 });
