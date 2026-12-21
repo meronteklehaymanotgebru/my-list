@@ -14,19 +14,42 @@ import '../widgets/todos_app_bar.dart';
 import '../widgets/todos_empty_state.dart';
 
 /// The main screen: the task list.
-class TodosPage extends ConsumerWidget {
+class TodosPage extends ConsumerStatefulWidget {
   const TodosPage({super.key, this.extraActions = const []});
 
   /// Extra app bar buttons, given by whoever builds the page.
   final List<Widget> extraActions;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TodosPage> createState() => _TodosPageState();
+}
+
+class _TodosPageState extends ConsumerState<TodosPage> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// A new task goes to the top, so bring the top into view.
+  void _scrollToTop() {
+    if (!_scrollController.hasClients) return;
+    _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final visible = ref.watch(visibleTodosProvider);
     final filter = ref.watch(todoFilterProvider);
 
     return Scaffold(
-      appBar: TodosAppBar(extraActions: extraActions),
+      appBar: TodosAppBar(extraActions: widget.extraActions),
       drawer: const AppDrawer(),
       floatingActionButton: FloatingActionButton(
         tooltip: 'Add task',
@@ -34,6 +57,7 @@ class TodosPage extends ConsumerWidget {
           context,
           ref,
           beforeAdd: () => _revealNewTask(ref),
+          afterAdd: _scrollToTop,
         ),
         child: const Icon(Icons.add),
       ),
@@ -59,6 +83,7 @@ class TodosPage extends ConsumerWidget {
                   : _TodoList(
                       todos: todos,
                       canReorder: ref.watch(canReorderProvider),
+                      controller: _scrollController,
                     ),
             ),
           ),
@@ -73,11 +98,17 @@ class TodosPage extends ConsumerWidget {
 const double _clearanceForAddButton = 56 + 2 * Spacing.md;
 
 class _TodoList extends ConsumerWidget {
-  const _TodoList({required this.todos, required this.canReorder});
+  const _TodoList({
+    required this.todos,
+    required this.canReorder,
+    required this.controller,
+  });
 
   final List<Todo> todos;
 
   final bool canReorder;
+
+  final ScrollController controller;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -85,6 +116,7 @@ class _TodoList extends ConsumerWidget {
     final today = ref.watch(todayProvider);
 
     return ReorderableListView.builder(
+      scrollController: controller,
       padding: const EdgeInsets.only(bottom: _clearanceForAddButton),
       buildDefaultDragHandles: false, // we draw our own handle in each row
       onReorderItem: notifier.reorder,

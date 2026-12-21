@@ -27,12 +27,14 @@ Future<void> editTodo(BuildContext context, WidgetRef ref, Todo todo) async {
       );
 }
 
-/// [beforeAdd] runs after Save and before the task is added.
+/// [beforeAdd] runs after Save and before the task is added, [afterAdd] once
+/// it is added.
 Future<void> addTodoWithDialog(
   BuildContext context,
   WidgetRef ref, {
   DateTime? dueDate,
   VoidCallback? beforeAdd,
+  VoidCallback? afterAdd,
 }) async {
   final created = await showNewTodoDialog(context, dueDate: dueDate);
   if (created == null) return;
@@ -45,6 +47,7 @@ Future<void> addTodoWithDialog(
         dueDate: created.dueDate,
         repeat: created.repeat,
       );
+  afterAdd?.call();
 }
 
 /// Ticks a task. A repeating one stays open, so say when it is due next.

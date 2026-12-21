@@ -85,6 +85,26 @@ void main() {
       });
     }
 
+    testWidgets('adding a task while scrolled down brings the top into view', (
+      tester,
+    ) async {
+      _setScreen(tester, const Size(411, 891));
+      await _pumpPage(tester);
+      await tester.fling(_listScrollable, const Offset(0, -2000), 3000);
+      await tester.pumpAndSettle();
+      expect(_offset(tester), greaterThan(500));
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('edit-title')), 'Call Rigbe');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(_offset(tester), 0);
+      expect(find.text('Call Rigbe'), findsOneWidget);
+    });
+
     testWidgets(
       'dragging a task to the bottom edge scrolls the list on its own',
       (tester) async {
