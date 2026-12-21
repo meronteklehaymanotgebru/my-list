@@ -44,6 +44,8 @@ void main() {
         expectText('selected day number', c.onPrimary, c.primary);
         expectText('overdue text', c.error, c.surface);
         expectText('due text', c.onSurfaceVariant, c.surface);
+        expectText('selected theme option', c.primary, c.surface);
+        expectText('unselected theme option', c.onSurface, c.surface);
       });
 
       test('icons, the calendar dot and the today ring are clear (3:1)', () {

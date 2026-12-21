@@ -94,7 +94,7 @@ void main() {
 
       await goTo(tester, 'Theme');
       expect(find.widgetWithText(AppBar, 'Theme'), findsOneWidget);
-      expect(find.text('Coming soon'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Dark'), findsOneWidget);
     });
 
     testWidgets('Back from another page returns to Tasks', (tester) async {
