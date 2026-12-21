@@ -41,10 +41,11 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
       dueDate: dueDate == null ? null : dateOnly(dueDate),
       repeat: dueDate == null ? Repeat.none : repeat,
     );
-    state = AsyncData([..._current, todo]);
+    await _change((list) => _atTop([...list, todo], todo.id), _saveOrder);
   }
 
-  /// A blank title, or no change at all, is ignored.
+  /// A blank title, or no change at all, is ignored. A saved edit moves the
+  /// task to the top of the manual order.
   Future<void> edit(
     Todo todo, {
     required String title,
@@ -70,6 +71,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
         repeat: newRepeat,
         clearDueDate: newDue == null,
       ),
+      toTop: true,
     );
   }
 
@@ -92,13 +94,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   Future<void> reorder(int oldIndex, int newIndex) {
     final moved = [..._current];
     moved.insert(newIndex, moved.removeAt(oldIndex));
-    final reordered = [
-      for (var i = 0; i < moved.length; i++) moved[i].copyWith(position: i),
-    ];
-    return _change(
-      (_) => reordered,
-      () => _repo.reorder([for (final t in reordered) t.id]),
-    );
+    return _change((_) => _numbered(moved), _saveOrder);
   }
 
   Future<void> delete(Todo todo) => _change(
@@ -112,14 +108,35 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   );
 
   /// Saves a changed task with a new `updatedAt`. Reorder and restore skip
-  /// this, so "last edited" stays.
-  Future<void> _replace(Todo changed) {
+  /// this, so "last edited" stays. With [toTop] the task also goes first.
+  Future<void> _replace(Todo changed, {bool toTop = false}) {
     final updated = changed.copyWith(updatedAt: _now());
     return _change(
-      (list) => [for (final t in list) t.id == updated.id ? updated : t],
-      () => _repo.update(updated),
+      (list) {
+        final replaced = [
+          for (final t in list) t.id == updated.id ? updated : t,
+        ];
+        return toTop ? _atTop(replaced, updated.id) : replaced;
+      },
+      () async {
+        await _repo.update(updated);
+        if (toTop) await _saveOrder();
+      },
     );
   }
+
+  /// [list] with the task [id] first, positions renumbered from 0.
+  List<Todo> _atTop(List<Todo> list, int id) {
+    final first = list.firstWhere((t) => t.id == id);
+    return _numbered([first, ...list.where((t) => t.id != id)]);
+  }
+
+  List<Todo> _numbered(List<Todo> list) => [
+    for (var i = 0; i < list.length; i++) list[i].copyWith(position: i),
+  ];
+
+  /// Saves the order of the list now on screen.
+  Future<void> _saveOrder() => _repo.reorder([for (final t in _current) t.id]);
 
   /// Updates the screen first, then saves with [persist].
   Future<void> _change(

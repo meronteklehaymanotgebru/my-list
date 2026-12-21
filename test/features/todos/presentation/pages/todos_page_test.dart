@@ -100,6 +100,33 @@ void main() {
       expect(find.text('No tasks yet'), findsNothing);
     });
 
+    testWidgets('a new task appears at the top of the list', (tester) async {
+      await _pumpPage(tester, titles: ['Buy milk', 'Call family']);
+      await _addTask(tester, 'Go for review');
+
+      double top(String title) => tester.getTopLeft(find.text(title)).dy;
+      expect(top('Go for review'), lessThan(top('Buy milk')));
+      expect(top('Buy milk'), lessThan(top('Call family')));
+    });
+
+    testWidgets('a task you edit moves to the top of the list', (tester) async {
+      final repo = await _pumpPage(tester, titles: ['Buy milk', 'Call family']);
+
+      await tester.tap(find.text('Call family'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('edit-title')), 'Call Rigbe');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      double top(String title) => tester.getTopLeft(find.text(title)).dy;
+      expect(top('Call Rigbe'), lessThan(top('Buy milk')));
+      expect((await repo.getAll()).map((t) => t.title), [
+        'Call Rigbe',
+        'Buy milk',
+      ]);
+    });
+
     testWidgets('the + button is a teal circle with an Add task label', (
       tester,
     ) async {

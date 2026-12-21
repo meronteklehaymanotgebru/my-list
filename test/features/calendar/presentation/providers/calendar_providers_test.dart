@@ -47,7 +47,8 @@ void main() {
 
       final byDay = c.read(todosByDayProvider);
       expect(byDay.keys.toSet(), {dec25, DateTime(2026, 12, 26)});
-      expect(byDay[dec25]!.map((t) => t.title), ['rent', 'gift']);
+      // The newest task is first in the list, and so first on its day.
+      expect(byDay[dec25]!.map((t) => t.title), ['gift', 'rent']);
     },
   );
 

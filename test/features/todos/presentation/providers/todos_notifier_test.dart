@@ -31,6 +31,14 @@ Future<ProviderContainer> _makeContainer([InMemoryTodoRepository? repo]) async {
 List<String> _titles(ProviderContainer c) =>
     c.read(todosProvider).requireValue.map((t) => t.title).toList();
 
+/// Adds the tasks so the list reads top to bottom in the order given (a new
+/// task goes first, so the last title is added first).
+Future<void> _addAll(TodosNotifier notifier, List<String> titles) async {
+  for (final title in titles.reversed) {
+    await notifier.add(title);
+  }
+}
+
 void main() {
   group('last edited time', () {
     final created = DateTime(2026, 12, 21, 10, 51);
@@ -107,8 +115,7 @@ void main() {
       final repo = InMemoryTodoRepository();
       final c = await _makeContainer(repo);
       final notifier = c.read(todosProvider.notifier);
-      await notifier.add('a');
-      await notifier.add('b');
+      await _addAll(notifier, ['a', 'b']);
 
       clockNow = later;
       await notifier.reorder(0, 1);
@@ -467,9 +474,7 @@ void main() {
       final repo = InMemoryTodoRepository();
       final c = await _makeContainer(repo);
       final notifier = c.read(todosProvider.notifier);
-      for (final title in ['a', 'b', 'c']) {
-        await notifier.add(title);
-      }
+      await _addAll(notifier, ['a', 'b', 'c']);
 
       await notifier.reorder(0, 2); // a goes to the end
       expect(_titles(c), ['b', 'c', 'a']);
@@ -482,23 +487,83 @@ void main() {
       final repo = InMemoryTodoRepository();
       final c = await _makeContainer(repo);
       final notifier = c.read(todosProvider.notifier);
-      for (final title in ['a', 'b', 'c']) {
-        await notifier.add(title);
-      }
+      await _addAll(notifier, ['a', 'b', 'c']);
 
       await notifier.reorder(2, 0);
       expect((await repo.getAll()).map((t) => t.title), ['c', 'a', 'b']);
     });
 
-    test('a task added after a reorder goes last', () async {
+    test('a new task goes to the top and the order is saved', () async {
+      final repo = InMemoryTodoRepository();
+      final c = await _makeContainer(repo);
+      final notifier = c.read(todosProvider.notifier);
+      await _addAll(notifier, ['a', 'b']);
+      await notifier.add('c');
+
+      expect(_titles(c), ['c', 'a', 'b']);
+      expect((await repo.getAll()).map((t) => t.title), ['c', 'a', 'b']);
+      expect(c.read(todosProvider).requireValue.map((t) => t.position), [
+        0,
+        1,
+        2,
+      ]);
+    });
+
+    test('a saved edit moves the task to the top, and is saved', () async {
+      final repo = InMemoryTodoRepository();
+      final c = await _makeContainer(repo);
+      final notifier = c.read(todosProvider.notifier);
+      await _addAll(notifier, ['a', 'b', 'c']);
+
+      final last = c.read(todosProvider).requireValue.last;
+      await notifier.edit(
+        last,
+        title: 'c edited',
+        note: '',
+        dueDate: null,
+        repeat: Repeat.none,
+      );
+
+      expect(_titles(c), ['c edited', 'a', 'b']);
+      expect((await repo.getAll()).map((t) => t.title), ['c edited', 'a', 'b']);
+    });
+
+    test('an edit that changes nothing does not move the task', () async {
       final c = await _makeContainer();
       final notifier = c.read(todosProvider.notifier);
-      await notifier.add('a');
-      await notifier.add('b');
+      await _addAll(notifier, ['a', 'b']);
+
+      final last = c.read(todosProvider).requireValue.last;
+      await notifier.edit(
+        last,
+        title: 'b',
+        note: '',
+        dueDate: null,
+        repeat: Repeat.none,
+      );
+
+      expect(_titles(c), ['a', 'b']);
+    });
+
+    test('ticking and starring do not move a task', () async {
+      final c = await _makeContainer();
+      final notifier = c.read(todosProvider.notifier);
+      await _addAll(notifier, ['a', 'b', 'c']);
+
+      await notifier.toggle(c.read(todosProvider).requireValue.last);
+      await notifier.toggleStar(c.read(todosProvider).requireValue.last);
+
+      expect(_titles(c), ['a', 'b', 'c']);
+    });
+
+    test('a task added after a reorder goes first', () async {
+      final c = await _makeContainer();
+      final notifier = c.read(todosProvider.notifier);
+      await _addAll(notifier, ['a', 'b']);
       await notifier.reorder(1, 0);
       await notifier.add('c');
 
-      expect(_titles(c), ['b', 'a', 'c']);
+      expect(_titles(c), ['c', 'b', 'a']);
     });
 
     test(
@@ -506,8 +571,7 @@ void main() {
       () async {
         final c = await _makeContainer();
         final notifier = c.read(todosProvider.notifier);
-        await notifier.add('a');
-        await notifier.add('b');
+        await _addAll(notifier, ['a', 'b']);
         final a = c.read(todosProvider).requireValue.first;
 
         await notifier.delete(a);
@@ -533,8 +597,7 @@ void main() {
     Future<ProviderContainer> withTwoTasks() async {
       final c = await _makeContainer();
       final notifier = c.read(todosProvider.notifier);
-      await notifier.add('open task');
-      await notifier.add('finished task');
+      await _addAll(notifier, ['open task', 'finished task']);
       await notifier.toggle(c.read(todosProvider).requireValue.last);
       return c;
     }

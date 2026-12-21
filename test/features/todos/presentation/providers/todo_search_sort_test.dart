@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/core/clock.dart';
-import 'package:todo_list/features/todos/domain/repeat.dart';
 import 'package:todo_list/features/todos/presentation/providers/todo_filter.dart';
 import 'package:todo_list/features/todos/presentation/providers/todo_sort.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
@@ -10,7 +9,8 @@ import '../../../../support/in_memory_todo_repository.dart';
 
 var _now = DateTime(2026, 12, 21, 10, 0);
 
-/// Adds tasks in order, one minute apart, so "last edited" differs.
+/// Saves the tasks in the repository in the order given, one minute apart, so
+/// "last edited" differs and the list reads top to bottom as given.
 Future<ProviderContainer> _makeContainer(
   List<String> titles, {
   Map<String, String> notes = const {},
@@ -18,29 +18,21 @@ Future<ProviderContainer> _makeContainer(
   Map<String, DateTime> due = const {},
 }) async {
   _now = DateTime(2026, 12, 21, 10, 0);
+  final repo = InMemoryTodoRepository();
+  for (final title in titles) {
+    await repo.add(title, _now, note: notes[title] ?? '', dueDate: due[title]);
+    _now = _now.add(const Duration(minutes: 1));
+  }
   final container = ProviderContainer(
     overrides: [
       clockProvider.overrideWithValue(() => _now),
-      todoRepositoryProvider.overrideWithValue(InMemoryTodoRepository()),
+      todoRepositoryProvider.overrideWithValue(repo),
     ],
   );
   addTearDown(container.dispose);
   await container.read(todosProvider.future);
   final notifier = container.read(todosProvider.notifier);
-  for (final title in titles) {
-    await notifier.add(title, dueDate: due[title]);
-    _now = _now.add(const Duration(minutes: 1));
-  }
   for (final todo in container.read(todosProvider).requireValue) {
-    if (notes.containsKey(todo.title)) {
-      await notifier.edit(
-        todo,
-        title: todo.title,
-        note: notes[todo.title]!,
-        dueDate: null,
-        repeat: Repeat.none,
-      );
-    }
     if (starred.contains(todo.title)) await notifier.toggleStar(todo);
   }
   return container;

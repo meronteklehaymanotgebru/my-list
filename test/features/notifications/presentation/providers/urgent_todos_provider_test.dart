@@ -57,8 +57,8 @@ void main() {
     test('keeps the list order for tasks due on the same day', () async {
       final c = await _makeContainer();
       final notifier = c.read(todosProvider.notifier);
-      await notifier.add('first', dueDate: today);
       await notifier.add('second', dueDate: today);
+      await notifier.add('first', dueDate: today);
 
       expect(_urgent(c), ['first', 'second']);
     });
