@@ -495,6 +495,28 @@ void main() {
       expect(find.text('2 tasks left'), findsOneWidget);
     });
 
+    testWidgets(
+      'the Edit dialog can delete the task, and Undo brings it back',
+      (tester) async {
+        await _pumpPage(tester, titles: ['Buy milk', 'Walk dog']);
+
+        await tester.tap(find.text('Buy milk'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('edit-delete')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Edit task'), findsNothing);
+        expect(find.text('Buy milk'), findsNothing);
+        expect(find.text('Walk dog'), findsOneWidget);
+        expect(find.text('Task deleted'), findsOneWidget);
+
+        await tester.tap(find.text('Undo'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Buy milk'), findsOneWidget);
+      },
+    );
+
     testWidgets('Undo still works when the deleted task was the last one', (
       tester,
     ) async {

@@ -11,8 +11,13 @@ import '../../domain/todo.dart';
 typedef TodoEdit = ({String title, String note, DateTime? dueDate});
 
 /// Opens the edit dialog for [todo]. Returns the new values, or null if
-/// the user cancelled.
-Future<TodoEdit?> showTodoEditDialog(BuildContext context, Todo todo) {
+/// the user cancelled. The "Delete task" button closes the dialog (also
+/// returning null) and then calls [onDelete].
+Future<TodoEdit?> showTodoEditDialog(
+  BuildContext context,
+  Todo todo, {
+  required VoidCallback onDelete,
+}) {
   return showDialog<TodoEdit>(
     context: context,
     builder: (_) => _TodoDialog(
@@ -20,6 +25,7 @@ Future<TodoEdit?> showTodoEditDialog(BuildContext context, Todo todo) {
       title: todo.title,
       note: todo.note,
       dueDate: todo.dueDate,
+      onDelete: onDelete,
     ),
   );
 }
@@ -45,12 +51,16 @@ class _TodoDialog extends ConsumerStatefulWidget {
     required this.title,
     required this.note,
     required this.dueDate,
+    this.onDelete,
   });
 
   final String heading;
   final String title;
   final String note;
   final DateTime? dueDate;
+
+  /// Null for a new task, which has nothing to delete yet.
+  final VoidCallback? onDelete;
 
   @override
   ConsumerState<_TodoDialog> createState() => _TodoDialogState();
@@ -76,6 +86,11 @@ class _TodoDialogState extends ConsumerState<_TodoDialog> {
         .pop((title: _title.text, note: _note.text, dueDate: _dueDate));
   }
 
+  void _delete() {
+    Navigator.of(context).pop();
+    widget.onDelete?.call();
+  }
+
   Future<void> _pickDueDate() async {
     final today = ref.read(clockProvider)();
     final picked = await showDatePicker(
@@ -91,6 +106,7 @@ class _TodoDialogState extends ConsumerState<_TodoDialog> {
   Widget build(BuildContext context) {
     final today = ref.read(clockProvider)();
     final due = _dueDate;
+    final onDelete = widget.onDelete;
 
     return AlertDialog(
       title: Text(widget.heading),
@@ -140,6 +156,21 @@ class _TodoDialogState extends ConsumerState<_TodoDialog> {
                 ),
             ],
           ),
+          if (onDelete != null) ...[
+            const SizedBox(height: Spacing.md),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('edit-delete'),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Delete task'),
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                ),
+                onPressed: _delete,
+              ),
+            ),
+          ],
         ],
       ),
       actions: [

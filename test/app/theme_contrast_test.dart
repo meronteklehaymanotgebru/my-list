@@ -34,6 +34,7 @@ void main() {
           );
           expectText('selected filter chip', c.onPrimary, c.primary);
           expectText('swipe-delete icon', c.onErrorContainer, c.errorContainer);
+          expectText('Delete task button', c.error, c.surfaceContainerHigh);
         },
       );
 

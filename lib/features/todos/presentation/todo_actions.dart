@@ -10,7 +10,11 @@ import 'widgets/todo_edit_dialog.dart';
 // so build only describes the screen.
 
 Future<void> editTodo(BuildContext context, WidgetRef ref, Todo todo) async {
-  final edit = await showTodoEditDialog(context, todo);
+  final edit = await showTodoEditDialog(
+    context,
+    todo,
+    onDelete: () => deleteTodo(context, ref, todo),
+  );
   if (edit == null) return;
   await ref
       .read(todosProvider.notifier)

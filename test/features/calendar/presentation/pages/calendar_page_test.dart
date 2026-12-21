@@ -133,6 +133,24 @@ void main() {
       expect(_dot(DateTime(2026, 12, 25)), findsOneWidget);
     });
 
+    testWidgets('a new task has no Delete button, an existing one does', (
+      tester,
+    ) async {
+      await _pumpPage(tester, tasks: {'Pay rent': DateTime(2026, 12, 25)});
+
+      await tester.tap(find.text('Add task'));
+      await tester.pumpAndSettle();
+      expect(find.text('New task'), findsOneWidget);
+      expect(find.byKey(const Key('edit-delete')), findsNothing);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      await _tapDay(tester, '25');
+      await tester.tap(find.text('Pay rent'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('edit-delete')), findsOneWidget);
+    });
+
     testWidgets('cancelling the Add task dialog adds nothing', (tester) async {
       final repo = await _pumpPage(tester);
       await tester.tap(find.text('Add task'));
