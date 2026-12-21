@@ -39,23 +39,63 @@ void main() {
       expect(_titles(c), isEmpty);
     });
 
-    test('rename changes the title', () async {
+    test('edit changes the title and the note, trimmed', () async {
       final c = await _makeContainer();
       final notifier = c.read(todosProvider.notifier);
       await notifier.add('Buy milk');
-      await notifier.rename(
+      await notifier.edit(
         c.read(todosProvider).requireValue.single,
-        'Buy oat milk',
+        title: ' Buy oat milk ',
+        note: '  2 cartons  ',
       );
-      expect(_titles(c), ['Buy oat milk']);
+
+      final todo = c.read(todosProvider).requireValue.single;
+      expect(todo.title, 'Buy oat milk');
+      expect(todo.note, '2 cartons');
     });
 
-    test('rename ignores a blank title', () async {
+    test('edit can add a note without changing the title', () async {
       final c = await _makeContainer();
       final notifier = c.read(todosProvider.notifier);
       await notifier.add('Buy milk');
-      await notifier.rename(c.read(todosProvider).requireValue.single, '  ');
-      expect(_titles(c), ['Buy milk']);
+      await notifier.edit(
+        c.read(todosProvider).requireValue.single,
+        title: 'Buy milk',
+        note: 'Oat, not cow',
+      );
+      expect(c.read(todosProvider).requireValue.single.note, 'Oat, not cow');
+    });
+
+    test('edit can clear a note', () async {
+      final c = await _makeContainer();
+      final notifier = c.read(todosProvider.notifier);
+      await notifier.add('Buy milk');
+      await notifier.edit(
+        c.read(todosProvider).requireValue.single,
+        title: 'Buy milk',
+        note: 'Oat',
+      );
+      await notifier.edit(
+        c.read(todosProvider).requireValue.single,
+        title: 'Buy milk',
+        note: '',
+      );
+      expect(c.read(todosProvider).requireValue.single.note, isEmpty);
+    });
+
+    test('edit ignores a blank title', () async {
+      final c = await _makeContainer();
+      final notifier = c.read(todosProvider.notifier);
+      await notifier.add('Buy milk');
+      await notifier.edit(
+        c.read(todosProvider).requireValue.single,
+        title: '  ',
+        note: 'ignored too',
+      );
+
+      final todo = c.read(todosProvider).requireValue.single;
+      expect(todo.title, 'Buy milk');
+      expect(todo.note, isEmpty);
     });
 
     test('toggle flips done and back', () async {

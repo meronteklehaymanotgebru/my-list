@@ -39,11 +39,14 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     state = AsyncData([..._current, todo]);
   }
 
-  /// Renames a task. Blank titles are ignored.
-  Future<void> rename(Todo todo, String title) {
-    final trimmed = title.trim();
-    if (trimmed.isEmpty || trimmed == todo.title) return Future.value();
-    return _replace(todo.copyWith(title: trimmed));
+  /// Changes a task's title and note. A blank title is ignored.
+  Future<void> edit(Todo todo, {required String title, required String note}) {
+    final newTitle = title.trim();
+    final newNote = note.trim();
+    if (newTitle.isEmpty || (newTitle == todo.title && newNote == todo.note)) {
+      return Future.value();
+    }
+    return _replace(todo.copyWith(title: newTitle, note: newNote));
   }
 
   Future<void> toggle(Todo todo) =>

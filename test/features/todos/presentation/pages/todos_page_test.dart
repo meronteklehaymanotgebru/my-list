@@ -158,12 +158,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Edit task'), findsOneWidget);
 
-      // Two text fields are on screen now: the dialog's and the quick-add one.
+      // Several text fields are on screen, so pick the dialog's by its label.
       await tester.enterText(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.byType(TextField),
-        ),
+        find.widgetWithText(TextField, 'Task'),
         'Buy oat milk',
       );
       await tester.pump();
@@ -172,6 +169,47 @@ void main() {
 
       expect(find.text('Buy oat milk'), findsOneWidget);
       expect(find.text('Buy milk'), findsNothing);
+    });
+
+    testWidgets('adds a note in the edit dialog and shows it under the title', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['Buy milk']);
+
+      await tester.tap(find.text('Buy milk'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Note (optional)'),
+        '2 cartons',
+      );
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Buy milk'), findsOneWidget);
+      expect(find.text('2 cartons'), findsOneWidget);
+    });
+
+    testWidgets('a task without a note shows no subtitle', (tester) async {
+      await _pumpPage(tester, titles: ['Buy milk']);
+      expect(find.text('2 cartons'), findsNothing);
+      expect(tester.widget<ListTile>(find.byType(ListTile)).subtitle, isNull);
+    });
+
+    testWidgets('cannot save the edit dialog with a blank title', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['Buy milk']);
+      await tester.tap(find.text('Buy milk'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.widgetWithText(TextField, 'Task'), '   ');
+      await tester.pump();
+
+      final save = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Save'),
+      );
+      expect(save.onPressed, isNull);
     });
 
     testWidgets('filters by Active and Done, with matching empty states', (

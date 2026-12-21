@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/spacing.dart';
 import '../../domain/todo.dart';
 
-/// One row of the list: checkbox, title and star. Swipe left to delete, tap to edit.
+/// One row of the list: checkbox, title, optional note and star. Swipe left to delete, tap to edit.
 ///
 /// A "dumb" widget: it gets data and callbacks and knows nothing about
 /// Riverpod, like a presentational React component.
@@ -54,6 +54,9 @@ class TodoTile extends StatelessWidget {
         minTileHeight: 56,
         leading: Checkbox(value: todo.isDone, onChanged: (_) => onToggle()),
         title: Text(todo.title, style: titleStyle),
+        subtitle: todo.note.isEmpty
+            ? null
+            : Text(todo.note, maxLines: 2, overflow: TextOverflow.ellipsis),
         trailing: IconButton(
           tooltip: todo.isStarred ? 'Remove star' : 'Star',
           icon: Icon(todo.isStarred ? Icons.star : Icons.star_border),

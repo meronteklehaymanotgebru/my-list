@@ -8,6 +8,12 @@ void main() {
       expect(todo.isDone, isFalse);
     });
 
+    test('has an empty note by default and copyWith can set it', () {
+      const todo = Todo(id: 1, title: 'Buy milk');
+      expect(todo.note, isEmpty);
+      expect(todo.copyWith(note: 'Oat').note, 'Oat');
+    });
+
     test('is not starred by default', () {
       const todo = Todo(id: 1, title: 'Buy milk');
       expect(todo.isStarred, isFalse);

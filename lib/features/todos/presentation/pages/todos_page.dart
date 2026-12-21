@@ -91,9 +91,11 @@ Future<void> _addTodo(WidgetRef ref, String title) async {
 }
 
 Future<void> _editTodo(BuildContext context, WidgetRef ref, Todo todo) async {
-  final title = await showTodoEditDialog(context, todo);
-  if (title == null) return;
-  await ref.read(todosProvider.notifier).rename(todo, title);
+  final edit = await showTodoEditDialog(context, todo);
+  if (edit == null) return;
+  await ref
+      .read(todosProvider.notifier)
+      .edit(todo, title: edit.title, note: edit.note);
 }
 
 // The next two grab the ScaffoldMessenger (the thing that shows snackbars) up

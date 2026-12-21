@@ -1,56 +1,76 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/spacing.dart';
 import '../../domain/todo.dart';
 
-/// Opens the edit dialog for [todo]. Returns the new title, or null if cancelled.
-Future<String?> showTodoEditDialog(BuildContext context, Todo todo) {
-  return showDialog<String>(
+/// What the edit dialog returns. A Dart "record": a small bundle of named
+/// values, like a TypeScript `{ title: string; note: string }`.
+typedef TodoEdit = ({String title, String note});
+
+/// Opens the edit dialog for [todo]. Returns the new values, or null if
+/// the user cancelled.
+Future<TodoEdit?> showTodoEditDialog(BuildContext context, Todo todo) {
+  return showDialog<TodoEdit>(
     context: context,
-    builder: (_) => _TodoEditDialog(initialTitle: todo.title),
+    builder: (_) => _TodoEditDialog(todo: todo),
   );
 }
 
-// A StatefulWidget is needed here only because a TextField's controller must
-// be created once and disposed. Like `useRef` + a cleanup in `useEffect`.
+// A StatefulWidget is needed here only because TextField controllers must be
+// created once and disposed. Like `useRef` + a cleanup in `useEffect`.
 class _TodoEditDialog extends StatefulWidget {
-  const _TodoEditDialog({required this.initialTitle});
+  const _TodoEditDialog({required this.todo});
 
-  final String initialTitle;
+  final Todo todo;
 
   @override
   State<_TodoEditDialog> createState() => _TodoEditDialogState();
 }
 
 class _TodoEditDialogState extends State<_TodoEditDialog> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.initialTitle,
-  );
+  late final _title = TextEditingController(text: widget.todo.title);
+  late final _note = TextEditingController(text: widget.todo.note);
 
-  bool get _canSave => _controller.text.trim().isNotEmpty;
+  bool get _canSave => _title.text.trim().isNotEmpty;
 
   @override
   void dispose() {
-    _controller.dispose();
+    _title.dispose();
+    _note.dispose();
     super.dispose();
   }
 
   void _save() {
     if (!_canSave) return;
-    Navigator.of(context).pop(_controller.text.trim());
+    Navigator.of(context).pop((title: _title.text, note: _note.text));
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Edit task'),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        textCapitalization: TextCapitalization.sentences,
-        textInputAction: TextInputAction.done,
-        decoration: const InputDecoration(labelText: 'Task'),
-        onChanged: (_) => setState(() {}), // re-check whether Save is allowed
-        onSubmitted: (_) => _save(),
+      scrollable: true, // so it still fits when the keyboard is open
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _title,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(labelText: 'Task'),
+            onChanged: (_) =>
+                setState(() {}), // re-check whether Save is allowed
+          ),
+          const SizedBox(height: Spacing.md),
+          TextField(
+            controller: _note,
+            textCapitalization: TextCapitalization.sentences,
+            minLines: 2,
+            maxLines: 4,
+            decoration: const InputDecoration(labelText: 'Note (optional)'),
+          ),
+        ],
       ),
       actions: [
         TextButton(
