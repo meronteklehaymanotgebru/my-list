@@ -38,31 +38,20 @@ Future<void> addTodoWithDialog(
       .add(created.title, note: created.note, dueDate: created.dueDate);
 }
 
-// Deleting grabs the ScaffoldMessenger (the thing that shows snackbars) up
-// front. "Undo" runs seconds later, when the row that started it may be gone,
-// so it must not depend on that row's BuildContext.
-
+// The snackbar's Undo runs seconds later, when the row may be gone, so it
+// must not depend on that row's BuildContext.
 void deleteTodo(BuildContext context, WidgetRef ref, Todo todo) {
   final notifier = ref.read(todosProvider.notifier);
   notifier.delete(todo);
-  showUndo(
-    ScaffoldMessenger.of(context),
-    message: 'Task deleted',
-    onUndo: () => notifier.restore([todo]),
-  );
-}
-
-void showUndo(
-  ScaffoldMessengerState messenger, {
-  required String message,
-  required VoidCallback onUndo,
-}) {
-  messenger
+  ScaffoldMessenger.of(context)
     ..clearSnackBars()
     ..showSnackBar(
       SnackBar(
-        content: Text(message),
-        action: SnackBarAction(label: 'Undo', onPressed: onUndo),
+        content: const Text('Task deleted'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => notifier.restore(todo),
+        ),
       ),
     );
 }

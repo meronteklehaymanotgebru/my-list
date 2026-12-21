@@ -97,14 +97,3 @@ final filterCountsProvider = Provider<Map<TodoFilter, int>>((ref) {
       filter: todos.where(filter.matches).length,
   };
 });
-
-/// How many tasks are not done yet (the "N left" counter).
-final activeCountProvider = Provider<int>(
-  (ref) => ref.watch(filterCountsProvider)[TodoFilter.active]!,
-);
-
-/// Whether "Clear completed" has anything to do.
-final hasCompletedProvider = Provider<bool>((ref) {
-  final todos = ref.watch(todosProvider).value ?? const <Todo>[];
-  return todos.any((t) => t.isDone);
-});

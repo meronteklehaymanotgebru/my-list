@@ -65,15 +65,6 @@ void main() {
       expect((await repo.getAll()).map((t) => t.title), ['b']);
     });
 
-    test('deleteCompleted removes done tasks and keeps active ones', () async {
-      final a = await repo.add('a', t0);
-      await repo.add('b', t0);
-      await repo.update(a.copyWith(isDone: true));
-      await repo.deleteCompleted();
-
-      expect((await repo.getAll()).map((t) => t.title), ['b']);
-    });
-
     test('reorder saves the new order', () async {
       final a = await repo.add('a', t0);
       final b = await repo.add('b', t0);
@@ -103,7 +94,7 @@ void main() {
       final a = await repo.add('a', t0);
       await repo.add('b', t0);
       await repo.delete(a.id);
-      await repo.restore([a]);
+      await repo.restore(a);
 
       expect((await repo.getAll()).map((t) => t.title), ['a', 'b']);
     });
@@ -111,7 +102,7 @@ void main() {
     test('ids stay unique after restoring', () async {
       final a = await repo.add('a', t0);
       await repo.delete(a.id);
-      await repo.restore([a]);
+      await repo.restore(a);
       final b = await repo.add('b', t0);
 
       expect(b.id, isNot(a.id));

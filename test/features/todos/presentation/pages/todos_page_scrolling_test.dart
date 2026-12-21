@@ -90,11 +90,10 @@ void main() {
         final repo = await _pumpPage(tester);
         expect(_offset(tester), 0);
 
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.byIcon(Icons.drag_handle).first),
-        );
+        final start = tester.getCenter(find.byIcon(Icons.drag_handle).first);
+        final gesture = await tester.startGesture(start);
         // Carry the row down to just above the bottom edge of the list...
-        for (var y = 0.0; y < 760; y += 40) {
+        for (var y = start.dy; y < 880; y += 40) {
           await gesture.moveBy(const Offset(0, 40));
           await tester.pump(const Duration(milliseconds: 50));
         }

@@ -23,11 +23,9 @@ abstract interface class TodoRepository {
 
   Future<void> delete(int id);
 
-  Future<void> deleteCompleted();
-
   /// Saves a new order: the task with `orderedIds[0]` goes first, and so on.
   Future<void> reorder(List<int> orderedIds);
 
-  /// Puts back tasks that were deleted (used by "Undo"), keeping their ids.
-  Future<void> restore(Iterable<Todo> todos);
+  /// Puts back a deleted task (used by "Undo"), keeping its id.
+  Future<void> restore(Todo todo);
 }

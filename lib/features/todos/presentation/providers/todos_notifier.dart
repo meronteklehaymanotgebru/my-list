@@ -100,21 +100,10 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     () => _repo.delete(todo.id),
   );
 
-  /// Removes every done task and returns them, so the UI can offer "Undo".
-  Future<List<Todo>> clearCompleted() async {
-    final removed = _current.where((t) => t.isDone).toList();
-    if (removed.isEmpty) return removed;
-    await _change(
-      (list) => list.where((t) => !t.isDone).toList(),
-      _repo.deleteCompleted,
-    );
-    return removed;
-  }
-
-  /// Puts deleted tasks back (the "Undo" action).
-  Future<void> restore(List<Todo> todos) => _change(
-    (list) => [...list, ...todos]..sort(Todo.byPosition),
-    () => _repo.restore(todos),
+  /// Puts a deleted task back (the "Undo" action).
+  Future<void> restore(Todo todo) => _change(
+    (list) => [...list, todo]..sort(Todo.byPosition),
+    () => _repo.restore(todo),
   );
 
   /// Saves a changed task and stamps it with the time of the change. Only

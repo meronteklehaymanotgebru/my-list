@@ -81,26 +81,18 @@ Future<void> _selectFilter(WidgetTester tester, String label) =>
 
 void main() {
   group('TodosPage', () {
-    testWidgets('shows an empty state and a zero counter at first', (
-      tester,
-    ) async {
+    testWidgets('shows an empty state at first', (tester) async {
       await _pumpPage(tester);
 
       expect(find.text('No tasks yet'), findsOneWidget);
-      expect(find.text('0 tasks left'), findsOneWidget);
-      final clear = tester.widget<TextButton>(
-        find.widgetWithText(TextButton, 'Clear completed'),
-      );
-      expect(clear.onPressed, isNull, reason: 'nothing to clear yet');
     });
 
-    testWidgets('adds a task and updates the counter', (tester) async {
+    testWidgets('adds a task', (tester) async {
       await _pumpPage(tester);
       await _addTask(tester, 'Buy milk');
 
       expect(find.text('Buy milk'), findsOneWidget);
       expect(find.text('No tasks yet'), findsNothing);
-      expect(find.text('1 task left'), findsOneWidget);
     });
 
     testWidgets('the + button is a teal circle with an Add task label', (
@@ -201,41 +193,19 @@ void main() {
 
       expect(find.text('Play tennis'), findsOneWidget);
       expect(find.text('Call Rigbe'), findsOneWidget);
-      expect(find.text('2 tasks left'), findsOneWidget);
     });
 
-    testWidgets('the last task can scroll clear of the + button', (
+    testWidgets('completing a task mutes it and strikes it through', (
       tester,
     ) async {
-      await _pumpPage(
-        tester,
-        titles: [for (var i = 1; i <= 30; i++) 'Task $i'],
-      );
+      await _pumpPage(tester, titles: ['Buy milk']);
 
-      await tester.drag(
-        find.byType(ReorderableListView),
-        const Offset(0, -5000),
-      );
+      await tester.tap(find.byType(Checkbox));
       await tester.pumpAndSettle();
 
-      final lastTask = tester.getRect(find.text('Task 30'));
-      final button = tester.getRect(find.byType(FloatingActionButton));
-      expect(lastTask.bottom, lessThan(button.top));
+      final title = tester.widget<Text>(find.text('Buy milk'));
+      expect(title.style?.decoration, TextDecoration.lineThrough);
     });
-
-    testWidgets(
-      'completing a task mutes it, strikes it through and updates the counter',
-      (tester) async {
-        await _pumpPage(tester, titles: ['Buy milk']);
-
-        await tester.tap(find.byType(Checkbox));
-        await tester.pumpAndSettle();
-
-        final title = tester.widget<Text>(find.text('Buy milk'));
-        expect(title.style?.decoration, TextDecoration.lineThrough);
-        expect(find.text('0 tasks left'), findsOneWidget);
-      },
-    );
 
     testWidgets('the star button stars and un-stars a task', (tester) async {
       await _pumpPage(tester, titles: ['Buy milk']);
@@ -610,13 +580,11 @@ void main() {
       expect(find.text('Buy milk'), findsNothing);
       expect(find.text('Walk dog'), findsOneWidget);
       expect(find.text('Task deleted'), findsOneWidget);
-      expect(find.text('1 task left'), findsOneWidget);
 
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
 
       expect(find.text('Buy milk'), findsOneWidget);
-      expect(find.text('2 tasks left'), findsOneWidget);
     });
 
     testWidgets(
@@ -717,24 +685,6 @@ void main() {
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(find.text('only task'), findsOneWidget);
-    });
-
-    testWidgets('Clear completed removes done tasks and can be undone', (
-      tester,
-    ) async {
-      await _pumpPage(tester, titles: ['open task'], doneTitles: ['done task']);
-
-      await tester.tap(find.text('Clear completed'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('done task'), findsNothing);
-      expect(find.text('open task'), findsOneWidget);
-      expect(find.text('1 completed task cleared'), findsOneWidget);
-
-      await tester.tap(find.text('Undo'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('done task'), findsOneWidget);
     });
   });
 

@@ -124,7 +124,7 @@ void main() {
 
       clockNow = later;
       await notifier.delete(todo);
-      await notifier.restore([todo]);
+      await notifier.restore(todo);
 
       expect(c.read(todosProvider).requireValue.single.updatedAt, created);
     });
@@ -379,36 +379,10 @@ void main() {
         await notifier.delete(a);
         expect(_titles(c), ['b']);
 
-        await notifier.restore([a]);
+        await notifier.restore(a);
         expect(_titles(c), ['a', 'b']);
       },
     );
-
-    test(
-      'clearCompleted removes done tasks, returns them, and can be undone',
-      () async {
-        final c = await _makeContainer();
-        final notifier = c.read(todosProvider.notifier);
-        await notifier.add('a');
-        await notifier.add('b');
-        await notifier.toggle(c.read(todosProvider).requireValue.first);
-
-        final removed = await notifier.clearCompleted();
-        expect(removed.map((t) => t.title), ['a']);
-        expect(_titles(c), ['b']);
-
-        await notifier.restore(removed);
-        expect(_titles(c), ['a', 'b']);
-      },
-    );
-
-    test('clearCompleted does nothing when nothing is done', () async {
-      final c = await _makeContainer();
-      final notifier = c.read(todosProvider.notifier);
-      await notifier.add('a');
-      expect(await notifier.clearCompleted(), isEmpty);
-      expect(_titles(c), ['a']);
-    });
 
     test('changes are saved to the repository', () async {
       final repo = InMemoryTodoRepository();
@@ -484,19 +458,6 @@ void main() {
           .toggleStar(c.read(todosProvider).requireValue.first);
       c.read(todoFilterProvider.notifier).select(TodoFilter.starred);
       expect(visible(c), ['open task']);
-    });
-
-    test('activeCount counts tasks that are not done', () async {
-      final c = await withTwoTasks();
-      expect(c.read(activeCountProvider), 1);
-    });
-
-    test('hasCompleted is true only when a task is done', () async {
-      final c = await _makeContainer();
-      expect(c.read(hasCompletedProvider), isFalse);
-
-      final withDone = await withTwoTasks();
-      expect(withDone.read(hasCompletedProvider), isTrue);
     });
   });
 }

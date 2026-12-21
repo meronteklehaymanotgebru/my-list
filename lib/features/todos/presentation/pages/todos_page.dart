@@ -12,7 +12,6 @@ import '../widgets/active_filter_chip.dart';
 import '../widgets/todo_tile.dart';
 import '../widgets/todos_app_bar.dart';
 import '../widgets/todos_empty_state.dart';
-import '../widgets/todos_summary_bar.dart';
 
 /// The main screen: the task list. It watches the providers and wires them
 /// to the widgets.
@@ -50,11 +49,6 @@ class TodosPage extends ConsumerWidget {
               onClear: () =>
                   ref.read(todoFilterProvider.notifier).select(TodoFilter.all),
             ),
-          TodosSummaryBar(
-            activeCount: ref.watch(activeCountProvider),
-            canClearCompleted: ref.watch(hasCompletedProvider),
-            onClearCompleted: () => _clearCompleted(context, ref),
-          ),
           Expanded(
             child: visible.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -129,19 +123,4 @@ void _revealNewTask(WidgetRef ref) {
   if (filter == TodoFilter.done || filter == TodoFilter.starred) {
     ref.read(todoFilterProvider.notifier).select(TodoFilter.all);
   }
-}
-
-Future<void> _clearCompleted(BuildContext context, WidgetRef ref) async {
-  final messenger = ScaffoldMessenger.of(context);
-  final notifier = ref.read(todosProvider.notifier);
-  final removed = await notifier.clearCompleted();
-  if (removed.isEmpty) return;
-
-  showUndo(
-    messenger,
-    message: removed.length == 1
-        ? '1 completed task cleared'
-        : '${removed.length} completed tasks cleared',
-    onUndo: () => notifier.restore(removed),
-  );
 }

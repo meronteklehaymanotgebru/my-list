@@ -51,11 +51,6 @@ class InMemoryTodoRepository implements TodoRepository {
   }
 
   @override
-  Future<void> deleteCompleted() async {
-    _todos.removeWhere((_, todo) => todo.isDone);
-  }
-
-  @override
   Future<void> reorder(List<int> orderedIds) async {
     for (var i = 0; i < orderedIds.length; i++) {
       final todo = _todos[orderedIds[i]];
@@ -64,9 +59,7 @@ class InMemoryTodoRepository implements TodoRepository {
   }
 
   @override
-  Future<void> restore(Iterable<Todo> todos) async {
-    for (final todo in todos) {
-      _todos[todo.id] = todo;
-    }
+  Future<void> restore(Todo todo) async {
+    _todos[todo.id] = todo;
   }
 }
