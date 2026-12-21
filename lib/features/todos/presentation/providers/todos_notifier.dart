@@ -50,7 +50,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     required String title,
     required String note,
     required DateTime? dueDate,
-    Repeat repeat = Repeat.none,
+    required Repeat repeat,
   }) {
     final newTitle = title.trim();
     final newNote = note.trim();

@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/features/notifications/presentation/providers/urgent_todos_provider.dart';
+import 'package:todo_list/features/todos/domain/repeat.dart';
+import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 
 import '../../../../support/in_memory_todo_repository.dart';
-
-import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 
 Future<ProviderContainer> _makeContainer() async {
   final container = ProviderContainer(
@@ -94,6 +94,7 @@ void main() {
         title: 'Pay rent',
         note: '',
         dueDate: tomorrow,
+        repeat: Repeat.none,
       );
 
       expect(_urgent(c), isEmpty);

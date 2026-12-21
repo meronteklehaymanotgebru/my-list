@@ -131,9 +131,9 @@ class TodoTile extends StatelessWidget {
                               style: noteStyle,
                               maxLines: 2,
                             ),
-                          if (todo.dueDate != null)
+                          if (todo.dueDate case final due?)
                             _DueLine(
-                              due: todo.dueDate!,
+                              due: due,
                               today: today,
                               overdue: todo.isOverdue(today),
                               repeat: todo.repeat,
@@ -213,7 +213,9 @@ class _DueLine extends StatelessWidget {
       fontWeight: overdue ? FontWeight.bold : null,
       color: color,
     );
-    final day = formatDay(due, today);
+    final label = overdue
+        ? 'Overdue: ${formatDay(due, today)}'
+        : 'Due ${formatDay(due, today)}';
 
     return Row(
       children: [
@@ -225,8 +227,7 @@ class _DueLine extends StatelessWidget {
         const SizedBox(width: Spacing.xs),
         Flexible(
           child: HandwritingText(
-            '${overdue ? 'Overdue: $day' : 'Due $day'}'
-            '${repeat == Repeat.none ? '' : ' · ${repeat.label}'}',
+            repeat == Repeat.none ? label : '$label · ${repeat.label}',
             style: style,
             maxLines: 2,
           ),

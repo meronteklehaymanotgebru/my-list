@@ -61,6 +61,7 @@ void main() {
               title: 'Buy oat milk',
               note: '',
               dueDate: null,
+              repeat: Repeat.none,
             );
 
         final todo = c.read(todosProvider).requireValue.single;
@@ -97,6 +98,7 @@ void main() {
             title: 'Buy milk',
             note: '',
             dueDate: null,
+            repeat: Repeat.none,
           );
       expect(c.read(todosProvider).requireValue.single.updatedAt, created);
     });
@@ -183,6 +185,7 @@ void main() {
         title: ' Buy oat milk ',
         note: '  2 cartons  ',
         dueDate: null,
+        repeat: Repeat.none,
       );
 
       final todo = c.read(todosProvider).requireValue.single;
@@ -199,6 +202,7 @@ void main() {
         title: 'Buy milk',
         note: 'Oat, not cow',
         dueDate: null,
+        repeat: Repeat.none,
       );
       expect(c.read(todosProvider).requireValue.single.note, 'Oat, not cow');
     });
@@ -212,12 +216,14 @@ void main() {
         title: 'Buy milk',
         note: 'Oat',
         dueDate: null,
+        repeat: Repeat.none,
       );
       await notifier.edit(
         c.read(todosProvider).requireValue.single,
         title: 'Buy milk',
         note: '',
         dueDate: null,
+        repeat: Repeat.none,
       );
       expect(c.read(todosProvider).requireValue.single.note, isEmpty);
     });
@@ -231,6 +237,7 @@ void main() {
         title: '  ',
         note: 'ignored too',
         dueDate: null,
+        repeat: Repeat.none,
       );
 
       final todo = c.read(todosProvider).requireValue.single;
@@ -374,8 +381,13 @@ void main() {
         final notifier = c.read(todosProvider.notifier);
         await notifier.add('Pay rent');
 
-        Future<void> setDue(DateTime? due) =>
-            notifier.edit(only(c), title: 'Pay rent', note: '', dueDate: due);
+        Future<void> setDue(DateTime? due) => notifier.edit(
+          only(c),
+          title: 'Pay rent',
+          note: '',
+          dueDate: due,
+          repeat: Repeat.none,
+        );
 
         await setDue(DateTime(2026, 12, 30));
         expect(only(c).dueDate, DateTime(2026, 12, 30));
@@ -396,6 +408,7 @@ void main() {
           title: 'Pay rent',
           note: '',
           dueDate: DateTime(2026, 12, 30),
+          repeat: Repeat.none,
         );
         expect(only(c).updatedAt, later);
       });
@@ -411,6 +424,7 @@ void main() {
           title: 'Pay rent',
           note: '',
           dueDate: DateTime(2026, 12, 30, 9),
+          repeat: Repeat.none,
         );
         expect(only(c).updatedAt, DateTime(2026, 12, 21, 10, 51));
       });

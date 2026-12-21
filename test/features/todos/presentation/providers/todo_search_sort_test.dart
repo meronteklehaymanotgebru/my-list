@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/core/clock.dart';
-
-import '../../../../support/in_memory_todo_repository.dart';
-
+import 'package:todo_list/features/todos/domain/repeat.dart';
 import 'package:todo_list/features/todos/presentation/providers/todo_filter.dart';
 import 'package:todo_list/features/todos/presentation/providers/todo_sort.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
+
+import '../../../../support/in_memory_todo_repository.dart';
 
 var _now = DateTime(2026, 12, 21, 10, 0);
 
@@ -38,6 +38,7 @@ Future<ProviderContainer> _makeContainer(
         title: todo.title,
         note: notes[todo.title]!,
         dueDate: null,
+        repeat: Repeat.none,
       );
     }
     if (starred.contains(todo.title)) await notifier.toggleStar(todo);
