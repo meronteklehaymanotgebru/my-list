@@ -8,7 +8,7 @@ A to-do list app for Android, built with Flutter. It is a practice project: the 
   <img src="docs/images/tasks-dark.png" width="240" alt="The task list in dark mode">
 </p>
 
-> **Status:** everything on the "phone" side is done (see [Features](#features)). Tasks live **in memory**, so closing the app loses them. The app starts with a few sample tasks so there is something to try. Saving to the device (Drift) is the next step, see [Roadmap](#roadmap).
+> **Status:** every planned feature is done, and your tasks and the Light or Dark choice are **saved on the device** (SQLite, through Drift). The app starts empty the first time: tap **+** to add your first task.
 
 ## Contents
 
@@ -81,7 +81,7 @@ A month view (with the `table_calendar` package). A dot marks every day that has
 
 <img src="docs/images/theme-dark.png" width="220" align="right" alt="The Theme page with Dark selected">
 
-Light or Dark, with a check mark on the one in use. The app always starts on Light. The choice is not saved yet (a restart goes back to Light), because saving comes with the Drift step.
+Light or Dark, with a check mark on the one in use. The app starts on Light the first time, and then on whichever you picked last: the choice is saved.
 
 <br clear="right">
 
@@ -102,11 +102,17 @@ flutter pub get
 flutter run            # pick your emulator or phone when asked
 ```
 
+The generated database file `app_database.g.dart` is committed. If you change the tables in `lib/core/database/app_database.dart`, regenerate it with:
+
+```bash
+dart run build_runner build --delete-conflicting-outputs
+```
+
 Checks:
 
 ```bash
 flutter analyze        # static analysis, should say "No issues found"
-flutter test           # runs all 240 tests
+flutter test           # runs all 257 tests
 dart format lib test   # formatting
 ```
 
@@ -120,22 +126,22 @@ The code is **feature-first**, and inside each feature it is split into layers.
 lib/
   main.dart                  # starts the app; the one place that picks the storage
   app/                       # app widget, router (go_router), theme
-  core/                      # small shared helpers (spacing, clock, dates, routes)
+  core/                      # small shared helpers (spacing, clock, dates, routes) and the database
   features/
     todos/
       domain/                # pure Dart: Todo, TodoRepository (interface)
-      data/                  # InMemoryTodoRepository, sample tasks
+      data/                  # DriftTodoRepository (saves tasks in the database)
       presentation/          # Riverpod providers, the Tasks page, widgets, dialogs
     calendar/                # month view, built on the todos data
     notifications/           # the urgent bell and the Urgent tasks page
-    theme/                   # the Light/Dark choice and the Theme page
+    theme/                   # the Light/Dark choice (saved) and the Theme page
   shared/widgets/            # widgets used by several features (side menu, empty message)
 test/                        # mirrors lib/
 ```
 
 The rules that keep it tidy:
 
-- **Presentation only knows the `TodoRepository` interface**, never the concrete class. `main.dart` is the only file that creates `InMemoryTodoRepository`. Swapping it for a database later changes one line.
+- **Presentation only knows the `TodoRepository` interface**, never the concrete class. `main.dart` is the only file that creates `DriftTodoRepository`, which is how the in-memory version was swapped for the database without touching a screen.
 - **State lives in Riverpod providers**, not inside `build()`. `TodosNotifier` holds the full task list and every change; other providers derive from it (filtered list, counts, urgent tasks, calendar days).
 - **Updates are optimistic:** the list on screen changes first, then the change is saved.
 - **One-way dependencies:** `calendar` and `notifications` use `todos`, never the other way round. The router hands the bell to the Tasks page (`TodosPage(extraActions: [UrgentBell()])`), so `todos` does not import `notifications`.
@@ -149,9 +155,12 @@ The rules that keep it tidy:
 | [`flutter_riverpod`](https://pub.dev/packages/flutter_riverpod) | 3.5.0 | State management (providers and notifiers), without code generation |
 | [`go_router`](https://pub.dev/packages/go_router) | 18.2.1 | Navigation between Tasks, Calendar, Theme and Urgent tasks |
 | [`table_calendar`](https://pub.dev/packages/table_calendar) | 3.3.0 | The month grid on the Calendar page |
+| [`drift`](https://pub.dev/packages/drift) | 2.36.0 | The database layer: tables and queries in Dart, on top of SQLite |
+| [`path_provider`](https://pub.dev/packages/path_provider) | 2.1.7 | Finds the app's private folder where the database file lives |
+| [`drift_dev`](https://pub.dev/packages/drift_dev) and [`build_runner`](https://pub.dev/packages/build_runner) | 2.36.0 and 2.17.2 | Generate the database code (dev only) |
 | [`flutter_lints`](https://pub.dev/packages/flutter_lints) | 6.0.0 | Recommended lint rules (dev only) |
 
-The handwriting font (Patrick Hand) is a bundled asset, not a package. Date formatting is written by hand, so `intl` is not a direct dependency. Code generators (`riverpod_generator`, `freezed`) are deliberately not used.
+The handwriting font (Patrick Hand) is a bundled asset, not a package. Date formatting is written by hand, so `intl` is not a direct dependency. `drift` brings the `sqlite3` package with it, so SQLite itself needs no extra package. Code generation is used for the database only: `riverpod_generator` and `freezed` are deliberately not used.
 
 ## Design and accessibility
 
@@ -164,11 +173,13 @@ The handwriting font (Patrick Hand) is a bundled asset, not a package. Date form
 
 ## Tests
 
-240 tests in `test/`, mirroring `lib/`:
+257 tests in `test/`, mirroring `lib/`:
 
 - **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent), the notifier (add, edit, reorder, undo, "last edited" times), filters, search, sort, calendar grouping, date formatting.
 - **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, filters and sort, the urgent bell, the calendar, the theme switch, and the side menu.
 - **Layout and accessibility tests:** touch-target sizes, aligned controls, contrast ratios in both themes, spoken labels, and scrolling with 50+ tasks on small and sideways screens.
+
+The repository tests are written once and run against both the in-memory fake and the Drift version, and a few more tests close and reopen a real database file to prove the data is still there.
 
 Test data uses everyday tasks such as "Play tennis", "Call Rigbe" and "Buy milk". No real personal data.
 
@@ -204,9 +215,11 @@ These are the official docs and standards behind each part of the app. Start her
 
 - [Patrick Hand on Google Fonts](https://fonts.google.com/specimen/Patrick+Hand) and the [SIL Open Font License](https://openfontlicense.org)
 
-**For the next step (saving data)**
+**Saving data**
 
-- [drift](https://pub.dev/packages/drift)
+- [drift](https://pub.dev/packages/drift) and [drift_dev](https://pub.dev/packages/drift_dev)
+- [path_provider](https://pub.dev/packages/path_provider), [build_runner](https://pub.dev/packages/build_runner) and [sqlite3](https://pub.dev/packages/sqlite3)
+- [About SQLite](https://sqlite.org/about.html)
 
 ## Licences
 
@@ -219,5 +232,5 @@ These are the official docs and standards behind each part of the app. Start her
 - [x] Phase 1: tasks, filters, search and sort, drag to reorder, due dates, calendar, Light and Dark theme.
 - [x] Phase 2a (review feedback): urgent bell, scrolling on every page, yellow stars, a **+** button instead of the quick-add field, one "Filter and sort" sheet instead of filter chips, and an "Are you sure?" step before deleting from the edit dialog.
 - [x] Before saving: a **Due date** sort and **repeating tasks**, added now because they change the task data.
-- [ ] Phase 2b: save tasks and the theme choice on the device with Drift. Only the data layer changes; the screens and providers stay as they are. The sample tasks are removed at that point.
+- [x] Phase 2b: tasks and the Light or Dark choice are saved on the device with Drift. Only the data layer changed (plus one small change to the theme provider, which now reads and saves the choice). The sample tasks were removed.
 - Not planned: login, a backend or sync, system or push notifications.
