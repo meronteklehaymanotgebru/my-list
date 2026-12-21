@@ -42,13 +42,11 @@ void main() {
       return tester.getSize(find.byType(HandwritingText)).height;
     }
 
-    testWidgets('one line is exactly one line tall', (tester) async {
+    testWidgets('a single line is exactly 24dp tall', (tester) async {
       expect(await heightOfLines(tester, 'Buy milk', textScale: 1), 24);
     });
 
-    testWidgets('three wrapped lines are exactly three lines tall', (
-      tester,
-    ) async {
+    testWidgets('three wrapped lines are exactly 72dp tall', (tester) async {
       final h = await heightOfLines(
         tester,
         'one two three four five six seven eight nine ten eleven twelve',
