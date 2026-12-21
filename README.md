@@ -31,13 +31,14 @@ Add, edit, tick, star and delete tasks. Each task is a rounded box with a checkb
 | Add a task | Edit a task | Are you sure? |
 | :---: | :---: | :---: |
 | <img src="docs/images/add-dialog.png" width="220" alt="New task dialog with a title, a note and a due date"> | <img src="docs/images/edit-dialog.png" width="220" alt="Edit task dialog with a bin icon next to Cancel and Save"> | <img src="docs/images/confirm-delete.png" width="220" alt="Delete this task? confirmation"> |
-| The **+** button opens the dialog: title, note and an optional due date from a date picker. | Tap a task to edit it. The bin icon deletes it, after an "Are you sure?" step. | Cancel keeps the task. Delete removes it, and the **Undo** snackbar still appears. |
+| The **+** button opens the dialog: title, note, an optional due date from a date picker, and how often it repeats. The new task goes to the top. | Tap a task to edit it. A saved edit moves it to the top. The bin icon deletes it, after an "Are you sure?" step. | Cancel keeps the task. Delete removes it, and the **Undo** snackbar still appears. |
 
 | Tick and star | Drag to reorder | Swipe to delete |
 | :---: | :---: | :---: |
 | <img src="docs/images/tick-star.png" width="220" alt="A ticked task with a strikethrough and a starred task"> | <img src="docs/images/reordered.png" width="220" alt="The list after dragging a task down"> | <img src="docs/images/swipe-undo.png" width="220" alt="Task deleted snackbar with an Undo button"> |
 | A done task is muted **and** struck through. A starred task has a filled yellow star; an unstarred one has an outline. | Drag the handle on the right. Only works on the full list in manual order. | Swipe a task left to delete it. Undo brings it back where it was. |
 
+- **A new task, and a task you save from the edit dialog, jump to the top** of the list. Ticking, starring and dragging do not move a task, and an edit that changes nothing does not either.
 - **Due date** sorts the earliest first, so overdue tasks lead, and tasks with no date go last.
 - "Last edit" changes when you edit, tick or star a task, but **not** when you only reorder.
 - A task that is overdue says so in words and with a warning icon (never colour alone): `Overdue: 19 Dec`.
@@ -112,7 +113,7 @@ Checks:
 
 ```bash
 flutter analyze        # static analysis, should say "No issues found"
-flutter test           # runs all 257 tests
+flutter test           # runs all 263 tests
 dart format lib test   # formatting
 ```
 
@@ -173,9 +174,9 @@ The handwriting font (Patrick Hand) is a bundled asset, not a package. Date form
 
 ## Tests
 
-257 tests in `test/`, mirroring `lib/`:
+263 tests in `test/`, mirroring `lib/`:
 
-- **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent), the notifier (add, edit, reorder, undo, "last edited" times), filters, search, sort, calendar grouping, date formatting.
+- **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent), the notifier (add and edit go to the top, reorder, undo, "last edited" times), filters, search, sort, calendar grouping, date formatting.
 - **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, filters and sort, the urgent bell, the calendar, the theme switch, and the side menu.
 - **Layout and accessibility tests:** touch-target sizes, aligned controls, contrast ratios in both themes, spoken labels, and scrolling with 50+ tasks on small and sideways screens.
 
