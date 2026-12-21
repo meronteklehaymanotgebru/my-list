@@ -20,23 +20,26 @@ void main() {
         );
       }
 
-      test('task titles, notes and hints are readable on the paper', () {
-        expectText('title', c.onSurface, c.surface);
-        expectText('done title / note', c.onSurfaceVariant, c.surface);
-        expectText('dialog text', c.onSurface, c.surfaceContainerHigh);
-        expectText('dialog hint', c.onSurfaceVariant, c.surfaceContainerHigh);
-        expectText(
-          'quick-add hint',
-          c.onSurfaceVariant,
-          c.surfaceContainerHighest,
-        );
-        expectText(
-          'selected chip',
-          c.onSecondaryContainer,
-          c.secondaryContainer,
-        );
-        expectText('swipe-delete icon', c.onErrorContainer, c.errorContainer);
-      });
+      test(
+        'task titles, notes and hints are readable on the screen background',
+        () {
+          expectText('title', c.onSurface, c.surface);
+          expectText('done title / note', c.onSurfaceVariant, c.surface);
+          expectText('dialog text', c.onSurface, c.surfaceContainerHigh);
+          expectText('dialog hint', c.onSurfaceVariant, c.surfaceContainerHigh);
+          expectText(
+            'quick-add hint',
+            c.onSurfaceVariant,
+            c.surfaceContainerHighest,
+          );
+          expectText(
+            'selected chip',
+            c.onSecondaryContainer,
+            c.secondaryContainer,
+          );
+          expectText('swipe-delete icon', c.onErrorContainer, c.errorContainer);
+        },
+      );
 
       test('calendar and due-date text is readable', () {
         expectText('day number', c.onSurface, c.surface);

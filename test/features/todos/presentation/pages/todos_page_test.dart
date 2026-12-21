@@ -7,7 +7,7 @@ import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
 import 'package:todo_list/features/todos/presentation/pages/todos_page.dart';
 import 'package:todo_list/features/todos/presentation/providers/todo_sort.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
-import 'package:todo_list/shared/widgets/handwriting_text.dart';
+import 'package:todo_list/features/todos/presentation/widgets/handwriting_text.dart';
 
 /// The time all test tasks are created at, and the time the fake clock shows.
 final _created = DateTime(2026, 12, 21, 10, 51);
@@ -418,7 +418,7 @@ void main() {
     testWidgets('a task without a note shows no subtitle', (tester) async {
       await _pumpPage(tester, titles: ['Buy milk']);
       // Only the title and the "Last edit" line are written on the row.
-      expect(find.byType(RuledText), findsNWidgets(2));
+      expect(find.byType(HandwritingText), findsNWidgets(2));
     });
 
     testWidgets('cannot save the edit dialog with a blank title', (

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/app/theme.dart';
-import 'package:todo_list/shared/widgets/handwriting_text.dart';
+import 'package:todo_list/features/todos/presentation/widgets/handwriting_text.dart';
 
 Widget _wrap(Widget child, {double textScale = 1}) {
   return MaterialApp(
@@ -16,7 +16,7 @@ Widget _wrap(Widget child, {double textScale = 1}) {
 }
 
 void main() {
-  group('RuledText', () {
+  group('HandwritingText', () {
     Future<double> heightOfLines(
       WidgetTester tester,
       String text, {
@@ -30,7 +30,7 @@ void main() {
             // The test font draws every letter 16px wide, so a narrow box
             // makes long text wrap.
             width: width,
-            child: RuledText(
+            child: HandwritingText(
               text,
               style: const TextStyle(fontSize: 16),
               maxLines: maxLines,
@@ -39,14 +39,14 @@ void main() {
           textScale: textScale,
         ),
       );
-      return tester.getSize(find.byType(RuledText)).height;
+      return tester.getSize(find.byType(HandwritingText)).height;
     }
 
-    testWidgets('one line is exactly one ruled line tall', (tester) async {
+    testWidgets('one line is exactly one line tall', (tester) async {
       expect(await heightOfLines(tester, 'Buy milk', textScale: 1), 24);
     });
 
-    testWidgets('three wrapped lines are exactly three ruled lines tall', (
+    testWidgets('three wrapped lines are exactly three lines tall', (
       tester,
     ) async {
       final h = await heightOfLines(

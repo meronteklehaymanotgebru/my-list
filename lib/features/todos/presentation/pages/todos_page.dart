@@ -14,7 +14,8 @@ import '../widgets/todos_app_bar.dart';
 import '../widgets/todos_empty_state.dart';
 import '../widgets/todos_summary_bar.dart';
 
-/// The only screen. It watches the providers and wires them to the widgets.
+/// The main screen: the task list. It watches the providers and wires them
+/// to the widgets.
 /// `ConsumerWidget` is a normal widget that also gets `ref`, which is how you
 /// read providers (like calling hooks in a React component).
 class TodosPage extends ConsumerWidget {

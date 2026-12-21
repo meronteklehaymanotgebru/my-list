@@ -80,7 +80,8 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
       _replace(todo.copyWith(isStarred: !todo.isStarred));
 
   /// Moves the task at [oldIndex] to [newIndex]. The indexes refer to the
-  /// full list, so the UI only offers dragging when nothing is filtered out.
+  /// full list in manual order, so the UI only offers dragging when the screen
+  /// shows exactly that (see `canReorderProvider`).
   Future<void> reorder(int oldIndex, int newIndex) {
     final moved = [..._current];
     moved.insert(newIndex, moved.removeAt(oldIndex));

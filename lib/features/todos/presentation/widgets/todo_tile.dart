@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/date_format.dart';
 import '../../../../core/spacing.dart';
-import '../../../../shared/widgets/handwriting_text.dart';
 import '../../domain/todo.dart';
+import 'handwriting_text.dart';
 
 /// One task as a bordered box: checkbox, title, optional note, due date,
 /// "Last edit" line, star and drag handle. Swipe left to delete, tap to edit.
@@ -56,7 +56,7 @@ class TodoTile extends StatelessWidget {
     // its centre exactly at the centre of the 48dp controls.
     final textPadding = math.max(
       0.0,
-      (_controlSize - ruledLineHeightOf(context)) / 2,
+      (_controlSize - textLineHeightOf(context)) / 2,
     );
 
     // Done tasks: muted colour AND a strikethrough, so the difference never
@@ -128,16 +128,24 @@ class TodoTile extends StatelessWidget {
                         children: [
                           // Long titles are cut with "…" so the box keeps a
                           // tidy shape. Tap the box to read the whole title.
-                          RuledText(todo.title, style: titleStyle, maxLines: 1),
+                          HandwritingText(
+                            todo.title,
+                            style: titleStyle,
+                            maxLines: 1,
+                          ),
                           if (todo.note.isNotEmpty)
-                            RuledText(todo.note, style: noteStyle, maxLines: 2),
+                            HandwritingText(
+                              todo.note,
+                              style: noteStyle,
+                              maxLines: 2,
+                            ),
                           if (todo.dueDate != null)
                             _DueLine(
                               due: todo.dueDate!,
                               today: today,
                               overdue: todo.isOverdue(today),
                             ),
-                          RuledText(
+                          HandwritingText(
                             'Last edit: ${formatLastEdit(todo.updatedAt)}',
                             style: lastEditStyle,
                             maxLines: 1,
@@ -222,7 +230,7 @@ class _DueLine extends StatelessWidget {
         ),
         const SizedBox(width: Spacing.xs),
         Flexible(
-          child: RuledText(
+          child: HandwritingText(
             overdue ? 'Overdue: $day' : 'Due $day',
             style: style,
             maxLines: 1,
