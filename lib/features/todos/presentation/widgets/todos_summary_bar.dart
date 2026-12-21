@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/spacing.dart';
 
 /// The line above the list: "3 tasks left" on the left, "Clear completed" on
-/// the right (disabled when there is nothing to clear).
+/// the right (disabled when there is nothing to clear). On a narrow screen or
+/// with large text the button drops to a second line instead of overflowing.
 class TodosSummaryBar extends StatelessWidget {
   const TodosSummaryBar({
     super.key,
@@ -23,15 +24,21 @@ class TodosSummaryBar extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: textTheme.titleSmall),
-          TextButton(
-            onPressed: canClearCompleted ? onClearCompleted : null,
-            child: const Text('Clear completed'),
-          ),
-        ],
+      // A Wrap is only as wide as its content, so ask for the full width to
+      // keep the label on the left and the button on the right.
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(label, style: textTheme.titleSmall),
+            TextButton(
+              onPressed: canClearCompleted ? onClearCompleted : null,
+              child: const Text('Clear completed'),
+            ),
+          ],
+        ),
       ),
     );
   }
