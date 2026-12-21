@@ -5,7 +5,9 @@ import 'package:table_calendar/table_calendar.dart';
 import 'package:todo_list/app/theme.dart';
 import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/features/calendar/presentation/pages/calendar_page.dart';
-import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
+
+import '../../../../support/in_memory_todo_repository.dart';
+
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 
 /// The fake clock says Monday 21 Dec 2026, so the page opens on December.

@@ -6,7 +6,9 @@ import 'package:todo_list/app/theme.dart';
 import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/features/notifications/presentation/pages/urgent_page.dart';
 import 'package:todo_list/features/notifications/presentation/widgets/urgent_bell.dart';
-import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
+
+import 'in_memory_todo_repository.dart';
+
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 
 /// The fake clock says 21 Dec 2026.

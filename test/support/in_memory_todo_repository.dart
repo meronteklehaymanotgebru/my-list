@@ -1,8 +1,8 @@
-import '../domain/repeat.dart';
-import '../domain/todo.dart';
-import '../domain/todo_repository.dart';
+import 'package:todo_list/features/todos/domain/repeat.dart';
+import 'package:todo_list/features/todos/domain/todo.dart';
+import 'package:todo_list/features/todos/domain/todo_repository.dart';
 
-/// Phase 1 storage: tasks live in memory and vanish when the app closes.
+/// A stand-in for the database in tests: tasks live in memory.
 class InMemoryTodoRepository implements TodoRepository {
   final Map<int, Todo> _todos = {};
   int _lastId = 0;

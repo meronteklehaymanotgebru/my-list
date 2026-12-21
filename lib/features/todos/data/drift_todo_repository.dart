@@ -1,0 +1,123 @@
+import 'package:drift/drift.dart';
+
+import '../../../core/database/app_database.dart';
+import '../domain/repeat.dart';
+import '../domain/todo.dart';
+import '../domain/todo_repository.dart';
+
+/// Phase 2 storage: tasks are saved in the database on the phone.
+class DriftTodoRepository implements TodoRepository {
+  DriftTodoRepository(this._db);
+
+  final AppDatabase _db;
+
+  @override
+  Future<List<Todo>> getAll() async {
+    final query = _db.select(_db.todos)
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.position),
+        (t) => OrderingTerm.asc(t.id),
+      ]);
+    return [for (final row in await query.get()) _toTodo(row)];
+  }
+
+  @override
+  Future<Todo> add(
+    String title,
+    DateTime createdAt, {
+    String note = '',
+    DateTime? dueDate,
+    Repeat repeat = Repeat.none,
+  }) {
+    return _db.transaction(() async {
+      final id = await _db
+          .into(_db.todos)
+          .insert(
+            TodosCompanion.insert(
+              title: title,
+              position: 0,
+              createdAt: createdAt,
+              updatedAt: createdAt,
+              note: Value(note),
+              dueDate: Value(dueDate),
+              repeat: Value(repeat.name),
+            ),
+          );
+      // A new task goes last: its position is its id, which is bigger than any
+      // older id or list index.
+      await (_db.update(_db.todos)..where((t) => t.id.equals(id))).write(
+        TodosCompanion(position: Value(id)),
+      );
+      return Todo(
+        id: id,
+        title: title,
+        createdAt: createdAt,
+        updatedAt: createdAt,
+        note: note,
+        position: id,
+        dueDate: dueDate,
+        repeat: repeat,
+      );
+    });
+  }
+
+  @override
+  Future<void> update(Todo todo) async {
+    await (_db.update(
+      _db.todos,
+    )..where((t) => t.id.equals(todo.id))).write(_toCompanion(todo));
+  }
+
+  @override
+  Future<void> delete(int id) async {
+    await (_db.delete(_db.todos)..where((t) => t.id.equals(id))).go();
+  }
+
+  @override
+  Future<void> reorder(List<int> orderedIds) {
+    return _db.batch((batch) {
+      for (var i = 0; i < orderedIds.length; i++) {
+        batch.update(
+          _db.todos,
+          TodosCompanion(position: Value(i)),
+          where: (t) => t.id.equals(orderedIds[i]),
+        );
+      }
+    });
+  }
+
+  @override
+  Future<void> restore(Todo todo) async {
+    await _db
+        .into(_db.todos)
+        .insert(
+          _toCompanion(todo).copyWith(id: Value(todo.id)),
+          mode: InsertMode.insertOrReplace,
+        );
+  }
+}
+
+Todo _toTodo(TodoRow row) => Todo(
+  id: row.id,
+  title: row.title,
+  createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
+  note: row.note,
+  isDone: row.isDone,
+  isStarred: row.isStarred,
+  position: row.position,
+  dueDate: row.dueDate,
+  repeat: Repeat.values.byName(row.repeat),
+);
+
+TodosCompanion _toCompanion(Todo todo) => TodosCompanion(
+  title: Value(todo.title),
+  note: Value(todo.note),
+  isDone: Value(todo.isDone),
+  isStarred: Value(todo.isStarred),
+  position: Value(todo.position),
+  createdAt: Value(todo.createdAt),
+  updatedAt: Value(todo.updatedAt),
+  dueDate: Value(todo.dueDate),
+  repeat: Value(todo.repeat.name),
+);

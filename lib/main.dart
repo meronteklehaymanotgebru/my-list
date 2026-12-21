@@ -2,19 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
-import 'features/todos/data/in_memory_todo_repository.dart';
-import 'features/todos/data/sample_todos.dart';
+import 'core/database/connection.dart';
+import 'features/todos/data/drift_todo_repository.dart';
 import 'features/todos/presentation/providers/todos_notifier.dart';
 
 Future<void> main() async {
-  final repository = InMemoryTodoRepository();
-  await addSampleTodos(repository, DateTime.now());
+  WidgetsFlutterBinding.ensureInitialized();
+  final database = await openAppDatabase();
 
   runApp(
     ProviderScope(
       overrides: [
         // The one place that picks where tasks are stored.
-        todoRepositoryProvider.overrideWithValue(repository),
+        todoRepositoryProvider.overrideWithValue(DriftTodoRepository(database)),
       ],
       child: const TodoApp(),
     ),

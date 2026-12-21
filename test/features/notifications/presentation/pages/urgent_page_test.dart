@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/features/notifications/presentation/pages/urgent_page.dart';
-import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
+
+import '../../../../support/in_memory_todo_repository.dart';
 
 import '../../../../support/urgent_app.dart';
 
