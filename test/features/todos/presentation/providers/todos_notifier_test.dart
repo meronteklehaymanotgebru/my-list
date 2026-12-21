@@ -440,6 +440,31 @@ void main() {
       expect(visible(c), ['open task', 'finished task']);
     });
 
+    test('filterCounts says how many tasks each filter shows', () async {
+      final c = await withTwoTasks();
+      await c
+          .read(todosProvider.notifier)
+          .toggleStar(c.read(todosProvider).requireValue.first);
+
+      expect(c.read(filterCountsProvider), {
+        TodoFilter.all: 2,
+        TodoFilter.active: 1,
+        TodoFilter.done: 1,
+        TodoFilter.starred: 1,
+      });
+    });
+
+    test(
+      'filterCounts ignores the search text and the current filter',
+      () async {
+        final c = await withTwoTasks();
+        c.read(todoFilterProvider.notifier).select(TodoFilter.done);
+        c.read(todoSearchProvider.notifier).change('finished');
+
+        expect(c.read(filterCountsProvider)[TodoFilter.all], 2);
+      },
+    );
+
     test('Active shows only tasks that are not done', () async {
       final c = await withTwoTasks();
       c.read(todoFilterProvider.notifier).select(TodoFilter.active);

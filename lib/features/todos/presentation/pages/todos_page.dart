@@ -8,7 +8,7 @@ import '../../domain/todo.dart';
 import '../providers/todo_filter.dart';
 import '../providers/todos_notifier.dart';
 import '../todo_actions.dart';
-import '../widgets/todo_filter_bar.dart';
+import '../widgets/active_filter_chip.dart';
 import '../widgets/todo_tile.dart';
 import '../widgets/todos_app_bar.dart';
 import '../widgets/todos_empty_state.dart';
@@ -40,10 +40,13 @@ class TodosPage extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          TodoFilterBar(
-            selected: filter,
-            onChanged: ref.read(todoFilterProvider.notifier).select,
-          ),
+          if (filter != TodoFilter.all)
+            ActiveFilterChip(
+              filter: filter,
+              count: ref.watch(filterCountsProvider)[filter]!,
+              onClear: () =>
+                  ref.read(todoFilterProvider.notifier).select(TodoFilter.all),
+            ),
           TodosSummaryBar(
             activeCount: ref.watch(activeCountProvider),
             canClearCompleted: ref.watch(hasCompletedProvider),

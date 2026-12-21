@@ -28,7 +28,9 @@ void main() {
           expectText('done title / note', c.onSurfaceVariant, c.surface);
           expectText('dialog text', c.onSurface, c.surfaceContainerHigh);
           expectText('dialog hint', c.onSurfaceVariant, c.surfaceContainerHigh);
-          expectText('selected filter chip', c.onPrimary, c.primary);
+          expectText('sheet option', c.onSurface, c.surfaceContainerLow);
+          expectText('sheet count', c.onSurfaceVariant, c.surfaceContainerLow);
+          expectText('sheet section title', c.primary, c.surfaceContainerLow);
           expectText('swipe-delete icon', c.onErrorContainer, c.errorContainer);
           expectText('Delete task button', c.error, c.surfaceContainerHigh);
         },
@@ -49,8 +51,11 @@ void main() {
         expect(contrastRatio(c.tertiary, c.surface), greaterThanOrEqualTo(3));
       });
 
-      test('the unselected filter chip border is clear (3:1)', () {
-        expect(contrastRatio(c.outline, c.surface), greaterThanOrEqualTo(3));
+      test('the yellow star is clear in the filter sheet too (3:1)', () {
+        expect(
+          contrastRatio(theme.starColor, c.surfaceContainerLow),
+          greaterThanOrEqualTo(3),
+        );
       });
 
       test('the + on the add button is clear on its teal (3:1)', () {

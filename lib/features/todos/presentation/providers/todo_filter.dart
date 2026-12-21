@@ -88,11 +88,20 @@ final canReorderProvider = Provider<bool>(
       ref.watch(todoSortProvider) == TodoSort.manual,
 );
 
-/// How many tasks are not done yet (the "N left" counter).
-final activeCountProvider = Provider<int>((ref) {
+/// How many tasks each filter would show (the numbers in the filter sheet).
+/// They count every task, whatever is typed in the search box.
+final filterCountsProvider = Provider<Map<TodoFilter, int>>((ref) {
   final todos = ref.watch(todosProvider).value ?? const <Todo>[];
-  return todos.where((t) => !t.isDone).length;
+  return {
+    for (final filter in TodoFilter.values)
+      filter: todos.where(filter.matches).length,
+  };
 });
+
+/// How many tasks are not done yet (the "N left" counter).
+final activeCountProvider = Provider<int>(
+  (ref) => ref.watch(filterCountsProvider)[TodoFilter.active]!,
+);
 
 /// Whether "Clear completed" has anything to do.
 final hasCompletedProvider = Provider<bool>((ref) {

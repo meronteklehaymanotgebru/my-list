@@ -26,7 +26,7 @@ class TodosEmptyState extends StatelessWidget {
         ? (
             Icons.search_off,
             'No tasks found',
-            'Try a different word, or check the tab you are on.',
+            'Try a different word, or check the filter you are on.',
           )
         : switch (filter) {
             TodoFilter.all => (
@@ -41,12 +41,12 @@ class TodosEmptyState extends StatelessWidget {
             ),
             TodoFilter.done => (
               Icons.task_alt,
-              'No completed tasks',
+              'No completed tasks yet',
               'Tick a task and it will show up here.',
             ),
             TodoFilter.starred => (
               Icons.star_border,
-              'No starred tasks',
+              'No starred tasks yet',
               'Tap the star on a task to keep it here.',
             ),
           };

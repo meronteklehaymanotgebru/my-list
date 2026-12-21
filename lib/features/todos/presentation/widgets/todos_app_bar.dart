@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/todo_filter.dart';
-import '../providers/todo_sort.dart';
+import 'todo_filter_sheet.dart';
 
-/// The top bar: the app name, a search icon and a sort menu. Tapping search
-/// swaps the name for a text field.
+/// The top bar: the app name, a search icon and the filter and sort button.
+/// Tapping search swaps the name for a text field.
 ///
 /// It is stateful only because it owns a `TextEditingController` (a handle on
 /// what is typed in a field, like a React ref to an input). `PreferredSizeWidget`
@@ -86,31 +86,34 @@ class _TodosAppBarState extends ConsumerState<TodosAppBar> {
             tooltip: 'Search',
             onPressed: _openSearch,
           ),
-        const _SortMenu(),
+        const _FilterButton(),
       ],
     );
   }
 }
 
-class _SortMenu extends ConsumerWidget {
-  const _SortMenu();
+/// Opens the filter and sort sheet. While a filter is on, it gets a small dot
+/// and a label that names the filter, so the state is not shown by colour
+/// alone.
+class _FilterButton extends ConsumerWidget {
+  const _FilterButton();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final current = ref.watch(todoSortProvider);
-    return PopupMenuButton<TodoSort>(
-      icon: const Icon(Icons.sort),
-      tooltip: 'Sort',
-      initialValue: current,
-      onSelected: ref.read(todoSortProvider.notifier).select,
-      itemBuilder: (_) => [
-        for (final sort in TodoSort.values)
-          CheckedPopupMenuItem(
-            value: sort,
-            checked: sort == current,
-            child: Text(sort.label),
-          ),
-      ],
+    final filter = ref.watch(todoFilterProvider);
+    final isFiltering = filter != TodoFilter.all;
+
+    return IconButton(
+      tooltip: isFiltering
+          ? 'Filter and sort, ${filter.label} active'
+          : 'Filter and sort',
+      icon: Badge(
+        smallSize: 8,
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        isLabelVisible: isFiltering,
+        child: const Icon(Icons.tune),
+      ),
+      onPressed: () => showTodoFilterSheet(context),
     );
   }
 }

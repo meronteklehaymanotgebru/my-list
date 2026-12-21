@@ -6,7 +6,6 @@ import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/core/star_color.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
 import 'package:todo_list/features/todos/presentation/pages/todos_page.dart';
-import 'package:todo_list/features/todos/presentation/providers/todo_sort.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 import 'package:todo_list/features/todos/presentation/widgets/handwriting_text.dart';
 
@@ -64,10 +63,21 @@ Future<void> _addTask(WidgetTester tester, String title) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _selectFilter(WidgetTester tester, String label) async {
-  await tester.tap(find.text(label));
+Future<void> _openFilterSheet(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.tune));
   await tester.pumpAndSettle();
 }
+
+/// Opens the filter and sort sheet and picks one option (a filter or a sort).
+/// Picking closes the sheet.
+Future<void> _choose(WidgetTester tester, String label) async {
+  await _openFilterSheet(tester);
+  await tester.tap(find.widgetWithText(ListTile, label));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _selectFilter(WidgetTester tester, String label) =>
+    _choose(tester, label);
 
 void main() {
   group('TodosPage', () {
@@ -272,12 +282,12 @@ void main() {
       expect(find.text('plain task'), findsNothing);
     });
 
-    testWidgets('shows "No starred tasks" when nothing is starred', (
+    testWidgets('shows "No starred tasks yet" when nothing is starred', (
       tester,
     ) async {
       await _pumpPage(tester, titles: ['plain task']);
       await _selectFilter(tester, 'Starred');
-      expect(find.text('No starred tasks'), findsOneWidget);
+      expect(find.text('No starred tasks yet'), findsOneWidget);
     });
 
     testWidgets('dragging the handle reorders tasks and saves the order', (
@@ -569,12 +579,12 @@ void main() {
       expect(find.text('done task'), findsOneWidget);
     });
 
-    testWidgets('shows "No completed tasks" on Done when none are done', (
+    testWidgets('shows "No completed tasks yet" on Done when none are done', (
       tester,
     ) async {
       await _pumpPage(tester, titles: ['open task']);
       await _selectFilter(tester, 'Done');
-      expect(find.text('No completed tasks'), findsOneWidget);
+      expect(find.text('No completed tasks yet'), findsOneWidget);
     });
 
     testWidgets('adding from the Done tab switches back to All', (
@@ -679,14 +689,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Future<void> chooseSort(WidgetTester tester, String label) async {
-      await tester.tap(find.byTooltip('Sort'));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<TodoSort>, label),
-      );
-      await tester.pumpAndSettle();
-    }
+    Future<void> chooseSort(WidgetTester tester, String label) =>
+        _choose(tester, label);
 
     /// Titles in the order they appear on screen, top to bottom.
     List<String> onScreen(WidgetTester tester, List<String> titles) =>
@@ -771,9 +775,7 @@ void main() {
       expect(field.controller!.text, isEmpty);
     });
 
-    testWidgets('the sort menu reorders the list and marks the choice', (
-      tester,
-    ) async {
+    testWidgets('sorting from the sheet reorders the list', (tester) async {
       const titles = ['banana', 'Apple', 'cherry'];
       await _pumpPage(tester, titles: titles, starredTitles: ['zucchini']);
       const all = [...titles, 'zucchini'];
@@ -790,22 +792,27 @@ void main() {
       expect(onScreen(tester, all), ['banana', 'Apple', 'cherry', 'zucchini']);
     });
 
-    testWidgets('the sort menu shows a tick next to the current sort', (
-      tester,
-    ) async {
-      await _pumpPage(tester, titles: ['a']);
-      await chooseSort(tester, 'A to Z');
+    testWidgets('the sheet marks the chosen filter and sort', (tester) async {
+      await _pumpPage(tester, titles: ['a'], starredTitles: ['b']);
+      await _choose(tester, 'A to Z');
+      await _choose(tester, 'Starred');
+      await _openFilterSheet(tester);
 
-      await tester.tap(find.byTooltip('Sort'));
-      await tester.pumpAndSettle();
-      final ticked = tester
-          .widgetList<CheckedPopupMenuItem<TodoSort>>(
-            find.byType(CheckedPopupMenuItem<TodoSort>),
-          )
-          .where((item) => item.checked)
-          .toList();
-      expect(ticked, hasLength(1));
-      expect((ticked.single.child as Text).data, 'A to Z');
+      for (final label in ['Starred', 'A to Z']) {
+        final tile = find.widgetWithText(ListTile, label);
+        expect(tester.widget<ListTile>(tile).selected, isTrue, reason: label);
+        expect(
+          find.descendant(of: tile, matching: find.byIcon(Icons.check)),
+          findsOneWidget,
+          reason: label,
+        );
+        final text = tester.widget<Text>(
+          find.descendant(of: tile, matching: find.text(label)),
+        );
+        expect(text.style?.fontWeight, FontWeight.w700, reason: label);
+      }
+      // Everything else is plain: no check, not selected.
+      expect(find.byIcon(Icons.check), findsNWidgets(2));
     });
 
     testWidgets('drag handles hide while searching or sorting', (tester) async {
@@ -823,6 +830,161 @@ void main() {
       expect(find.byIcon(Icons.drag_handle), findsNothing);
     });
   });
+  group('filter and sort sheet', () {
+    // Open tasks: 2 (one of them starred), done: 1.
+    Future<void> pumpMixed(WidgetTester tester) => _pumpPage(
+      tester,
+      titles: ['Play tennis'],
+      starredTitles: ['Call Rigbe'],
+      doneTitles: ['Buy milk'],
+    );
+
+    testWidgets('the filter row is gone, one button opens the sheet', (
+      tester,
+    ) async {
+      await pumpMixed(tester);
+
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.byTooltip('Sort'), findsNothing); // the old sort menu
+      expect(find.byTooltip('Filter and sort'), findsOneWidget);
+    });
+
+    testWidgets('the sheet has Show and Sort by sections with every option', (
+      tester,
+    ) async {
+      await pumpMixed(tester);
+      await _openFilterSheet(tester);
+
+      expect(find.text('Show'), findsOneWidget);
+      expect(find.text('Sort by'), findsOneWidget);
+      for (final label in [
+        'All',
+        'Active',
+        'Done',
+        'Starred',
+        'Manual',
+        'Last edited',
+        'A to Z',
+        'Starred first',
+      ]) {
+        expect(
+          find.widgetWithText(ListTile, label),
+          findsOneWidget,
+          reason: label,
+        );
+      }
+    });
+
+    testWidgets('each filter shows how many tasks it has', (tester) async {
+      await pumpMixed(tester);
+      await _openFilterSheet(tester);
+
+      String countOf(String label) => tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.widgetWithText(ListTile, label),
+              matching: find.byType(Text),
+            ),
+          )
+          .last
+          .data!;
+      expect(countOf('All'), '3');
+      expect(countOf('Active'), '2');
+      expect(countOf('Done'), '1');
+      expect(countOf('Starred'), '1');
+    });
+
+    testWidgets('the sheet opens with All and Manual chosen', (tester) async {
+      await pumpMixed(tester);
+      await _openFilterSheet(tester);
+
+      for (final label in ['All', 'Manual']) {
+        final tile = tester.widget<ListTile>(
+          find.widgetWithText(ListTile, label),
+        );
+        expect(tile.selected, isTrue, reason: label);
+      }
+      expect(find.byIcon(Icons.check), findsNWidgets(2));
+    });
+
+    testWidgets('picking an option applies it and closes the sheet', (
+      tester,
+    ) async {
+      await pumpMixed(tester);
+
+      await _choose(tester, 'Done');
+
+      expect(find.text('Sort by'), findsNothing); // sheet closed
+      expect(find.text('Buy milk'), findsOneWidget);
+      expect(find.text('Play tennis'), findsNothing);
+    });
+
+    testWidgets(
+      'a filter other than All shows a "Showing" chip you can clear',
+      (tester) async {
+        await pumpMixed(tester);
+        expect(find.textContaining('Showing:'), findsNothing);
+
+        await _choose(tester, 'Starred');
+        expect(find.text('Showing: Starred (1)'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Show all tasks'));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('Showing:'), findsNothing);
+        expect(find.text('Play tennis'), findsOneWidget);
+        expect(find.text('Call Rigbe'), findsOneWidget);
+      },
+    );
+
+    testWidgets('choosing All again hides the "Showing" chip', (tester) async {
+      await pumpMixed(tester);
+      await _choose(tester, 'Active');
+      expect(find.text('Showing: Active (2)'), findsOneWidget);
+
+      await _choose(tester, 'All');
+
+      expect(find.textContaining('Showing:'), findsNothing);
+    });
+
+    testWidgets('the button shows a dot and says which filter is on', (
+      tester,
+    ) async {
+      await pumpMixed(tester);
+      Badge badge() => tester.widget<Badge>(find.byType(Badge));
+      expect(badge().isLabelVisible, isFalse);
+
+      await _choose(tester, 'Starred');
+
+      expect(badge().isLabelVisible, isTrue);
+      expect(find.byTooltip('Filter and sort, Starred active'), findsOneWidget);
+    });
+
+    testWidgets('sorting alone does not add a "Showing" chip or a dot', (
+      tester,
+    ) async {
+      await pumpMixed(tester);
+
+      await _choose(tester, 'A to Z');
+
+      expect(find.textContaining('Showing:'), findsNothing);
+      expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
+    });
+
+    testWidgets('each filter has its own empty message', (tester) async {
+      await _pumpPage(tester, titles: ['Play tennis']);
+
+      await _choose(tester, 'Done');
+      expect(find.text('No completed tasks yet'), findsOneWidget);
+
+      await _choose(tester, 'Starred');
+      expect(find.text('No starred tasks yet'), findsOneWidget);
+
+      await _choose(tester, 'Active');
+      expect(find.text('Play tennis'), findsOneWidget);
+    });
+  });
+
   group('due dates', () {
     // The fake clock says 21 Dec 2026.
     testWidgets('a row shows its due date, and none when there is none', (
