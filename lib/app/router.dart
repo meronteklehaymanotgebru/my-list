@@ -8,17 +8,13 @@ import '../features/notifications/presentation/widgets/urgent_bell.dart';
 import '../features/theme/presentation/pages/theme_page.dart';
 import '../features/todos/presentation/pages/todos_page.dart';
 
-/// All the app's screens and their URLs, like React Router's route table.
-/// The paths come from [AppRoute] so the side menu uses the same ones.
-///
-/// It is a provider (not a global variable) so every test gets a fresh router.
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     routes: [
       GoRoute(
         path: AppRoute.tasks.path,
-        // The router joins the features: the Tasks page does not know about
-        // the notifications feature, so the bell is handed to it from here.
+        // The router hands the bell to the Tasks page, so todos does not import
+        // notifications.
         builder: (context, state) =>
             const TodosPage(extraActions: [UrgentBell()]),
       ),

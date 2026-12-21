@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// A custom theme value, next to the built-in colour scheme: the yellow used
-/// for stars. A `ThemeExtension` is how Flutter lets an app add its own named
-/// theme values (like an extra CSS variable), read with `Theme.of(context)`.
+/// The yellow of a starred task, added to the theme as a custom value.
 @immutable
 class StarColor extends ThemeExtension<StarColor> {
   const StarColor(this.color);

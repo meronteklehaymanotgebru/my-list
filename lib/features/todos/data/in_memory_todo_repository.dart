@@ -1,11 +1,7 @@
 import '../domain/todo.dart';
 import '../domain/todo_repository.dart';
 
-/// Phase 1 storage: tasks live in a Dart map and vanish when the app closes.
-///
-/// It `implements` the interface, so it must provide every method. Methods are
-/// `async` even though memory is instant, so the Drift version in Phase 2 can
-/// replace this class without any caller changing.
+/// Phase 1 storage: tasks live in memory and vanish when the app closes.
 class InMemoryTodoRepository implements TodoRepository {
   final Map<int, Todo> _todos = {};
   int _lastId = 0;
@@ -23,8 +19,8 @@ class InMemoryTodoRepository implements TodoRepository {
     String note = '',
     DateTime? dueDate,
   }) async {
-    // A new task goes last: its position is its id. Every existing position is
-    // either an older id or a list index, and both are smaller than a new id.
+    // A new task goes last: its position is its id, which is bigger than any
+    // older id or list index.
     final id = ++_lastId;
     final todo = Todo(
       id: id,

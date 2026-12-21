@@ -2,17 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../core/star_color.dart';
 
-/// The app's look. This is the only file that names a colour: everything else
-/// reads from `Theme.of(context).colorScheme`, like CSS variables.
-///
-/// "Calm Teal": a single seed colour from which Material 3 builds a full,
-/// accessible light and dark palette.
+/// The app's look. The only file that names a colour.
 abstract final class AppTheme {
   static const Color _seed = Color(0xFF00796B);
 
-  // The yellow of a starred task. Plain yellow is hard to see on a light
-  // screen, so the light theme uses a deeper amber (3.2:1 against the screen)
-  // and the dark theme a bright one (11:1).
+  // Stars: a deeper amber in light (3.2:1 on the screen), a bright one in dark
   static const Color _starLight = Color(0xFFC27C00);
   static const Color _starDark = Color(0xFFFFC107);
 

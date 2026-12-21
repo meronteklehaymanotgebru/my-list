@@ -5,26 +5,16 @@ import '../../../../core/dates.dart';
 import '../../domain/todo.dart';
 import '../../domain/todo_repository.dart';
 
-/// The one place the UI gets its repository from.
-///
-/// It has no value on purpose: `main.dart` (and tests) must provide one with
-/// `overrideWithValue`. That way presentation only knows the `TodoRepository`
-/// interface and never imports a concrete data class. Like a React context
-/// whose provider you must wrap the app in.
+/// Has no value on purpose: `main.dart` and tests override it, so the UI only
+/// knows the interface.
 final todoRepositoryProvider = Provider<TodoRepository>(
   (ref) => throw UnimplementedError(
     'todoRepositoryProvider must be overridden in ProviderScope.',
   ),
 );
 
-/// Holds the full task list and every action that changes it.
-///
-/// Think of it as a small Zustand store. `AsyncNotifier` means the state is an
-/// `AsyncValue<List<Todo>>`: loading, error or data, like React Query's result.
-///
-/// Changes are "optimistic": the visible list is updated first, then saved.
-/// The UI never waits for storage, which also keeps swipe-to-delete smooth
-/// when Phase 2 saves to a real database.
+/// The full task list and every action that changes it. Updates are optimistic:
+/// the list changes first, then is saved.
 class TodosNotifier extends AsyncNotifier<List<Todo>> {
   TodoRepository get _repo => ref.read(todoRepositoryProvider);
 
@@ -35,7 +25,6 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   @override
   Future<List<Todo>> build() => ref.watch(todoRepositoryProvider).getAll();
 
-  /// Adds a task. Blank titles are ignored.
   Future<void> add(String title, {String note = '', DateTime? dueDate}) async {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return;
@@ -48,8 +37,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     state = AsyncData([..._current, todo]);
   }
 
-  /// Changes a task's title, note and due date (null = no due date). A blank
-  /// title, or no change at all, is ignored.
+  /// A blank title, or no change at all, is ignored.
   Future<void> edit(
     Todo todo, {
     required String title,
@@ -80,9 +68,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   Future<void> toggleStar(Todo todo) =>
       _replace(todo.copyWith(isStarred: !todo.isStarred));
 
-  /// Moves the task at [oldIndex] to [newIndex]. The indexes refer to the
-  /// full list in manual order, so the UI only offers dragging when the screen
-  /// shows exactly that (see `canReorderProvider`).
+  /// Indexes refer to the full list in manual order (see `canReorderProvider`).
   Future<void> reorder(int oldIndex, int newIndex) {
     final moved = [..._current];
     moved.insert(newIndex, moved.removeAt(oldIndex));
@@ -100,15 +86,13 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     () => _repo.delete(todo.id),
   );
 
-  /// Puts a deleted task back (the "Undo" action).
   Future<void> restore(Todo todo) => _change(
     (list) => [...list, todo]..sort(Todo.byPosition),
     () => _repo.restore(todo),
   );
 
-  /// Saves a changed task and stamps it with the time of the change. Only
-  /// edit, tick and star come through here; reorder and restore do not, so
-  /// they leave "last edited" alone.
+  /// Saves a changed task with a new `updatedAt`. Reorder and restore skip
+  /// this, so "last edited" stays.
   Future<void> _replace(Todo changed) {
     final updated = changed.copyWith(updatedAt: _now());
     return _change(
@@ -117,7 +101,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     );
   }
 
-  /// Shows [change] on screen immediately, then saves it with [persist].
+  /// Updates the screen first, then saves with [persist].
   Future<void> _change(
     List<Todo> Function(List<Todo> list) change,
     Future<void> Function() persist,

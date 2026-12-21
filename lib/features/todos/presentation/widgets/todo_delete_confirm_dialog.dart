@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Asks "Are you sure?" before a task is deleted. Returns true only if the
-/// user taps Delete; Cancel, or tapping outside, returns false.
+/// Asks before a task is deleted. Returns true only if the user taps Delete.
 Future<bool> confirmDeleteTodo(BuildContext context, String title) async {
   final confirmed = await showDialog<bool>(
     context: context,

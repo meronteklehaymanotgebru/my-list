@@ -13,8 +13,7 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [
-        // The ONE place that picks where tasks are stored.
-        // Phase 2: replace this with the Drift repository. Nothing else changes.
+        // The one place that picks where tasks are stored.
         todoRepositoryProvider.overrideWithValue(repository),
       ],
       child: const TodoApp(),

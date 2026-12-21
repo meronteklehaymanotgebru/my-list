@@ -3,12 +3,8 @@ import 'package:table_calendar/table_calendar.dart';
 
 import '../../../../core/dates.dart' show dateOnly;
 
-/// The month grid, drawn by the `table_calendar` package and dressed in the
-/// app's theme (every colour comes from the colour scheme). A small dot marks
-/// each day that has tasks.
-///
-/// It is a "dumb" widget: it gets the days and what to do on a tap, and keeps
-/// no state of its own.
+/// The month grid from `table_calendar`, in the app theme, with a dot on days
+/// that have tasks.
 class CalendarMonth extends StatelessWidget {
   const CalendarMonth({
     super.key,
@@ -22,17 +18,15 @@ class CalendarMonth extends StatelessWidget {
 
   final DateTime today;
 
-  /// The month being shown (any day inside it).
   final DateTime focusedDay;
   final DateTime selectedDay;
 
-  /// Whether a day gets a dot.
   final bool Function(DateTime day) hasTasks;
   final ValueChanged<DateTime> onDaySelected;
   final ValueChanged<DateTime> onPageChanged;
 
-  // A day cell is 48dp tall (the minimum comfortable touch target). The circle
-  // behind a number is 32dp, so the 5dp dot fits under it without touching.
+  // A day cell is 48dp tall; the dot sits under the 32dp circle without
+  // touching it.
   static const double _rowHeight = 48;
   static const double _cellMarginV = 8;
   static const double _dotSize = 5;
@@ -53,8 +47,7 @@ class CalendarMonth extends StatelessWidget {
       daysOfWeekHeight: _rowHeight / 2,
       startingDayOfWeek: StartingDayOfWeek.monday,
       availableCalendarFormats: const {CalendarFormat.month: 'Month'},
-      // Swipe sideways to change month. Up and down is left alone so the
-      // page can scroll when the grid fills the screen.
+      // Sideways swipes change month; up and down scroll the page.
       availableGestures: AvailableGestures.horizontalSwipe,
       selectedDayPredicate: (day) => isSameDay(day, selectedDay),
       onDaySelected: (selected, _) => onDaySelected(selected),
@@ -92,8 +85,7 @@ class CalendarMonth extends StatelessWidget {
         outsideTextStyle: dayText.copyWith(color: colors.onSurfaceVariant),
         todayTextStyle: dayText.copyWith(fontWeight: FontWeight.bold),
         selectedTextStyle: dayText.copyWith(color: colors.onPrimary),
-        // Today: an outline, so it is not told apart by colour alone and does
-        // not clash with the filled circle of the selected day.
+        // Today is an outline, so it is not told apart by colour alone.
         todayDecoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(color: colors.primary, width: 2),

@@ -6,8 +6,8 @@ import '../../../../core/star_color.dart';
 import '../providers/todo_filter.dart';
 import '../providers/todo_sort.dart';
 
-/// Opens the "Filter and sort" sheet: a panel that slides up from the bottom.
-/// Picking an option applies it and closes the sheet.
+/// Opens the filter and sort sheet. Picking an option applies it and closes the
+/// sheet.
 Future<void> showTodoFilterSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
@@ -26,8 +26,6 @@ class _FilterSheet extends ConsumerWidget {
     final sort = ref.watch(todoSortProvider);
     final counts = ref.watch(filterCountsProvider);
 
-    // Pick, then close. The sheet is the whole interaction, so it should not
-    // stay open after a choice.
     void pick(VoidCallback apply) {
       apply();
       Navigator.of(context).pop();
@@ -90,8 +88,8 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// One choice. The chosen one has a check mark and a bold label, so it does
-/// not rely on colour alone.
+/// One choice. The chosen one has a check mark and a bold label, so it is not
+/// colour alone.
 class _OptionTile extends StatelessWidget {
   const _OptionTile({
     required this.label,

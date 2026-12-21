@@ -1,7 +1,6 @@
 import '../../../core/dates.dart';
 
-/// A single task. Immutable: to "change" one you make a copy with [copyWith],
-/// like spreading an object in JS (`{...todo, isDone: true}`).
+/// A single task. Immutable: change it with [copyWith].
 class Todo {
   const Todo({
     required this.id,
@@ -18,39 +17,36 @@ class Todo {
   final int id;
   final String title;
 
-  /// When the task was created.
   final DateTime createdAt;
 
   /// When it was last edited, ticked or starred. Dragging does not count.
   final DateTime updatedAt;
 
-  /// Optional longer text under the title. Empty means "no note".
   final String note;
   final bool isDone;
   final bool isStarred;
 
-  /// Where the task sits in the list. Smaller comes first. Changed by dragging.
+  /// Where it sits in the list. Smaller comes first.
   final int position;
 
-  /// The day the task is due (no time of day), or null for "no due date".
+  /// The day it is due (no time of day), or null.
   final DateTime? dueDate;
 
-  /// Past its due date and still not done. [today] is passed in (not read
-  /// from the system clock) so tests can pick the day.
+  /// Past its due date and not done. [today] is passed in so tests can pick the
+  /// day.
   bool isOverdue(DateTime today) {
     final due = dueDate;
     return due != null && !isDone && due.isBefore(dateOnly(today));
   }
 
-  /// Needs attention today: not done, and due today or already overdue. A star
-  /// alone does not make a task urgent.
+  /// Not done, and due today or overdue. A star alone does not make it urgent.
   bool isUrgent(DateTime today) {
     final due = dueDate;
     return due != null && !isDone && !due.isAfter(dateOnly(today));
   }
 
-  /// A copy with some fields changed. A null argument means "keep the old
-  /// value", so to remove the due date pass `clearDueDate: true`.
+  /// A copy with some fields changed. A null argument keeps the old value; use
+  /// `clearDueDate: true` to remove the due date.
   Todo copyWith({
     String? title,
     DateTime? updatedAt,
@@ -74,8 +70,7 @@ class Todo {
     );
   }
 
-  /// List order: by position, and by id if two tasks share a position.
-  /// Pass it to `sort`, like a `key=` function in Python.
+  /// List order: by position, then id.
   static int byPosition(Todo a, Todo b) {
     final byPos = a.position.compareTo(b.position);
     return byPos != 0 ? byPos : a.id.compareTo(b.id);

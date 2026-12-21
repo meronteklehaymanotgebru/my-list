@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/spacing.dart';
 
-/// A centred icon, a title and a hint, for a list that has nothing to show.
-/// It scrolls when the screen is too short to show it all (a phone on its
-/// side, say).
+/// An icon, a title and a hint for an empty list. Scrolls when the screen is
+/// short.
 class EmptyMessage extends StatelessWidget {
   const EmptyMessage({
     super.key,
@@ -24,8 +23,6 @@ class EmptyMessage extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
-        // At least as tall as the space we are given, so the message stays
-        // centred when there is room.
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
           child: Center(

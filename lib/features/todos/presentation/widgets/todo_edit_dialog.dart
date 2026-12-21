@@ -7,13 +7,11 @@ import '../../../../core/spacing.dart';
 import '../../domain/todo.dart';
 import 'todo_delete_confirm_dialog.dart';
 
-/// What the dialog returns. A Dart "record": a small bundle of named
-/// values, like a TypeScript `{ title: string; note: string }`.
+/// What the dialog returns: the new values.
 typedef TodoEdit = ({String title, String note, DateTime? dueDate});
 
-/// Opens the edit dialog for [todo]. Returns the new values, or null if
-/// the user cancelled. The bin button asks "Delete this task?" first; if
-/// confirmed, it closes the dialog (also returning null) and calls [onDelete].
+/// Returns the new values, or null if cancelled. The bin asks "Delete this
+/// task?" first.
 Future<TodoEdit?> showTodoEditDialog(
   BuildContext context,
   Todo todo, {
@@ -31,8 +29,7 @@ Future<TodoEdit?> showTodoEditDialog(
   );
 }
 
-/// Opens the same dialog empty, to create a task. [dueDate] pre-fills the due
-/// date (the calendar passes the day you tapped).
+/// The same dialog, empty. [dueDate] pre-fills the due date.
 Future<TodoEdit?> showNewTodoDialog(BuildContext context, {DateTime? dueDate}) {
   return showDialog<TodoEdit>(
     context: context,
@@ -41,11 +38,7 @@ Future<TodoEdit?> showNewTodoDialog(BuildContext context, {DateTime? dueDate}) {
   );
 }
 
-// A stateful widget is needed because TextField controllers must be created
-// once and disposed (like `useRef` + a cleanup in `useEffect`), and because
-// the chosen due date is state that only this dialog cares about.
-// `ConsumerStatefulWidget` is the same thing with `ref` available, which we
-// use to read the clock.
+// Stateful for the text controllers and the chosen date.
 class _TodoDialog extends ConsumerStatefulWidget {
   const _TodoDialog({
     required this.heading,
@@ -60,7 +53,7 @@ class _TodoDialog extends ConsumerStatefulWidget {
   final String note;
   final DateTime? dueDate;
 
-  /// Null for a new task, which has nothing to delete yet.
+  /// Null for a new task, which has nothing to delete.
   final VoidCallback? onDelete;
 
   @override
@@ -161,7 +154,6 @@ class _TodoDialogState extends ConsumerState<_TodoDialog> {
           ),
         ],
       ),
-      // One row, so the bin sits on the same line as Cancel and Save.
       actions: [
         Row(
           children: [
@@ -171,8 +163,8 @@ class _TodoDialogState extends ConsumerState<_TodoDialog> {
                 tooltip: 'Delete task',
                 icon: const Icon(Icons.delete_outline),
                 color: Theme.of(context).colorScheme.error,
-                // A 48dp tap area with the icon on its left edge, so the icon
-                // lines up with the left edge of the text fields above.
+                // A 48dp tap area with the icon on its left, so it lines up
+                // with the fields above.
                 style: IconButton.styleFrom(
                   fixedSize: const Size.square(48),
                   padding: EdgeInsets.zero,

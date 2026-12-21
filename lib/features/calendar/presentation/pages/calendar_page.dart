@@ -12,8 +12,8 @@ import '../../../todos/presentation/widgets/todo_tile.dart';
 import '../providers/calendar_providers.dart';
 import '../widgets/calendar_month.dart';
 
-/// A month calendar with the tasks that are due on the picked day listed
-/// underneath, and a button to add a task due that day.
+/// A month calendar with the day's tasks under it and a button to add a task
+/// due that day.
 class CalendarPage extends ConsumerStatefulWidget {
   const CalendarPage({super.key});
 
@@ -22,8 +22,7 @@ class CalendarPage extends ConsumerStatefulWidget {
 }
 
 class _CalendarPageState extends ConsumerState<CalendarPage> {
-  // Which month is on screen. Swiping to another month changes this without
-  // picking a day, so it is separate from the selected day.
+  // Which month is on screen; swiping changes it without picking a day.
   late DateTime _focusedDay = ref.read(selectedDayProvider);
 
   @override
@@ -35,12 +34,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Calendar')),
       drawer: const AppDrawer(),
-      // One scrolling page: the month, the day's header and its tasks move
-      // together, so nothing is squeezed on a short screen.
+      // One scrolling page, so nothing is squeezed on a short screen.
       body: CustomScrollView(
         slivers: [
-          // A "sliver" is a piece of a scrolling area. `SliverToBoxAdapter`
-          // lets an ordinary widget sit inside one.
           SliverToBoxAdapter(
             child: Column(
               children: [
@@ -68,7 +64,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   }
 }
 
-/// "21 Dec" on the left, "Add task" on the right.
 class _SelectedDayHeader extends ConsumerWidget {
   const _SelectedDayHeader({required this.day, required this.today});
 
@@ -97,7 +92,6 @@ class _SelectedDayHeader extends ConsumerWidget {
   }
 }
 
-/// The tasks due on the picked day, as slivers of the page's scroll area.
 class _SelectedDayTasks extends ConsumerWidget {
   const _SelectedDayTasks();
 
@@ -108,8 +102,6 @@ class _SelectedDayTasks extends ConsumerWidget {
     final notifier = ref.read(todosProvider.notifier);
 
     if (todos.isEmpty) {
-      // Fills the space left under the header, so the text stays centred on a
-      // tall screen, and scrolls on a short one.
       return SliverFillRemaining(
         hasScrollBody: false,
         child: Center(

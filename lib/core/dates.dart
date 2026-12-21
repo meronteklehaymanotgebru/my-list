@@ -1,5 +1,4 @@
-/// [time] with the clock part removed: midnight of the same calendar day.
-/// A due date is "a day", so we compare days with this, not exact times.
+/// Midnight of the same day. Due dates are days, so we compare with this.
 DateTime dateOnly(DateTime time) => DateTime(time.year, time.month, time.day);
 
 bool isSameDay(DateTime a, DateTime b) =>

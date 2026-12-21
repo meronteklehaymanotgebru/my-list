@@ -5,9 +5,7 @@ import '../domain/todo.dart';
 import 'providers/todos_notifier.dart';
 import 'widgets/todo_edit_dialog.dart';
 
-// What happens when the user taps something on a task. Shared by every screen
-// that shows task rows (the list and the calendar), and kept out of build()
-// so build only describes the screen.
+// Actions shared by the list, the calendar and the urgent page.
 
 Future<void> editTodo(BuildContext context, WidgetRef ref, Todo todo) async {
   final edit = await showTodoEditDialog(
@@ -21,9 +19,7 @@ Future<void> editTodo(BuildContext context, WidgetRef ref, Todo todo) async {
       .edit(todo, title: edit.title, note: edit.note, dueDate: edit.dueDate);
 }
 
-/// Creates a task from the "new task" dialog, optionally due on [dueDate].
-/// [beforeAdd] runs after the user saves and before the task is added, for a
-/// screen that must adjust itself so the new task is visible.
+/// [beforeAdd] runs after Save and before the task is added.
 Future<void> addTodoWithDialog(
   BuildContext context,
   WidgetRef ref, {
@@ -38,8 +34,7 @@ Future<void> addTodoWithDialog(
       .add(created.title, note: created.note, dueDate: created.dueDate);
 }
 
-// The snackbar's Undo runs seconds later, when the row may be gone, so it
-// must not depend on that row's BuildContext.
+// Undo runs seconds later, so it must not depend on the row's BuildContext.
 void deleteTodo(BuildContext context, WidgetRef ref, Todo todo) {
   final notifier = ref.read(todosProvider.notifier);
   notifier.delete(todo);

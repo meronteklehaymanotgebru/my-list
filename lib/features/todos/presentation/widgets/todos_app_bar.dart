@@ -4,17 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/todo_filter.dart';
 import 'todo_filter_sheet.dart';
 
-/// The top bar: the app name, a search icon and the filter and sort button.
-/// Tapping search swaps the name for a text field.
-///
-/// It is stateful only because it owns a `TextEditingController` (a handle on
-/// what is typed in a field, like a React ref to an input). `PreferredSizeWidget`
-/// is how a widget tells Scaffold how tall an app bar it is.
+/// The top bar: the title, extra buttons, search and the filter button. Search
+/// swaps the title for a text field.
 class TodosAppBar extends ConsumerStatefulWidget
     implements PreferredSizeWidget {
   const TodosAppBar({super.key, this.extraActions = const []});
 
-  /// Buttons shown before the search icon (the urgent-tasks bell).
+  /// Buttons shown before the search icon (the urgent bell).
   final List<Widget> extraActions;
 
   @override
@@ -31,8 +27,7 @@ class _TodosAppBarState extends ConsumerState<TodosAppBar> {
   @override
   void initState() {
     super.initState();
-    // The search text lives in a provider, so it survives leaving this page
-    // (e.g. through the side menu). Coming back, reopen the field with it.
+    // The search text lives in a provider, so it survives leaving the page.
     final query = ref.read(todoSearchProvider);
     _controller = TextEditingController(text: query);
     _searching = query.isNotEmpty;
@@ -55,8 +50,8 @@ class _TodosAppBarState extends ConsumerState<TodosAppBar> {
 
   @override
   Widget build(BuildContext context) {
-    // The search text can also be cleared from outside (adding a task while
-    // searching does that), so keep the field in step with the provider.
+    // It can also be cleared from outside (adding a task does), so keep the
+    // field in step.
     ref.listen(todoSearchProvider, (_, query) {
       if (query.isEmpty && _controller.text.isNotEmpty) _controller.clear();
     });
@@ -96,9 +91,8 @@ class _TodosAppBarState extends ConsumerState<TodosAppBar> {
   }
 }
 
-/// Opens the filter and sort sheet. While a filter is on, it gets a small dot
-/// and a label that names the filter, so the state is not shown by colour
-/// alone.
+/// Opens the filter and sort sheet. A dot and a label show when a filter is on,
+/// so it is not colour alone.
 class _FilterButton extends ConsumerWidget {
   const _FilterButton();
 

@@ -4,7 +4,7 @@ import '../../domain/todo.dart';
 import 'todo_sort.dart';
 import 'todos_notifier.dart';
 
-/// Which tasks the list shows. Dart enums are like Python `Enum` / TS unions.
+/// Which tasks the list shows.
 enum TodoFilter {
   all('All'),
   active('Active'),
@@ -33,9 +33,6 @@ final todoFilterProvider = NotifierProvider<TodoFilterNotifier, TodoFilter>(
   TodoFilterNotifier.new,
 );
 
-// The providers below are "derived": they recompute when what they watch
-// changes, like `useMemo` or a Python `@property`.
-
 /// The text typed in the search box ("" = not searching).
 class TodoSearchNotifier extends Notifier<String> {
   @override
@@ -56,8 +53,7 @@ bool _matchesSearch(Todo todo, String query) {
       todo.note.toLowerCase().contains(q);
 }
 
-/// The tasks to show: the full list, filtered by tab, then by search text,
-/// then sorted.
+/// The tasks to show: filtered, then searched, then sorted.
 final visibleTodosProvider = Provider<AsyncValue<List<Todo>>>((ref) {
   final filter = ref.watch(todoFilterProvider);
   final query = ref.watch(todoSearchProvider);
@@ -73,14 +69,12 @@ final visibleTodosProvider = Provider<AsyncValue<List<Todo>>>((ref) {
       );
 });
 
-/// Whether the user is looking for something (text typed in the search box).
 final isSearchingProvider = Provider<bool>(
   (ref) => ref.watch(todoSearchProvider).trim().isNotEmpty,
 );
 
-/// Dragging only makes sense when the list on screen IS the manual order:
-/// every task shown (All tab, no search) and no other sort chosen. See
-/// TodosNotifier.reorder.
+/// Dragging only works when the list on screen is the manual order: All, no
+/// search, Manual sort.
 final canReorderProvider = Provider<bool>(
   (ref) =>
       ref.watch(todoFilterProvider) == TodoFilter.all &&
@@ -88,8 +82,8 @@ final canReorderProvider = Provider<bool>(
       ref.watch(todoSortProvider) == TodoSort.manual,
 );
 
-/// How many tasks each filter would show (the numbers in the filter sheet).
-/// They count every task, whatever is typed in the search box.
+/// How many tasks each filter shows (the numbers in the filter sheet), whatever
+/// is searched.
 final filterCountsProvider = Provider<Map<TodoFilter, int>>((ref) {
   final todos = ref.watch(todosProvider).value ?? const <Todo>[];
   return {

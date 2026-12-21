@@ -13,14 +13,11 @@ import '../widgets/todo_tile.dart';
 import '../widgets/todos_app_bar.dart';
 import '../widgets/todos_empty_state.dart';
 
-/// The main screen: the task list. It watches the providers and wires them
-/// to the widgets.
-/// `ConsumerWidget` is a normal widget that also gets `ref`, which is how you
-/// read providers (like calling hooks in a React component).
+/// The main screen: the task list.
 class TodosPage extends ConsumerWidget {
   const TodosPage({super.key, this.extraActions = const []});
 
-  /// Extra buttons for the app bar, given by whoever builds the page.
+  /// Extra app bar buttons, given by whoever builds the page.
   final List<Widget> extraActions;
 
   @override
@@ -71,8 +68,8 @@ class TodosPage extends ConsumerWidget {
   }
 }
 
-/// Empty space under the last task so it can scroll clear of the add button:
-/// the button (56) plus its margin (16) plus a gap (16).
+/// Space under the last task so it scrolls clear of the + button (56 +
+/// margins).
 const double _clearanceForAddButton = 56 + 2 * Spacing.md;
 
 class _TodoList extends ConsumerWidget {
@@ -80,7 +77,6 @@ class _TodoList extends ConsumerWidget {
 
   final List<Todo> todos;
 
-  /// Whether to show drag handles (see canReorderProvider).
   final bool canReorder;
 
   @override
@@ -97,7 +93,7 @@ class _TodoList extends ConsumerWidget {
         final todo = todos[index];
         return TodoTile(
           today: today,
-          // ReorderableListView needs a key on every row to track it while dragging.
+          // Every row needs a key for dragging.
           key: ValueKey(todo.id),
           todo: todo,
           reorderIndex: canReorder ? index : null,
@@ -111,13 +107,9 @@ class _TodoList extends ConsumerWidget {
   }
 }
 
-// --- Actions: what happens when the user taps something. -------------------
-// Kept outside build() so build only describes the screen.
-
 void _revealNewTask(WidgetRef ref) {
-  // A new task is neither done nor starred, and may not match the search, so
-  // it would seem to vanish. Go back to All and clear the search so the user
-  // sees it appear.
+  // A filter or search could hide the new task, so go back to All and clear the
+  // search.
   ref.read(todoSearchProvider.notifier).clear();
   final filter = ref.read(todoFilterProvider);
   if (filter == TodoFilter.done || filter == TodoFilter.starred) {

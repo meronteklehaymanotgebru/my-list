@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../shared/widgets/empty_message.dart';
 import '../providers/todo_filter.dart';
 
-/// Shown when the visible list is empty. The message depends on the filter,
-/// so "No tasks yet" is only said when there really are none.
+/// Shown when the visible list is empty. The message depends on the filter.
 class TodosEmptyState extends StatelessWidget {
   const TodosEmptyState({
     super.key,

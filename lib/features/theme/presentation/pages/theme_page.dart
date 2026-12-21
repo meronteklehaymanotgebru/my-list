@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/widgets/app_drawer.dart';
 import '../providers/theme_mode_provider.dart';
 
-/// Pick Light (the default) or Dark. The option in effect has a check mark.
 class ThemePage extends ConsumerWidget {
   const ThemePage({super.key});
 
@@ -36,9 +35,6 @@ class ThemePage extends ConsumerWidget {
   }
 }
 
-/// One row: icon, name, and a check mark when it is the active look (so the
-/// choice never depends on colour alone). A `ListTile` is at least 56dp tall,
-/// comfortably above the 48dp touch target.
 class _ThemeOption extends StatelessWidget {
   const _ThemeOption({
     required this.icon,

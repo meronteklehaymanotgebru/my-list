@@ -1,29 +1,22 @@
 import 'package:flutter/material.dart';
 
-/// Handwriting-style text with a fixed line height: every line of text is
-/// exactly 24dp tall (scaled with the phone's font size), so a row's text lines
-/// up with the 48dp controls beside it.
-
-/// The handwriting font (a bundled asset, declared in pubspec.yaml).
 const String _handwritingFont = 'PatrickHand';
 
-/// Height of one line of text at normal size (3 steps of the 8dp grid).
+/// One line of text is 24dp at normal size (3 steps of the 8dp grid).
 const double _textLineHeight = 24;
 
-/// One text line's height for this screen. It grows with the phone's
-/// font-size setting, so rows stay aligned for large text too.
+/// One text line's height. It grows with the phone's font size.
 double textLineHeightOf(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(_textLineHeight);
 
-/// [base] with a line height that makes each text line exactly one line tall.
 TextStyle _fixedLineStyle(BuildContext context, TextStyle base) {
   final scaledSize = MediaQuery.textScalerOf(context)
       .scale(base.fontSize ?? 14);
   return base.copyWith(height: textLineHeightOf(context) / scaledSize);
 }
 
-/// Forces the line height even when a fallback font (emoji, other scripts)
-/// would make a line taller. Pass it as `strutStyle` next to [_fixedLineStyle].
+/// Keeps the line height even when a fallback font (emoji, other scripts) is
+/// taller.
 StrutStyle _fixedLineStrut(BuildContext context, TextStyle base) {
   final style = _fixedLineStyle(context, base);
   return StrutStyle(
@@ -34,7 +27,8 @@ StrutStyle _fixedLineStrut(BuildContext context, TextStyle base) {
   );
 }
 
-/// Text in the handwriting font, with every line exactly one line tall.
+/// Text in the handwriting font. Every line is 24dp tall, so it lines up with
+/// the 48dp controls beside it.
 class HandwritingText extends StatelessWidget {
   const HandwritingText(
     this.text, {

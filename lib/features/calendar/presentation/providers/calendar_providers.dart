@@ -17,8 +17,7 @@ final selectedDayProvider = NotifierProvider<SelectedDayNotifier, DateTime>(
   SelectedDayNotifier.new,
 );
 
-/// Every task that has a due date, grouped by that day. Tasks without a due
-/// date do not appear on the calendar. Like `groupBy` in lodash.
+/// Every task with a due date, grouped by that day.
 final todosByDayProvider = Provider<Map<DateTime, List<Todo>>>((ref) {
   final todos = ref.watch(todosProvider).value ?? const <Todo>[];
   final byDay = <DateTime, List<Todo>>{};

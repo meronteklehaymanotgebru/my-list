@@ -1,14 +1,7 @@
 import '../domain/todo_repository.dart';
 
-/// Example tasks, so the app has something to show when it starts (tasks live
-/// in memory in Phase 1, so every start is otherwise empty).
-///
-/// Phase 2: delete this file and its call in `main.dart` once tasks are saved
-/// on the device, or they would be added again on every start.
-///
-/// Due dates are counted from [now], so there is always one overdue, one due
-/// today and some coming up. Creation times are spread over the last day so
-/// the "Last edited" sort has something to sort.
+/// Example tasks shown at start. Delete this file and its call in `main.dart`
+/// once tasks are saved (Phase 2).
 Future<void> addSampleTodos(TodoRepository repo, DateTime now) async {
   DateTime inDays(int days) => DateTime(now.year, now.month, now.day + days);
 

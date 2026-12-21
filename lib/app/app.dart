@@ -5,8 +5,6 @@ import '../features/theme/presentation/providers/theme_mode_provider.dart';
 import 'router.dart';
 import 'theme.dart';
 
-/// The root widget: wires the router and the light/dark themes together.
-/// Which of the two is used comes from the Theme screen.
 class TodoApp extends ConsumerWidget {
   const TodoApp({super.key});
 

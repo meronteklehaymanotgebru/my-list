@@ -4,11 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/app_routes.dart';
 import '../../core/spacing.dart';
 
-/// The side menu opened by the hamburger icon. Each screen puts this in its
-/// Scaffold's `drawer:` slot, and Flutter adds the hamburger to the app bar.
-///
-/// `NavigationDrawer` is Material 3's menu: it highlights the current
-/// destination and gives each row a comfortable touch target.
+/// The side menu. Each screen puts it in its Scaffold's `drawer:` slot.
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
@@ -25,7 +21,7 @@ class AppDrawer extends StatelessWidget {
         // Grab these first: after the drawer closes, this context is gone.
         final router = GoRouter.of(context);
         final target = AppRoute.values[index];
-        Navigator.of(context).pop(); // close the drawer
+        Navigator.of(context).pop();
         _open(router, target, from: currentPath);
       },
       children: [
@@ -48,10 +44,7 @@ class AppDrawer extends StatelessWidget {
   }
 }
 
-/// Tasks is the home screen. Other screens are stacked on top of it, so the
-/// phone's Back button always leads home instead of leaving the app.
-/// (`go` replaces the whole stack, `push` adds to it, `pushReplacement` swaps
-/// the top page.)
+/// Tasks is home; other screens are pushed on top, so Back always leads home.
 void _open(GoRouter router, AppRoute target, {required String from}) {
   if (target.path == from) return;
   if (target == AppRoute.tasks) {

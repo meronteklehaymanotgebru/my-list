@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/spacing.dart';
 import '../providers/todo_filter.dart';
 
-/// "Showing: Starred (4)  x", under the app bar while a filter is on. It
-/// explains why some tasks are hidden, and the x goes back to All.
+/// "Showing: Starred (4)  x" under the app bar while a filter is on.
 class ActiveFilterChip extends StatelessWidget {
   const ActiveFilterChip({
     super.key,
