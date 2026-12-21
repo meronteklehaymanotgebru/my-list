@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 const String _handwritingFont = 'PatrickHand';
 
-/// One line of text is 24dp at normal size (3 steps of the 8dp grid).
 const double _textLineHeight = 24;
 
 double textLineHeightOf(BuildContext context) =>
@@ -14,8 +13,6 @@ TextStyle _fixedLineStyle(BuildContext context, TextStyle base) {
   return base.copyWith(height: textLineHeightOf(context) / scaledSize);
 }
 
-/// Keeps the line height even when a fallback font (emoji, other scripts) is
-/// taller.
 StrutStyle _fixedLineStrut(BuildContext context, TextStyle base) {
   final style = _fixedLineStyle(context, base);
   return StrutStyle(
@@ -26,8 +23,6 @@ StrutStyle _fixedLineStrut(BuildContext context, TextStyle base) {
   );
 }
 
-/// Text in the handwriting font. Every line is 24dp tall, so it lines up with
-/// the 48dp controls beside it.
 class HandwritingText extends StatelessWidget {
   const HandwritingText(
     this.text, {

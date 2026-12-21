@@ -53,8 +53,6 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     );
   }
 
-  /// A blank title, or no change at all, is ignored. A saved edit moves the
-  /// task to the top of the manual order.
   Future<void> edit(
     Todo todo, {
     required String title,
@@ -85,8 +83,6 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     );
   }
 
-  /// Ticking a repeating task keeps it open and moves its due day on. Returns
-  /// that new day, or null for any other task.
   Future<DateTime?> toggle(Todo todo) async {
     final next = todo.isDone ? null : todo.nextDue(ref.read(todayProvider));
     final saved = await _replace(
@@ -103,7 +99,6 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     "Couldn't update the star. It is as it was.",
   );
 
-  /// Indexes refer to the full list in manual order (see `canReorderProvider`).
   Future<void> reorder(int oldIndex, int newIndex) {
     final moved = [..._current];
     moved.insert(newIndex, moved.removeAt(oldIndex));
@@ -126,8 +121,6 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     () => _repo.restore(todo),
   );
 
-  /// Saves a changed task with a new `updatedAt`. Reorder and restore skip
-  /// this, so "last edited" stays. With [toTop] the task also goes first.
   Future<bool> _replace(Todo changed, String failure, {bool toTop = false}) {
     final updated = changed.copyWith(updatedAt: _now());
     return _change(

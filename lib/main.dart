@@ -17,7 +17,6 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [
-        // The one place that picks where things are stored.
         todoRepositoryProvider.overrideWithValue(DriftTodoRepository(database)),
         themeRepositoryProvider.overrideWithValue(themeRepository),
         savedThemeModeProvider.overrideWithValue(

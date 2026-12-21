@@ -4,8 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/spacing.dart';
 import '../providers/theme_mode_provider.dart';
 
-/// The Light or Dark choice, as a switch row for the side menu. The icon
-/// changes too, so the state is not shown by the switch alone.
 class DarkModeSwitch extends ConsumerWidget {
   const DarkModeSwitch({super.key});
 

@@ -31,13 +31,9 @@ class TodoTile extends StatelessWidget {
 
   final int? reorderIndex;
 
-  // Checkbox, star and handle are 48dp touch targets; the title line is centred
-  // on them.
   static const double _controlSize = 48;
   static const _radius = BorderRadius.all(Radius.circular(Spacing.sm));
 
-  // Handwriting looks smaller at the same size, so it is a bit bigger than the
-  // usual 16 and 14.
   static const double _titleSize = 20;
   static const double _noteSize = 18;
   static const double _lastEditSize = 15;
@@ -66,7 +62,6 @@ class TodoTile extends StatelessWidget {
       (_controlSize - textLineHeightOf(context)) / 2,
     );
 
-    // Done tasks: muted colour and a strikethrough, so it is not colour alone.
     final titleStyle = todo.isDone
         ? textTheme.bodyLarge!.copyWith(
             fontSize: _titleSize,
@@ -137,8 +132,6 @@ class TodoTile extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Long titles are cut with "…"; tap the box to read
-                            // the whole title.
                             HandwritingText(
                               todo.title,
                               style: titleStyle,
@@ -182,8 +175,6 @@ class TodoTile extends StatelessWidget {
                             onPressed: onToggleStar,
                           ),
                           if (reorderIndex != null)
-                            // Only the handle drags, so the rest of the box can
-                            // still be swiped to delete.
                             ReorderableDragStartListener(
                               index: reorderIndex!,
                               child: SizedBox.square(

@@ -24,7 +24,6 @@ class _TodosAppBarState extends ConsumerState<TodosAppBar> {
   @override
   void initState() {
     super.initState();
-    // The search text lives in a provider, so it survives leaving the page.
     final query = ref.read(todoSearchProvider);
     _controller = TextEditingController(text: query);
     _searching = query.isNotEmpty;
@@ -47,8 +46,6 @@ class _TodosAppBarState extends ConsumerState<TodosAppBar> {
 
   @override
   Widget build(BuildContext context) {
-    // It can also be cleared from outside (adding a task does), so keep the
-    // field in step.
     ref.listen(todoSearchProvider, (_, query) {
       if (query.isEmpty && _controller.text.isNotEmpty) _controller.clear();
     });
@@ -88,8 +85,6 @@ class _TodosAppBarState extends ConsumerState<TodosAppBar> {
   }
 }
 
-/// Opens the filter and sort sheet. A dot and a label show when a filter is on,
-/// so it is not colour alone.
 class _FilterButton extends ConsumerWidget {
   const _FilterButton();
 

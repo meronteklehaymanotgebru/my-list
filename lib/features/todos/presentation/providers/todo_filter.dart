@@ -70,8 +70,6 @@ final isSearchingProvider = Provider<bool>(
   (ref) => ref.watch(todoSearchProvider).trim().isNotEmpty,
 );
 
-/// Dragging only works when the list on screen is the manual order: All, no
-/// search, Manual sort.
 final canReorderProvider = Provider<bool>(
   (ref) =>
       ref.watch(todoFilterProvider) == TodoFilter.all &&

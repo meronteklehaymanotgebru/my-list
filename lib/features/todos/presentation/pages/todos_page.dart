@@ -99,8 +99,6 @@ class _TodosPageState extends ConsumerState<TodosPage> {
   }
 }
 
-/// Space under the last task so it scrolls clear of the + button (56 +
-/// margins).
 const double _clearanceForAddButton = 56 + 2 * Spacing.md;
 
 class _TodoList extends ConsumerWidget {
@@ -124,14 +122,13 @@ class _TodoList extends ConsumerWidget {
     return ReorderableListView.builder(
       scrollController: controller,
       padding: const EdgeInsets.only(bottom: _clearanceForAddButton),
-      buildDefaultDragHandles: false, // we draw our own handle in each row
+      buildDefaultDragHandles: false,
       onReorderItem: notifier.reorder,
       itemCount: todos.length,
       itemBuilder: (context, index) {
         final todo = todos[index];
         return TodoTile(
           today: today,
-          // Every row needs a key for dragging.
           key: ValueKey(todo.id),
           todo: todo,
           reorderIndex: canReorder ? index : null,

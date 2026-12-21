@@ -23,8 +23,6 @@ class CalendarMonth extends StatelessWidget {
   final ValueChanged<DateTime> onDaySelected;
   final ValueChanged<DateTime> onPageChanged;
 
-  // A day cell is 48dp tall; the dot sits under the 32dp circle without
-  // touching it.
   static const double _rowHeight = 48;
   static const double _cellMarginV = 8;
   static const double _dotSize = 5;
@@ -45,7 +43,6 @@ class CalendarMonth extends StatelessWidget {
       daysOfWeekHeight: _rowHeight / 2,
       startingDayOfWeek: StartingDayOfWeek.monday,
       availableCalendarFormats: const {CalendarFormat.month: 'Month'},
-      // Sideways swipes change month; up and down scroll the page.
       availableGestures: AvailableGestures.horizontalSwipe,
       selectedDayPredicate: (day) => isSameDay(day, selectedDay),
       onDaySelected: (selected, _) => onDaySelected(selected),
@@ -83,7 +80,6 @@ class CalendarMonth extends StatelessWidget {
         outsideTextStyle: dayText.copyWith(color: colors.onSurfaceVariant),
         todayTextStyle: dayText.copyWith(fontWeight: FontWeight.bold),
         selectedTextStyle: dayText.copyWith(color: colors.onPrimary),
-        // Today is an outline, so it is not told apart by colour alone.
         todayDecoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(color: colors.primary, width: 2),

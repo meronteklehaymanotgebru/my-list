@@ -19,8 +19,6 @@ class UrgentBell extends ConsumerWidget {
         _ => '$count urgent tasks',
       },
       icon: Badge(
-        // The tooltip already says the number, so the badge text is not read
-        // again.
         label: ExcludeSemantics(child: Text('$count')),
         isLabelVisible: count > 0,
         child: const Icon(Icons.notifications_outlined),

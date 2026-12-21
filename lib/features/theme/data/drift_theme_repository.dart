@@ -1,7 +1,6 @@
 import '../../../core/database/app_database.dart';
 import '../domain/theme_repository.dart';
 
-/// Keeps the choice in the settings table. Light is the default.
 class DriftThemeRepository implements ThemeRepository {
   DriftThemeRepository(this._db);
 

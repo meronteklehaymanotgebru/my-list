@@ -15,8 +15,6 @@ typedef TodoEdit = ({
   Repeat repeat,
 });
 
-/// Returns the new values, or null if cancelled. The bin asks "Delete this
-/// task?" first.
 Future<TodoEdit?> showTodoEditDialog(
   BuildContext context,
   Todo todo, {
@@ -64,7 +62,6 @@ class _TodoDialog extends ConsumerStatefulWidget {
   final DateTime? dueDate;
   final Repeat repeat;
 
-  /// Null for a new task, which has nothing to delete.
   final VoidCallback? onDelete;
 
   @override
@@ -122,7 +119,7 @@ class _TodoDialogState extends ConsumerState<_TodoDialog> {
 
     return AlertDialog(
       title: Text(widget.heading),
-      scrollable: true, // so it still fits when the keyboard is open
+      scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -133,8 +130,7 @@ class _TodoDialogState extends ConsumerState<_TodoDialog> {
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.next,
             decoration: const InputDecoration(labelText: 'Task'),
-            onChanged: (_) =>
-                setState(() {}), // re-check whether Save is allowed
+            onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: Spacing.md),
           TextField(
@@ -204,8 +200,6 @@ class _TodoDialogState extends ConsumerState<_TodoDialog> {
                 tooltip: 'Delete task',
                 icon: const Icon(Icons.delete_outline),
                 color: Theme.of(context).colorScheme.error,
-                // A 48dp tap area with the icon on its left, so it lines up
-                // with the fields above.
                 style: IconButton.styleFrom(
                   fixedSize: const Size.square(48),
                   padding: EdgeInsets.zero,

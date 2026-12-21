@@ -9,7 +9,7 @@ import '../providers/todo_sort.dart';
 Future<void> showTodoFilterSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
-    isScrollControlled: true, // lets a tall sheet use the whole screen
+    isScrollControlled: true,
     useSafeArea: true,
     builder: (_) => const _FilterSheet(),
   );
@@ -86,8 +86,6 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// One choice. The chosen one has a check mark and a bold label, so it is not
-/// colour alone.
 class _OptionTile extends StatelessWidget {
   const _OptionTile({
     required this.label,
@@ -123,7 +121,6 @@ class _OptionTile extends StatelessWidget {
         children: [
           if (count != null)
             Text('$count', style: TextStyle(color: colors.onSurfaceVariant)),
-          // Always takes the same space, so the counts line up.
           SizedBox.square(
             dimension: 24,
             child: isSelected ? const Icon(Icons.check) : null,

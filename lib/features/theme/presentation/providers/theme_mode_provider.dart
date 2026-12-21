@@ -13,8 +13,6 @@ final themeRepositoryProvider = Provider<ThemeRepository>(
   ),
 );
 
-/// The look saved last time, read in `main.dart` before the app starts. Light
-/// if nothing is saved.
 final savedThemeModeProvider = Provider<ThemeMode>((ref) => ThemeMode.light);
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {

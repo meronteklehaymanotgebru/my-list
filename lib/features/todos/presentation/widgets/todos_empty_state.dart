@@ -12,7 +12,6 @@ class TodosEmptyState extends StatelessWidget {
 
   final TodoFilter filter;
 
-  /// A search found nothing. This wins over the filter message.
   final bool isSearching;
 
   @override

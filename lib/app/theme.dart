@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../core/star_color.dart';
 
-/// The app's look. The only file that names a colour.
 abstract final class AppTheme {
   static const Color _seed = Color(0xFF00796B);
 

@@ -21,7 +21,6 @@ class CalendarPage extends ConsumerStatefulWidget {
 }
 
 class _CalendarPageState extends ConsumerState<CalendarPage> {
-  // Which month is on screen; swiping changes it without picking a day.
   late DateTime _focusedDay = ref.read(selectedDayProvider);
 
   @override
@@ -33,7 +32,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Calendar')),
       drawer: widget.drawer,
-      // One scrolling page, so nothing is squeezed on a short screen.
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(

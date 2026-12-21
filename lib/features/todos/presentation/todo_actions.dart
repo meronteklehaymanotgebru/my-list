@@ -25,8 +25,6 @@ Future<void> editTodo(BuildContext context, WidgetRef ref, Todo todo) async {
       );
 }
 
-/// [beforeAdd] runs after Save and before the task is added, [afterAdd] once
-/// it is added.
 Future<void> addTodoWithDialog(
   BuildContext context,
   WidgetRef ref, {
