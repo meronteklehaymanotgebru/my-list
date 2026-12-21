@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// The ruled-paper look rests on one rule: every line of text is exactly one
-/// "ruled line" tall, and a faint line is drawn at the bottom of each one.
-/// Text then sits on the lines like writing in a notebook.
+/// Handwriting-style text with a fixed line height: every line of text is
+/// exactly one "ruled line" (24dp, scaled with the phone's font size) tall, so
+/// rows line up with the 48dp controls beside them.
 
 /// The handwriting font used for text written on the paper (bundled asset,
 /// declared in pubspec.yaml).
@@ -35,8 +35,7 @@ StrutStyle ruledStrutStyle(BuildContext context, TextStyle base) {
   );
 }
 
-/// Text written on the paper: handwriting font, with every line exactly one
-/// ruled line tall so it sits on the lines.
+/// Text in the handwriting font, with every line exactly one ruled line tall.
 class RuledText extends StatelessWidget {
   const RuledText(this.text, {super.key, required this.style, this.maxLines});
 
@@ -55,82 +54,4 @@ class RuledText extends StatelessWidget {
       overflow: maxLines == null ? null : TextOverflow.ellipsis,
     );
   }
-}
-
-/// Puts ruled lines (and, if [marginX] is set, a margin line) behind [child].
-/// Colours come from the theme, so it works in light and dark mode.
-class RuledPaper extends StatelessWidget {
-  const RuledPaper({super.key, required this.child, this.marginX});
-
-  final Widget child;
-
-  /// Distance of the vertical margin line from the left edge. Null = no margin.
-  final double? marginX;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return CustomPaint(
-      painter: RuledPaperPainter(
-        lineHeight: ruledLineHeightOf(context),
-        lineColor: colors.outlineVariant,
-        marginX: marginX,
-        marginColor: colors.error.withValues(alpha: 0.4),
-      ),
-      child: child,
-    );
-  }
-}
-
-/// Draws the lines. A `CustomPainter` is Flutter's "draw on a canvas" hook,
-/// like an HTML `<canvas>`: `paint` is called with a canvas and the size.
-class RuledPaperPainter extends CustomPainter {
-  const RuledPaperPainter({
-    required this.lineHeight,
-    required this.lineColor,
-    this.marginX,
-    this.marginColor,
-  });
-
-  final double lineHeight;
-  final Color lineColor;
-  final double? marginX;
-  final Color? marginColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final linePaint = Paint()
-      ..color = lineColor
-      ..strokeWidth = 1;
-
-    // A line at the bottom of every text line. The small tolerance stops
-    // floating-point error from dropping the last line.
-    for (var y = lineHeight; y <= size.height + 0.01; y += lineHeight) {
-      // Drawn half a pixel up so a line on the very bottom edge isn't clipped.
-      canvas.drawLine(
-        Offset(0, y - 0.5),
-        Offset(size.width, y - 0.5),
-        linePaint,
-      );
-    }
-
-    final x = marginX;
-    if (x != null && marginColor != null) {
-      canvas.drawLine(
-        Offset(x + 0.5, 0), // +0.5 so the 1px line is not cut in half
-        Offset(x + 0.5, size.height),
-        Paint()
-          ..color = marginColor!
-          ..strokeWidth = 1,
-      );
-    }
-  }
-
-  // Repaint only when something we draw with has changed.
-  @override
-  bool shouldRepaint(RuledPaperPainter old) =>
-      old.lineHeight != lineHeight ||
-      old.lineColor != lineColor ||
-      old.marginX != marginX ||
-      old.marginColor != marginColor;
 }

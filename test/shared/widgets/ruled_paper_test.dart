@@ -16,60 +16,6 @@ Widget _wrap(Widget child, {double textScale = 1}) {
 }
 
 void main() {
-  group('RuledPaperPainter', () {
-    // `paints` is a flutter_test matcher that checks which drawing commands
-    // a widget sent to the canvas, like asserting on a recorded canvas.
-    testWidgets('draws a line at the bottom of every ruled line', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _wrap(const RuledPaper(child: SizedBox(width: 200, height: 72))),
-      );
-
-      final paper = find.descendant(
-        of: find.byType(RuledPaper),
-        matching: find.byType(CustomPaint),
-      );
-      expect(
-        tester.renderObject(paper.first),
-        paints
-          ..line(p1: const Offset(0, 23.5), p2: const Offset(200, 23.5))
-          ..line(p1: const Offset(0, 47.5), p2: const Offset(200, 47.5))
-          ..line(p1: const Offset(0, 71.5), p2: const Offset(200, 71.5)),
-      );
-    });
-
-    testWidgets('draws a vertical margin line when asked', (tester) async {
-      await tester.pumpWidget(
-        _wrap(
-          const RuledPaper(
-            marginX: 52,
-            child: SizedBox(width: 200, height: 24),
-          ),
-        ),
-      );
-
-      final paper = find.descendant(
-        of: find.byType(RuledPaper),
-        matching: find.byType(CustomPaint),
-      );
-      expect(
-        tester.renderObject(paper.first),
-        paints
-          ..line() // the one ruled line
-          ..line(p1: const Offset(52.5, 0), p2: const Offset(52.5, 24)),
-      );
-    });
-
-    test('repaints only when something it draws with changes', () {
-      const a = RuledPaperPainter(lineHeight: 24, lineColor: Colors.grey);
-      const same = RuledPaperPainter(lineHeight: 24, lineColor: Colors.grey);
-      const taller = RuledPaperPainter(lineHeight: 36, lineColor: Colors.grey);
-      expect(same.shouldRepaint(a), isFalse);
-      expect(taller.shouldRepaint(a), isTrue);
-    });
-  });
-
   group('RuledText', () {
     Future<double> heightOfLines(
       WidgetTester tester,
