@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/spacing.dart';
+import '../../../../shared/widgets/empty_message.dart';
 import '../providers/todo_filter.dart';
 
 /// Shown when the visible list is empty. The message depends on the filter,
@@ -19,9 +19,6 @@ class TodosEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
     final (icon, title, hint) = isSearching
         ? (
             Icons.search_off,
@@ -51,26 +48,6 @@ class TodosEmptyState extends StatelessWidget {
             ),
           };
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(Spacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 64, color: colors.primary),
-            const SizedBox(height: Spacing.md),
-            Text(title, style: textTheme.titleMedium),
-            const SizedBox(height: Spacing.sm),
-            Text(
-              hint,
-              textAlign: TextAlign.center,
-              style: textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return EmptyMessage(icon: icon, title: title, hint: hint);
   }
 }

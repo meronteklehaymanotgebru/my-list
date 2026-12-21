@@ -33,6 +33,7 @@ void main() {
           expectText('sheet section title', c.primary, c.surfaceContainerLow);
           expectText('swipe-delete icon', c.onErrorContainer, c.errorContainer);
           expectText('Delete task button', c.error, c.surfaceContainerHigh);
+          expectText('urgent count on the bell badge', c.onError, c.error);
         },
       );
 

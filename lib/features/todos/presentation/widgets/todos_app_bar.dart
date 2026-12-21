@@ -12,7 +12,10 @@ import 'todo_filter_sheet.dart';
 /// is how a widget tells Scaffold how tall an app bar it is.
 class TodosAppBar extends ConsumerStatefulWidget
     implements PreferredSizeWidget {
-  const TodosAppBar({super.key});
+  const TodosAppBar({super.key, this.extraActions = const []});
+
+  /// Buttons shown before the search icon (the urgent-tasks bell).
+  final List<Widget> extraActions;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -80,6 +83,7 @@ class _TodosAppBarState extends ConsumerState<TodosAppBar> {
             )
           : const Text('My list'),
       actions: [
+        ...widget.extraActions,
         if (!_searching)
           IconButton(
             icon: const Icon(Icons.search),

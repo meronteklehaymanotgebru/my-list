@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/app/app.dart';
 import 'package:todo_list/core/app_routes.dart';
+import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 
@@ -38,6 +39,37 @@ void main() {
     await addTask(tester, 'Call mentor');
 
     expect(find.text('Call mentor'), findsOneWidget);
+  });
+
+  testWidgets('the Tasks page has the urgent bell, which opens the list', (
+    tester,
+  ) async {
+    final repo = InMemoryTodoRepository();
+    await repo.add(
+      'Pay rent',
+      DateTime(2026, 12, 20),
+      dueDate: DateTime(2026, 12, 20),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          todoRepositoryProvider.overrideWithValue(repo),
+          clockProvider.overrideWithValue(() => DateTime(2026, 12, 21, 9)),
+        ],
+        child: const TodoApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('1 urgent task'), findsOneWidget);
+    await tester.tap(find.byTooltip('1 urgent task'));
+    await tester.pumpAndSettle();
+    expect(find.text('Urgent tasks'), findsOneWidget);
+    expect(find.text('Pay rent'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('My list'), findsOneWidget);
   });
 
   group('side menu', () {

@@ -19,7 +19,10 @@ import '../widgets/todos_summary_bar.dart';
 /// `ConsumerWidget` is a normal widget that also gets `ref`, which is how you
 /// read providers (like calling hooks in a React component).
 class TodosPage extends ConsumerWidget {
-  const TodosPage({super.key});
+  const TodosPage({super.key, this.extraActions = const []});
+
+  /// Extra buttons for the app bar, given by whoever builds the page.
+  final List<Widget> extraActions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,7 +30,7 @@ class TodosPage extends ConsumerWidget {
     final filter = ref.watch(todoFilterProvider);
 
     return Scaffold(
-      appBar: const TodosAppBar(),
+      appBar: TodosAppBar(extraActions: extraActions),
       drawer: const AppDrawer(),
       floatingActionButton: FloatingActionButton(
         tooltip: 'Add task',
