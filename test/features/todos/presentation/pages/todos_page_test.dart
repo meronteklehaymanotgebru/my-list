@@ -388,7 +388,7 @@ void main() {
     ) async {
       await _pumpPage(tester, titles: ['Buy milk']);
 
-      final label = find.text('Last edit: 21 Dec, 10:51 am');
+      final label = find.text('Last edit: Today, 10:51 am');
       expect(label, findsOneWidget);
       final style = tester.widget<Text>(label).style!;
       expect(style.fontStyle, FontStyle.italic);
