@@ -1,0 +1,216 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:todo_list/app/theme.dart';
+import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
+import 'package:todo_list/features/todos/domain/todo.dart';
+import 'package:todo_list/features/todos/presentation/pages/todos_page.dart';
+import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
+
+/// Builds the page with a repository we control (like rendering a React
+/// component inside a test provider). Optionally starts with some tasks.
+Future<InMemoryTodoRepository> _pumpPage(
+  WidgetTester tester, {
+  List<String> titles = const [],
+  List<String> doneTitles = const [],
+}) async {
+  final repo = InMemoryTodoRepository();
+  for (final title in titles) {
+    await repo.add(title);
+  }
+  for (final title in doneTitles) {
+    final todo = await repo.add(title);
+    await repo.update(todo.copyWith(isDone: true));
+  }
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [todoRepositoryProvider.overrideWithValue(repo)],
+      child: MaterialApp(theme: AppTheme.light, home: const TodosPage()),
+    ),
+  );
+  await tester.pumpAndSettle(); // wait for the first load
+  return repo;
+}
+
+Future<void> _addTask(WidgetTester tester, String title) async {
+  await tester.tap(find.text('Add task'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField), title);
+  await tester.pump();
+  await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _selectFilter(WidgetTester tester, String label) async {
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('TodosPage', () {
+    testWidgets('shows an empty state and a zero counter at first', (
+      tester,
+    ) async {
+      await _pumpPage(tester);
+
+      expect(find.text('No tasks yet'), findsOneWidget);
+      expect(find.text('0 tasks left'), findsOneWidget);
+      final clear = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, 'Clear completed'),
+      );
+      expect(clear.onPressed, isNull, reason: 'nothing to clear yet');
+    });
+
+    testWidgets('adds a task and updates the counter', (tester) async {
+      await _pumpPage(tester);
+      await _addTask(tester, 'Buy milk');
+
+      expect(find.text('Buy milk'), findsOneWidget);
+      expect(find.text('No tasks yet'), findsNothing);
+      expect(find.text('1 task left'), findsOneWidget);
+    });
+
+    testWidgets('does not allow saving a blank task', (tester) async {
+      await _pumpPage(tester);
+      await tester.tap(find.text('Add task'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), '   ');
+      await tester.pump();
+
+      final add = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Add'),
+      );
+      expect(add.onPressed, isNull);
+    });
+
+    testWidgets(
+      'completing a task mutes it, strikes it through and updates the counter',
+      (tester) async {
+        await _pumpPage(tester, titles: ['Buy milk']);
+
+        await tester.tap(find.byType(Checkbox));
+        await tester.pumpAndSettle();
+
+        final title = tester.widget<Text>(find.text('Buy milk'));
+        expect(title.style?.decoration, TextDecoration.lineThrough);
+        expect(find.text('0 tasks left'), findsOneWidget);
+      },
+    );
+
+    testWidgets('edits a task title', (tester) async {
+      await _pumpPage(tester, titles: ['Buy milk']);
+
+      await tester.tap(find.text('Buy milk'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit task'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Buy oat milk');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Buy oat milk'), findsOneWidget);
+      expect(find.text('Buy milk'), findsNothing);
+    });
+
+    testWidgets('filters by Active and Done, with matching empty states', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['open task'], doneTitles: ['done task']);
+
+      await _selectFilter(tester, 'Active');
+      expect(find.text('open task'), findsOneWidget);
+      expect(find.text('done task'), findsNothing);
+
+      await _selectFilter(tester, 'Done');
+      expect(find.text('done task'), findsOneWidget);
+      expect(find.text('open task'), findsNothing);
+
+      await _selectFilter(tester, 'All');
+      expect(find.text('open task'), findsOneWidget);
+      expect(find.text('done task'), findsOneWidget);
+    });
+
+    testWidgets('shows "No completed tasks" on Done when none are done', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['open task']);
+      await _selectFilter(tester, 'Done');
+      expect(find.text('No completed tasks'), findsOneWidget);
+    });
+
+    testWidgets('adding from the Done tab switches back to All', (
+      tester,
+    ) async {
+      await _pumpPage(tester, doneTitles: ['done task']);
+      await _selectFilter(tester, 'Done');
+
+      await _addTask(tester, 'fresh task');
+
+      expect(find.text('fresh task'), findsOneWidget);
+      expect(find.text('done task'), findsOneWidget);
+    });
+
+    testWidgets('swipe to delete removes the task and Undo brings it back', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['Buy milk', 'Walk dog']);
+
+      await tester.drag(find.text('Buy milk'), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Buy milk'), findsNothing);
+      expect(find.text('Walk dog'), findsOneWidget);
+      expect(find.text('Task deleted'), findsOneWidget);
+      expect(find.text('1 task left'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Buy milk'), findsOneWidget);
+      expect(find.text('2 tasks left'), findsOneWidget);
+    });
+
+    testWidgets('Undo still works when the deleted task was the last one', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['only task']);
+
+      await tester.drag(find.text('only task'), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('No tasks yet'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(find.text('only task'), findsOneWidget);
+    });
+
+    testWidgets('Clear completed removes done tasks and can be undone', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['open task'], doneTitles: ['done task']);
+
+      await tester.tap(find.text('Clear completed'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('done task'), findsNothing);
+      expect(find.text('open task'), findsOneWidget);
+      expect(find.text('1 completed task cleared'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('done task'), findsOneWidget);
+    });
+
+    testWidgets('changes reach the repository', (tester) async {
+      final repo = await _pumpPage(tester);
+      await _addTask(tester, 'Buy milk');
+
+      final Todo stored = (await repo.getAll()).single;
+      expect(stored.title, 'Buy milk');
+    });
+  });
+}
