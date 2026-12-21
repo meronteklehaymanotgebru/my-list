@@ -221,10 +221,12 @@ void main() {
       }
     });
 
-    testWidgets('the edit dialog is on ruled paper with a 48dp title field', (
+    testWidgets('the edit dialog has no ruled lines, only the list does', (
       tester,
     ) async {
       await _pumpPage(tester, titles: ['Buy milk']);
+      expect(find.byType(RuledPaper), findsOneWidget); // the row's paper
+
       await tester.tap(find.text('Buy milk'));
       await tester.pumpAndSettle();
 
@@ -233,12 +235,29 @@ void main() {
           of: find.byType(AlertDialog),
           matching: find.byType(RuledPaper),
         ),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(
-        tester.getSize(find.byKey(const Key('edit-title'))).height,
-        greaterThanOrEqualTo(48),
-      );
+      expect(find.byType(RuledPaper), findsOneWidget); // still just the row
+    });
+
+    testWidgets('no ruled line is drawn behind the checkbox, star or handle', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['Buy milk']);
+
+      final paper = tester.getRect(find.byType(RuledPaper));
+      for (final control in [
+        find.byType(Checkbox),
+        find.byTooltip('Star'),
+        find.byIcon(Icons.drag_handle),
+      ]) {
+        final box = tester.getRect(control);
+        expect(
+          box.overlaps(paper),
+          isFalse,
+          reason: 'a control overlaps the ruled area',
+        );
+      }
     });
 
     testWidgets('edits a task title', (tester) async {

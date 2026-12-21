@@ -59,6 +59,17 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Patrick Hand: the handwriting font for the text written on the paper.
+  # The font file is bundled in the app, so it works offline.
+  fonts:
+    - family: PatrickHand
+      fonts:
+        - asset: assets/fonts/PatrickHand-Regular.ttf
+
+  # The font's license (SIL Open Font License 1.1) travels with the app.
+  assets:
+    - assets/fonts/OFL.txt
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

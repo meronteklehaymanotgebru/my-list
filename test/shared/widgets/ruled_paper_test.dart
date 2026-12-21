@@ -57,7 +57,7 @@ void main() {
         tester.renderObject(paper.first),
         paints
           ..line() // the one ruled line
-          ..line(p1: const Offset(52, 0), p2: const Offset(52, 24)),
+          ..line(p1: const Offset(52.5, 0), p2: const Offset(52.5, 24)),
       );
     });
 

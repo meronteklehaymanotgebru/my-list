@@ -29,9 +29,12 @@ class TodoTile extends StatelessWidget {
   /// This row's index in the list, which shows a drag handle. Null hides it.
   final int? reorderIndex;
 
-  // The checkbox column is 48dp wide, and the text starts after a small gap.
   static const double _controlWidth = 48;
-  static const double _marginX = _controlWidth + 4;
+
+  // Handwriting looks smaller than the system font at the same size, so the
+  // paper text is a little bigger than the usual 16 and 14.
+  static const double _titleSize = 20;
+  static const double _noteSize = 18;
 
   @override
   Widget build(BuildContext context) {
@@ -47,12 +50,14 @@ class TodoTile extends StatelessWidget {
     // relies on colour alone.
     final titleStyle = todo.isDone
         ? textTheme.bodyLarge!.copyWith(
+            fontSize: _titleSize,
             color: colors.onSurfaceVariant,
             decoration: TextDecoration.lineThrough,
             decorationColor: colors.onSurfaceVariant,
           )
-        : textTheme.bodyLarge!;
+        : textTheme.bodyLarge!.copyWith(fontSize: _titleSize);
     final noteStyle = textTheme.bodyMedium!.copyWith(
+      fontSize: _noteSize,
       color: colors.onSurfaceVariant,
     );
 
@@ -71,22 +76,26 @@ class TodoTile extends StatelessWidget {
         color: colors.surface,
         child: InkWell(
           onTap: onEdit,
-          child: RuledPaper(
-            marginX: _marginX,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: _controlWidth,
-                  height: minHeight,
-                  child: Center(
-                    child: Checkbox(
-                      value: todo.isDone,
-                      onChanged: (_) => onToggle(),
-                    ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // The controls sit outside the ruled area, so no line is ever
+              // drawn through a checkbox, star or handle.
+              SizedBox(
+                width: _controlWidth,
+                height: minHeight,
+                child: Center(
+                  child: Checkbox(
+                    value: todo.isDone,
+                    onChanged: (_) => onToggle(),
                   ),
                 ),
-                Expanded(
+              ),
+              Expanded(
+                // The paper starts here: margin line on its left edge, ruled
+                // lines behind the text.
+                child: RuledPaper(
+                  marginX: 0,
                   child: Padding(
                     padding: const EdgeInsets.only(left: Spacing.sm),
                     child: ConstrainedBox(
@@ -104,41 +113,41 @@ class TodoTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                SizedBox(
-                  height: minHeight,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        tooltip: todo.isStarred ? 'Remove star' : 'Star',
-                        icon: Icon(
-                          todo.isStarred ? Icons.star : Icons.star_border,
-                        ),
-                        color: todo.isStarred
-                            ? colors.tertiary
-                            : colors.onSurfaceVariant,
-                        onPressed: onToggleStar,
+              ),
+              SizedBox(
+                height: minHeight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: todo.isStarred ? 'Remove star' : 'Star',
+                      icon: Icon(
+                        todo.isStarred ? Icons.star : Icons.star_border,
                       ),
-                      if (reorderIndex != null)
-                        // Starts a drag as soon as it is touched. Only the
-                        // handle drags, so the rest of the row can still be
-                        // swiped to delete.
-                        ReorderableDragStartListener(
-                          index: reorderIndex!,
-                          child: SizedBox.square(
-                            dimension: 48,
-                            child: Icon(
-                              Icons.drag_handle,
-                              semanticLabel: 'Reorder',
-                              color: colors.onSurfaceVariant,
-                            ),
+                      color: todo.isStarred
+                          ? colors.tertiary
+                          : colors.onSurfaceVariant,
+                      onPressed: onToggleStar,
+                    ),
+                    if (reorderIndex != null)
+                      // Starts a drag as soon as it is touched. Only the
+                      // handle drags, so the rest of the row can still be
+                      // swiped to delete.
+                      ReorderableDragStartListener(
+                        index: reorderIndex!,
+                        child: SizedBox.square(
+                          dimension: 48,
+                          child: Icon(
+                            Icons.drag_handle,
+                            semanticLabel: 'Reorder',
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

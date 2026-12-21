@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 /// "ruled line" tall, and a faint line is drawn at the bottom of each one.
 /// Text then sits on the lines like writing in a notebook.
 
+/// The handwriting font used for text written on the paper (bundled asset,
+/// declared in pubspec.yaml).
+const String paperFontFamily = 'PatrickHand';
+
 /// Height of one ruled line at normal text size (3 steps of the 8dp grid).
 const double ruledLineHeight = 24;
 
@@ -35,7 +39,8 @@ StrutStyle ruledStrutStyle(BuildContext context, TextStyle base) {
   );
 }
 
-/// Text whose lines sit exactly on the ruled lines.
+/// Text written on the paper: handwriting font, with every line exactly one
+/// ruled line tall so it sits on the lines.
 class RuledText extends StatelessWidget {
   const RuledText(this.text, {super.key, required this.style, this.maxLines});
 
@@ -45,10 +50,11 @@ class RuledText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final base = style.copyWith(fontFamily: paperFontFamily);
     return Text(
       text,
-      style: ruledTextStyle(context, style),
-      strutStyle: ruledStrutStyle(context, style),
+      style: ruledTextStyle(context, base),
+      strutStyle: ruledStrutStyle(context, base),
       maxLines: maxLines,
       overflow: maxLines == null ? null : TextOverflow.ellipsis,
     );
@@ -115,8 +121,8 @@ class RuledPaperPainter extends CustomPainter {
     final x = marginX;
     if (x != null && marginColor != null) {
       canvas.drawLine(
-        Offset(x, 0),
-        Offset(x, size.height),
+        Offset(x + 0.5, 0), // +0.5 so the 1px line is not cut in half
+        Offset(x + 0.5, size.height),
         Paint()
           ..color = marginColor!
           ..strokeWidth = 1,
