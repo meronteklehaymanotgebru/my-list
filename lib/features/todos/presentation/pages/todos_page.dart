@@ -79,10 +79,7 @@ class _TodoList extends ConsumerWidget {
         final todo = todos[index];
         return TodoTile(
           todo: todo,
-          onToggle: () => _guard(
-            ScaffoldMessenger.of(context),
-            () => notifier.toggle(todo),
-          ),
+          onToggle: () => notifier.toggle(todo),
           onEdit: () => _editTodo(context, ref, todo),
           onDelete: () => _deleteTodo(context, ref, todo),
         );
@@ -93,13 +90,8 @@ class _TodoList extends ConsumerWidget {
 
 // --- Actions: what happens when the user taps something. -------------------
 // Kept outside build() so build only describes the screen.
-//
-// Each action grabs the ScaffoldMessenger (the thing that shows snackbars)
-// up front. "Undo" runs seconds later, when the row that started it may be
-// gone, so it must not depend on that row's BuildContext.
 
 Future<void> _addTodo(BuildContext context, WidgetRef ref) async {
-  final messenger = ScaffoldMessenger.of(context);
   final title = await showTodoEditDialog(context);
   if (title == null) return;
 
@@ -107,38 +99,33 @@ Future<void> _addTodo(BuildContext context, WidgetRef ref) async {
   if (ref.read(todoFilterProvider) == TodoFilter.done) {
     ref.read(todoFilterProvider.notifier).select(TodoFilter.all);
   }
-  await _guard(messenger, () => ref.read(todosProvider.notifier).add(title));
+  await ref.read(todosProvider.notifier).add(title);
 }
 
 Future<void> _editTodo(BuildContext context, WidgetRef ref, Todo todo) async {
-  final messenger = ScaffoldMessenger.of(context);
   final title = await showTodoEditDialog(context, todo: todo);
   if (title == null) return;
-  await _guard(
-    messenger,
-    () => ref.read(todosProvider.notifier).rename(todo, title),
-  );
+  await ref.read(todosProvider.notifier).rename(todo, title);
 }
 
+// The next two grab the ScaffoldMessenger (the thing that shows snackbars) up
+// front. "Undo" runs seconds later, when the row that started it may be gone,
+// so it must not depend on that row's BuildContext.
+
 void _deleteTodo(BuildContext context, WidgetRef ref, Todo todo) {
-  final messenger = ScaffoldMessenger.of(context);
   final notifier = ref.read(todosProvider.notifier);
-  _guard(messenger, () => notifier.delete(todo));
+  notifier.delete(todo);
   _showUndo(
-    messenger,
+    ScaffoldMessenger.of(context),
     message: 'Task deleted',
-    onUndo: () => _guard(messenger, () => notifier.restore([todo])),
+    onUndo: () => notifier.restore([todo]),
   );
 }
 
 Future<void> _clearCompleted(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
   final notifier = ref.read(todosProvider.notifier);
-  List<Todo> removed = const [];
-  await _guard(
-    messenger,
-    () async => removed = await notifier.clearCompleted(),
-  );
+  final removed = await notifier.clearCompleted();
   if (removed.isEmpty) return;
 
   _showUndo(
@@ -146,7 +133,7 @@ Future<void> _clearCompleted(BuildContext context, WidgetRef ref) async {
     message: removed.length == 1
         ? '1 completed task cleared'
         : '${removed.length} completed tasks cleared',
-    onUndo: () => _guard(messenger, () => notifier.restore(removed)),
+    onUndo: () => notifier.restore(removed),
   );
 }
 
@@ -163,22 +150,4 @@ void _showUndo(
         action: SnackBarAction(label: 'Undo', onPressed: onUndo),
       ),
     );
-}
-
-/// Runs an action and, if saving fails, tells the user instead of crashing.
-Future<void> _guard(
-  ScaffoldMessengerState messenger,
-  Future<void> Function() action,
-) async {
-  try {
-    await action();
-  } catch (_) {
-    messenger
-      ..clearSnackBars()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Something went wrong. Please try again.'),
-        ),
-      );
-  }
 }

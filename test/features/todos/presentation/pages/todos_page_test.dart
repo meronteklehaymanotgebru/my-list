@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/app/theme.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
-import 'package:todo_list/features/todos/domain/todo.dart';
 import 'package:todo_list/features/todos/presentation/pages/todos_page.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 
@@ -203,14 +202,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('done task'), findsOneWidget);
-    });
-
-    testWidgets('changes reach the repository', (tester) async {
-      final repo = await _pumpPage(tester);
-      await _addTask(tester, 'Buy milk');
-
-      final Todo stored = (await repo.getAll()).single;
-      expect(stored.title, 'Buy milk');
     });
   });
 }

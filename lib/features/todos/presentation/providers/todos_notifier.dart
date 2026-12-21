@@ -40,71 +40,49 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   }
 
   /// Renames a task. Blank titles are ignored.
-  Future<void> rename(Todo todo, String title) async {
+  Future<void> rename(Todo todo, String title) {
     final trimmed = title.trim();
-    if (trimmed.isEmpty || trimmed == todo.title) return;
-    final updated = todo.copyWith(title: trimmed);
-    await _change(
-      (list) => [for (final t in list) t.id == todo.id ? updated : t],
-      () => _repo.update(updated),
-    );
+    if (trimmed.isEmpty || trimmed == todo.title) return Future.value();
+    return _replace(todo.copyWith(title: trimmed));
   }
 
-  Future<void> toggle(Todo todo) async {
-    final updated = todo.copyWith(isDone: !todo.isDone);
-    await _change(
-      (list) => [for (final t in list) t.id == todo.id ? updated : t],
-      () => _repo.update(updated),
-    );
-  }
+  Future<void> toggle(Todo todo) =>
+      _replace(todo.copyWith(isDone: !todo.isDone));
 
   Future<void> delete(Todo todo) => _change(
-    (list) => [
-      for (final t in list)
-        if (t.id != todo.id) t,
-    ],
+    (list) => list.where((t) => t.id != todo.id).toList(),
     () => _repo.delete(todo.id),
   );
 
   /// Removes every done task and returns them, so the UI can offer "Undo".
   Future<List<Todo>> clearCompleted() async {
-    final removed = [
-      for (final t in _current)
-        if (t.isDone) t,
-    ];
+    final removed = _current.where((t) => t.isDone).toList();
     if (removed.isEmpty) return removed;
     await _change(
-      (list) => [
-        for (final t in list)
-          if (!t.isDone) t,
-      ],
+      (list) => list.where((t) => !t.isDone).toList(),
       _repo.deleteCompleted,
     );
     return removed;
   }
 
   /// Puts deleted tasks back (the "Undo" action).
-  Future<void> restore(Iterable<Todo> todos) {
-    final restored = todos.toList();
-    return _change(
-      (list) => [...list, ...restored]..sort((a, b) => a.id.compareTo(b.id)),
-      () => _repo.restore(restored),
-    );
-  }
+  Future<void> restore(List<Todo> todos) => _change(
+    (list) => [...list, ...todos]..sort((a, b) => a.id.compareTo(b.id)),
+    () => _repo.restore(todos),
+  );
+
+  Future<void> _replace(Todo updated) => _change(
+    (list) => [for (final t in list) t.id == updated.id ? updated : t],
+    () => _repo.update(updated),
+  );
 
   /// Shows [change] on screen immediately, then saves it with [persist].
-  /// If saving fails, reload the real list so the screen never lies.
   Future<void> _change(
     List<Todo> Function(List<Todo> list) change,
     Future<void> Function() persist,
-  ) async {
+  ) {
     state = AsyncData(change(_current));
-    try {
-      await persist();
-    } catch (_) {
-      state = AsyncData(await _repo.getAll());
-      rethrow;
-    }
+    return persist();
   }
 }
 

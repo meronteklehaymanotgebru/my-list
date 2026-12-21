@@ -14,13 +14,12 @@ class InMemoryTodoRepository implements TodoRepository {
   Future<List<Todo>> getAll() async {
     // Ids only go up, so sorting by id means "oldest first". A restored task
     // keeps its id, so Undo puts it back in its old position.
-    final list = _todos.values.toList()..sort((a, b) => a.id.compareTo(b.id));
-    return list;
+    return _todos.values.toList()..sort((a, b) => a.id.compareTo(b.id));
   }
 
   @override
   Future<Todo> add(String title) async {
-    final todo = Todo(id: ++_lastId, title: title, createdAt: DateTime.now());
+    final todo = Todo(id: ++_lastId, title: title);
     _todos[todo.id] = todo;
     return todo;
   }
@@ -45,7 +44,6 @@ class InMemoryTodoRepository implements TodoRepository {
   Future<void> restore(Iterable<Todo> todos) async {
     for (final todo in todos) {
       _todos[todo.id] = todo;
-      if (todo.id > _lastId) _lastId = todo.id;
     }
   }
 }

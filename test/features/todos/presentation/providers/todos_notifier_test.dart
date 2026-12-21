@@ -1,15 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/features/todos/data/in_memory_todo_repository.dart';
-import 'package:todo_list/features/todos/domain/todo.dart';
 import 'package:todo_list/features/todos/presentation/providers/todo_filter.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
-
-/// A repository whose saves fail, to check the screen resyncs with storage.
-class _FailingUpdateRepository extends InMemoryTodoRepository {
-  @override
-  Future<void> update(Todo todo) async => throw Exception('disk full');
-}
 
 Future<ProviderContainer> _makeContainer([InMemoryTodoRepository? repo]) async {
   final container = ProviderContainer(
@@ -128,16 +121,6 @@ void main() {
       await notifier.toggle(c.read(todosProvider).requireValue.single);
 
       expect((await repo.getAll()).single.isDone, isTrue);
-    });
-
-    test('if saving fails, the list is reloaded from the repository', () async {
-      final c = await _makeContainer(_FailingUpdateRepository());
-      final notifier = c.read(todosProvider.notifier);
-      await notifier.add('a');
-      final todo = c.read(todosProvider).requireValue.single;
-
-      await expectLater(notifier.toggle(todo), throwsException);
-      expect(c.read(todosProvider).requireValue.single.isDone, isFalse);
     });
   });
 
