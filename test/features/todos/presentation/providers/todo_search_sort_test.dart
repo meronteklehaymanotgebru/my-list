@@ -13,6 +13,7 @@ Future<ProviderContainer> _makeContainer(
   List<String> titles, {
   Map<String, String> notes = const {},
   Set<String> starred = const {},
+  Map<String, DateTime> due = const {},
 }) async {
   _now = DateTime(2026, 12, 21, 10, 0);
   final container = ProviderContainer(
@@ -25,7 +26,7 @@ Future<ProviderContainer> _makeContainer(
   await container.read(todosProvider.future);
   final notifier = container.read(todosProvider.notifier);
   for (final title in titles) {
-    await notifier.add(title);
+    await notifier.add(title, dueDate: due[title]);
     _now = _now.add(const Duration(minutes: 1));
   }
   for (final todo in container.read(todosProvider).requireValue) {
@@ -110,6 +111,31 @@ void main() {
       final c = await fruit();
       c.read(todoSortProvider.notifier).select(TodoSort.title);
       expect(_shown(c), ['apple', 'Banana', 'Cherry']);
+    });
+
+    test('due date puts the earliest first and no date last', () async {
+      final c = await _makeContainer(
+        ['later', 'none', 'overdue', 'none too', 'soon'],
+        due: {
+          'later': DateTime(2026, 12, 30),
+          'overdue': DateTime(2026, 12, 19),
+          'soon': DateTime(2026, 12, 22),
+        },
+      );
+      c.read(todoSortProvider.notifier).select(TodoSort.dueDate);
+      expect(_shown(c), ['overdue', 'soon', 'later', 'none', 'none too']);
+    });
+
+    test('tasks due the same day keep their manual order', () async {
+      final c = await _makeContainer(
+        ['first', 'second'],
+        due: {
+          'first': DateTime(2026, 12, 22),
+          'second': DateTime(2026, 12, 22),
+        },
+      );
+      c.read(todoSortProvider.notifier).select(TodoSort.dueDate);
+      expect(_shown(c), ['first', 'second']);
     });
 
     test('starred first keeps the manual order inside each group', () async {

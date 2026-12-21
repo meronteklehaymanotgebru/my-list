@@ -5,6 +5,7 @@ import '../../domain/todo.dart';
 /// How the list is ordered. Manual is the order the user dragged it into.
 enum TodoSort {
   manual('Manual'),
+  dueDate('Due date'),
   lastEdited('Last edited'),
   title('A to Z'),
   starredFirst('Starred first');
@@ -16,6 +17,7 @@ enum TodoSort {
   List<Todo> apply(List<Todo> todos) {
     final compare = switch (this) {
       TodoSort.manual => Todo.byPosition,
+      TodoSort.dueDate => _byDueDate,
       TodoSort.lastEdited => (Todo a, Todo b) => b.updatedAt.compareTo(
         a.updatedAt,
       ),
@@ -32,6 +34,16 @@ enum TodoSort {
       return result != 0 ? result : Todo.byPosition(a, b);
     });
   }
+}
+
+/// Earliest due date first, so overdue tasks lead. No due date goes last.
+int _byDueDate(Todo a, Todo b) {
+  final aDue = a.dueDate;
+  final bDue = b.dueDate;
+  if (aDue == null || bDue == null) {
+    return (aDue == null ? 1 : 0) - (bDue == null ? 1 : 0);
+  }
+  return aDue.compareTo(bDue);
 }
 
 class TodoSortNotifier extends Notifier<TodoSort> {

@@ -765,6 +765,7 @@ void main() {
         'Done',
         'Starred',
         'Manual',
+        'Due date',
         'Last edited',
         'A to Z',
         'Starred first',

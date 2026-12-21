@@ -166,6 +166,7 @@ class _SortIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     return switch (sort) {
       TodoSort.manual => const Icon(Icons.drag_indicator),
+      TodoSort.dueDate => const Icon(Icons.event),
       TodoSort.lastEdited => const Icon(Icons.schedule),
       TodoSort.title => const Icon(Icons.sort_by_alpha),
       TodoSort.starredFirst => Icon(
