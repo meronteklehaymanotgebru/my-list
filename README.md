@@ -38,8 +38,15 @@ Add, edit, tick, star and delete tasks. Each task is a rounded box with a checkb
 | <img src="docs/images/tick-star.png" width="220" alt="A ticked task with a strikethrough and a starred task"> | <img src="docs/images/reordered.png" width="220" alt="The list after dragging a task down"> | <img src="docs/images/swipe-undo.png" width="220" alt="Task deleted snackbar with an Undo button"> |
 | A done task is muted **and** struck through. A starred task has a filled yellow star; an unstarred one has an outline. | Drag the handle on the right. Only works on the full list in manual order. | Swipe a task left to delete it. Undo brings it back where it was. |
 
+- **Due date** sorts the earliest first, so overdue tasks lead, and tasks with no date go last.
 - "Last edit" changes when you edit, tick or star a task, but **not** when you only reorder.
 - A task that is overdue says so in words and with a warning icon (never colour alone): `Overdue: 19 Dec`.
+
+### Repeating tasks
+
+In the add and edit dialog, once a task has a due date, a **Repeat** menu offers Never, Every day, Every week, Every month and Every year. The row says so in words: `Due 22 Dec · Every day`.
+
+Ticking a repeating task does not finish it. It stays open and its due date moves to the next day after today, and a snackbar says `Done. Next due 22 Dec`. A month step stops at the last day of a shorter month (31 Jan becomes 28 Feb). Removing the due date turns the repeat off.
 
 ### Search, filter and sort
 
@@ -48,7 +55,7 @@ Add, edit, tick, star and delete tasks. Each task is a rounded box with a checkb
 | <img src="docs/images/search.png" width="170" alt="Search for tennis showing one task"> | <img src="docs/images/filter-sheet.png" width="170" alt="The filter and sort bottom sheet"> | <img src="docs/images/filter-starred.png" width="170" alt="Showing: Starred chip above the list"> | <img src="docs/images/sort-az.png" width="170" alt="Tasks sorted alphabetically"> |
 
 - **Search** (magnifier icon) filters by title and note as you type. If nothing matches you see "No tasks found".
-- **Filter and sort** (sliders icon) opens a bottom sheet. *Show*: All, Active, Done, Starred, each with its count. *Sort by*: Manual, Last edited, A to Z, Starred first. The current choice has a check mark and a bold label.
+- **Filter and sort** (sliders icon) opens a bottom sheet. *Show*: All, Active, Done, Starred, each with its count. *Sort by*: Manual, Due date, Last edited, A to Z, Starred first. The current choice has a check mark and a bold label.
 - When a filter is on, a chip says why some tasks are hidden (`Showing: Starred (4)`), with an x to clear it, and the sliders icon gets a dot.
 - Drag handles hide while you search, filter, or use any sort except Manual, because reordering only makes sense on the full list.
 
@@ -99,7 +106,7 @@ Checks:
 
 ```bash
 flutter analyze        # static analysis, should say "No issues found"
-flutter test           # runs all 215 tests
+flutter test           # runs all 240 tests
 dart format lib test   # formatting
 ```
 
@@ -157,7 +164,7 @@ The handwriting font (Patrick Hand) is a bundled asset, not a package. Date form
 
 ## Tests
 
-215 tests in `test/`, mirroring `lib/`:
+240 tests in `test/`, mirroring `lib/`:
 
 - **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent), the notifier (add, edit, reorder, undo, "last edited" times), filters, search, sort, calendar grouping, date formatting.
 - **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, filters and sort, the urgent bell, the calendar, the theme switch, and the side menu.
@@ -211,5 +218,6 @@ These are the official docs and standards behind each part of the app. Start her
 
 - [x] Phase 1: tasks, filters, search and sort, drag to reorder, due dates, calendar, Light and Dark theme.
 - [x] Phase 2a (review feedback): urgent bell, scrolling on every page, yellow stars, a **+** button instead of the quick-add field, one "Filter and sort" sheet instead of filter chips, and an "Are you sure?" step before deleting from the edit dialog.
+- [x] Before saving: a **Due date** sort and **repeating tasks**, added now because they change the task data.
 - [ ] Phase 2b: save tasks and the theme choice on the device with Drift. Only the data layer changes; the screens and providers stay as they are. The sample tasks are removed at that point.
 - Not planned: login, a backend or sync, system or push notifications.
