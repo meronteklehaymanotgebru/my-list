@@ -15,6 +15,35 @@ void main() {
     return DriftTodoRepository(db);
   });
 
+  group('DriftTodoRepository reading an unknown repeat', () {
+    test('the task still loads, and does not repeat', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final repo = DriftTodoRepository(db);
+      final created = DateTime(2026, 12, 21, 10, 51);
+      await repo.add(
+        'Pay rent',
+        created,
+        dueDate: DateTime(2026, 12, 25),
+        repeat: Repeat.monthly,
+      );
+      final odd = await repo.add(
+        'Water the plants',
+        created,
+        dueDate: DateTime(2026, 12, 26),
+        repeat: Repeat.weekly,
+      );
+      await db.customStatement(
+        "UPDATE todos SET repeat = 'hourly' WHERE id = ?",
+        [odd.id],
+      );
+
+      final byTitle = {for (final t in await repo.getAll()) t.title: t};
+      expect(byTitle['Water the plants']!.repeat, Repeat.none);
+      expect(byTitle['Pay rent']!.repeat, Repeat.monthly);
+    });
+  });
+
   group('DriftTodoRepository on a file', () {
     late Directory folder;
     late File file;

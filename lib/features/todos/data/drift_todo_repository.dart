@@ -105,7 +105,7 @@ Todo _toTodo(TodoRow row) => Todo(
   isStarred: row.isStarred,
   position: row.position,
   dueDate: row.dueDate,
-  repeat: Repeat.values.byName(row.repeat),
+  repeat: Repeat.values.asNameMap()[row.repeat] ?? Repeat.none,
 );
 
 TodosCompanion _toCompanion(Todo todo) => TodosCompanion(
