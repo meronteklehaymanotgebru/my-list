@@ -122,7 +122,7 @@ Checks:
 
 ```bash
 flutter analyze        # static analysis, should say "No issues found"
-flutter test           # runs all 314 tests
+flutter test           # runs all 318 tests
 dart format lib test   # formatting
 ```
 
@@ -183,9 +183,9 @@ The handwriting font (Patrick Hand) is a bundled asset, not a package. Date form
 
 ## Tests
 
-314 tests in `test/`, mirroring `lib/`:
+318 tests in `test/`, mirroring `lib/`:
 
-- **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent), the notifier (add and edit go to the top, reorder, undo, "last edited" times, rolling back when a save fails), filters, search, sort, calendar grouping, date formatting.
+- **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent), the notifier (add and edit go to the top, a new task is saved in one step, reorder, undo, "last edited" times, rolling back when a save fails), filters, search, sort, calendar grouping, date formatting.
 - **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, filters and sort, the urgent bell, the calendar, the Dark mode switch, the side menu, and the error messages (with a storage that is told to fail).
 - **Layout and accessibility tests:** touch-target sizes, aligned controls, contrast ratios in both themes, spoken labels, and scrolling with 50+ tasks on small and sideways screens.
 
