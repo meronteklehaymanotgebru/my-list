@@ -47,8 +47,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
           dueDate: dueDate == null ? null : dateOnly(dueDate),
           repeat: dueDate == null ? Repeat.none : repeat,
         );
-        state = AsyncData(_atTop([..._current, todo], todo.id));
-        await _saveOrder();
+        state = AsyncData(_numbered([todo, ..._current]));
       },
     );
   }

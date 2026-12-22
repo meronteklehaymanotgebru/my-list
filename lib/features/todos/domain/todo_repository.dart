@@ -4,7 +4,8 @@ import 'todo.dart';
 abstract interface class TodoRepository {
   Future<List<Todo>> getAll();
 
-  /// Creates a task. [createdAt] is also its first "last edited" time.
+  /// Creates a task at the top of the list, in one step: the other tasks move
+  /// down by one. [createdAt] is also its first "last edited" time.
   Future<Todo> add(
     String title,
     DateTime createdAt, {

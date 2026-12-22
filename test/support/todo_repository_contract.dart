@@ -16,13 +16,27 @@ void todoRepositoryContract(
   setUp(() async => repo = await create());
 
   group(name, () {
-    test('add gives each task a new id and keeps the order', () async {
+    test('add gives each task a new id and puts it first', () async {
       final a = await repo.add('first', t0);
       final b = await repo.add('second', t0);
 
       expect(a.id, isNot(b.id));
-      expect((await repo.getAll()).map((t) => t.title), ['first', 'second']);
+      expect((await repo.getAll()).map((t) => t.title), ['second', 'first']);
     });
+
+    test(
+      'add moves the others down by one, so positions stay 0, 1, 2',
+      () async {
+        await repo.add('a', t0);
+        await repo.add('b', t0);
+        final c = await repo.add('c', t0);
+
+        expect(c.position, 0);
+        final all = await repo.getAll();
+        expect(all.map((t) => t.title), ['c', 'b', 'a']);
+        expect(all.map((t) => t.position), [0, 1, 2]);
+      },
+    );
 
     test('add stores the creation time as created and last edited', () async {
       final todo = await repo.add('first', t0);
@@ -34,7 +48,7 @@ void todoRepositoryContract(
       final due = DateTime(2026, 12, 25);
       expect((await repo.add('with', t0, dueDate: due)).dueDate, due);
       expect((await repo.add('without', t0)).dueDate, isNull);
-      expect((await repo.getAll()).first.dueDate, due);
+      expect((await repo.getAll()).last.dueDate, due);
     });
 
     test('add keeps how a task repeats, never by default', () async {
@@ -47,14 +61,14 @@ void todoRepositoryContract(
       );
       expect(weekly.repeat, Repeat.weekly);
       expect((await repo.add('b', t0)).repeat, Repeat.none);
-      expect((await repo.getAll()).first.repeat, Repeat.weekly);
+      expect((await repo.getAll()).last.repeat, Repeat.weekly);
     });
 
     test('add keeps an optional note, empty by default', () async {
       final withNote = await repo.add('Play tennis', t0, note: 'with Rigbe');
       expect(withNote.note, 'with Rigbe');
       expect((await repo.add('Buy milk', t0)).note, isEmpty);
-      expect((await repo.getAll()).first.note, 'with Rigbe');
+      expect((await repo.getAll()).last.note, 'with Rigbe');
     });
 
     test('update replaces the task with the same id', () async {
@@ -91,13 +105,13 @@ void todoRepositoryContract(
       expect((await repo.getAll()).map((t) => t.title), ['c', 'a', 'b']);
     });
 
-    test('a task added after a reorder goes last', () async {
+    test('a task added after a reorder goes first', () async {
       final a = await repo.add('a', t0);
       final b = await repo.add('b', t0);
-      await repo.reorder([b.id, a.id]);
+      await repo.reorder([a.id, b.id]);
       await repo.add('c', t0);
 
-      expect((await repo.getAll()).map((t) => t.title), ['b', 'a', 'c']);
+      expect((await repo.getAll()).map((t) => t.title), ['c', 'a', 'b']);
     });
 
     test('reorder ignores ids that do not exist', () async {
@@ -108,8 +122,9 @@ void todoRepositoryContract(
     });
 
     test('restore puts a deleted task back in its old position', () async {
-      final a = await repo.add('a', t0);
       await repo.add('b', t0);
+      await repo.add('a', t0);
+      final a = (await repo.getAll()).first;
       await repo.delete(a.id);
       await repo.restore(a);
 

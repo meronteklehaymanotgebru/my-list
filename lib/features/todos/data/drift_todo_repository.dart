@@ -29,6 +29,10 @@ class DriftTodoRepository implements TodoRepository {
     Repeat repeat = Repeat.none,
   }) {
     return _db.transaction(() async {
+      await _db.customUpdate(
+        'UPDATE todos SET position = position + 1',
+        updates: {_db.todos},
+      );
       final id = await _db
           .into(_db.todos)
           .insert(
@@ -42,18 +46,13 @@ class DriftTodoRepository implements TodoRepository {
               repeat: Value(repeat.name),
             ),
           );
-      // A new task goes last: its position is its id, which is bigger than any
-      // older id or list index.
-      await (_db.update(_db.todos)..where((t) => t.id.equals(id))).write(
-        TodosCompanion(position: Value(id)),
-      );
       return Todo(
         id: id,
         title: title,
         createdAt: createdAt,
         updatedAt: createdAt,
         note: note,
-        position: id,
+        position: 0,
         dueDate: dueDate,
         repeat: repeat,
       );

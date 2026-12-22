@@ -626,6 +626,17 @@ void main() {
       expect(message(c), "Couldn't add the task. Nothing was saved.");
     });
 
+    test('adding a task needs no separate reorder write', () async {
+      final (c, repo) = await failing();
+      repo.failSaves = false;
+      repo.failReorders = true;
+      await c.read(todosProvider.notifier).add('d');
+
+      expect(message(c), isNull);
+      expect(_titles(c), ['d', 'c', 'b', 'a']);
+      expect((await repo.getAll()).map((t) => t.title), ['d', 'c', 'b', 'a']);
+    });
+
     test('a failed edit puts the old title and place back', () async {
       final (c, _) = await failing();
       await c

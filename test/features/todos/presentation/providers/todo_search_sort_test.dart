@@ -19,10 +19,17 @@ Future<ProviderContainer> _makeContainer(
 }) async {
   _now = DateTime(2026, 12, 21, 10, 0);
   final repo = InMemoryTodoRepository();
-  for (final title in titles) {
-    await repo.add(title, _now, note: notes[title] ?? '', dueDate: due[title]);
-    _now = _now.add(const Duration(minutes: 1));
+  final start = _now;
+  for (var i = titles.length - 1; i >= 0; i--) {
+    final title = titles[i];
+    await repo.add(
+      title,
+      start.add(Duration(minutes: i)),
+      note: notes[title] ?? '',
+      dueDate: due[title],
+    );
   }
+  _now = start.add(Duration(minutes: titles.length));
   final container = ProviderContainer(
     overrides: [
       clockProvider.overrideWithValue(() => _now),

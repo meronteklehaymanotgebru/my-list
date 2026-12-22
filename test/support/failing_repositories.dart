@@ -9,6 +9,7 @@ import 'in_memory_todo_repository.dart';
 class FailingTodoRepository extends InMemoryTodoRepository {
   bool failSaves = false;
   bool failLoad = false;
+  bool failReorders = false;
 
   void _maybeFailSave() {
     if (failSaves) throw StateError('disk full');
@@ -52,6 +53,7 @@ class FailingTodoRepository extends InMemoryTodoRepository {
 
   @override
   Future<void> reorder(List<int> orderedIds) async {
+    if (failReorders) throw StateError('cannot reorder');
     _maybeFailSave();
     return super.reorder(orderedIds);
   }

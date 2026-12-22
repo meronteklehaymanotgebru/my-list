@@ -28,7 +28,16 @@ Future<InMemoryTodoRepository> _pumpPage(
 }) async {
   _clockNow = _created;
   final repo = InMemoryTodoRepository();
-  for (final title in titles) {
+  // A new task goes first, so add them bottom to top.
+  for (final title in starredTitles.reversed) {
+    final todo = await repo.add(title, _created);
+    await repo.update(todo.copyWith(isStarred: true));
+  }
+  for (final title in doneTitles.reversed) {
+    final todo = await repo.add(title, _created);
+    await repo.update(todo.copyWith(isDone: true));
+  }
+  for (final title in titles.reversed) {
     final todo = await repo.add(
       title,
       _created,
@@ -37,15 +46,6 @@ Future<InMemoryTodoRepository> _pumpPage(
     );
     final note = notes[title];
     if (note != null) await repo.update(todo.copyWith(note: note));
-  }
-  for (final title in doneTitles) {
-    final todo = await repo.add(title, _created);
-    await repo.update(todo.copyWith(isDone: true));
-  }
-
-  for (final title in starredTitles) {
-    final todo = await repo.add(title, _created);
-    await repo.update(todo.copyWith(isStarred: true));
   }
 
   await tester.pumpWidget(

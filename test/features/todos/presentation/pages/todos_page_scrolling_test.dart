@@ -18,7 +18,7 @@ Future<InMemoryTodoRepository> _pumpPage(
   int count = 60,
 }) async {
   final repo = InMemoryTodoRepository();
-  for (var i = 1; i <= count; i++) {
+  for (var i = count; i >= 1; i--) {
     await repo.add('Task $i', _now);
   }
   await tester.pumpWidget(

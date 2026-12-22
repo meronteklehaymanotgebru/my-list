@@ -21,8 +21,9 @@ class InMemoryTodoRepository implements TodoRepository {
     DateTime? dueDate,
     Repeat repeat = Repeat.none,
   }) async {
-    // A new task goes last: its position is its id, which is bigger than any
-    // older id or list index.
+    for (final todo in _todos.values.toList()) {
+      _todos[todo.id] = todo.copyWith(position: todo.position + 1);
+    }
     final id = ++_lastId;
     final todo = Todo(
       id: id,
@@ -30,7 +31,7 @@ class InMemoryTodoRepository implements TodoRepository {
       createdAt: createdAt,
       updatedAt: createdAt,
       note: note,
-      position: id,
+      position: 0,
       dueDate: dueDate,
       repeat: repeat,
     );
