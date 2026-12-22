@@ -60,10 +60,24 @@ class DriftTodoRepository implements TodoRepository {
   }
 
   @override
-  Future<void> update(Todo todo) async {
-    await (_db.update(
-      _db.todos,
-    )..where((t) => t.id.equals(todo.id))).write(_toCompanion(todo));
+  Future<void> update(Todo todo, {bool toTop = false}) {
+    return _db.transaction(() async {
+      final row = await (_db.select(
+        _db.todos,
+      )..where((t) => t.id.equals(todo.id))).getSingleOrNull();
+      if (row == null) return;
+      if (toTop) {
+        await _db.customUpdate(
+          'UPDATE todos SET position = position + 1 WHERE position < ?',
+          variables: [Variable.withInt(row.position)],
+          updates: {_db.todos},
+        );
+      }
+      await (_db.update(_db.todos)..where((t) => t.id.equals(todo.id))).write(
+        _toCompanion(todo)
+            .copyWith(position: toTop ? const Value(0) : const Value.absent()),
+      );
+    });
   }
 
   @override

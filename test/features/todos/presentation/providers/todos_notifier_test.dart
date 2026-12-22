@@ -637,6 +637,25 @@ void main() {
       expect((await repo.getAll()).map((t) => t.title), ['d', 'c', 'b', 'a']);
     });
 
+    test('saving an edit needs no separate reorder write', () async {
+      final (c, repo) = await failing();
+      repo.failSaves = false;
+      repo.failReorders = true;
+      await c
+          .read(todosProvider.notifier)
+          .edit(
+            task(c, 'a'),
+            title: 'a2',
+            note: '',
+            dueDate: null,
+            repeat: Repeat.none,
+          );
+
+      expect(message(c), isNull);
+      expect(_titles(c), ['a2', 'c', 'b']);
+      expect((await repo.getAll()).map((t) => t.title), ['a2', 'c', 'b']);
+    });
+
     test('a failed edit puts the old title and place back', () async {
       final (c, _) = await failing();
       await c

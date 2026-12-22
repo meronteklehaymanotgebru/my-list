@@ -40,9 +40,17 @@ class InMemoryTodoRepository implements TodoRepository {
   }
 
   @override
-  Future<void> update(Todo todo) async {
-    if (!_todos.containsKey(todo.id)) return;
-    _todos[todo.id] = todo;
+  Future<void> update(Todo todo, {bool toTop = false}) async {
+    final stored = _todos[todo.id];
+    if (stored == null) return;
+    if (toTop) {
+      for (final other in _todos.values.toList()) {
+        if (other.position < stored.position) {
+          _todos[other.id] = other.copyWith(position: other.position + 1);
+        }
+      }
+    }
+    _todos[todo.id] = todo.copyWith(position: toTop ? 0 : stored.position);
   }
 
   @override

@@ -47,7 +47,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
           dueDate: dueDate == null ? null : dateOnly(dueDate),
           repeat: dueDate == null ? Repeat.none : repeat,
         );
-        state = AsyncData(_numbered([todo, ..._current]));
+        state = AsyncData([todo, for (final t in _current) _movedDown(t)]);
       },
     );
   }
@@ -122,25 +122,24 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
 
   Future<bool> _replace(Todo changed, String failure, {bool toTop = false}) {
     final updated = changed.copyWith(updatedAt: _now());
-    return _change(
-      failure,
-      (list) {
-        final replaced = [
-          for (final t in list) t.id == updated.id ? updated : t,
-        ];
-        return toTop ? _atTop(replaced, updated.id) : replaced;
-      },
-      () async {
-        await _repo.update(updated);
-        if (toTop) await _saveOrder();
-      },
-    );
+    return _change(failure, (list) {
+      final replaced = [for (final t in list) t.id == updated.id ? updated : t];
+      return toTop ? _atTop(replaced, updated.id) : replaced;
+    }, () => _repo.update(updated, toTop: toTop));
   }
 
+  /// Moves the task with [id] to the top the same way the repository does, so
+  /// the positions on screen are the saved ones.
   List<Todo> _atTop(List<Todo> list, int id) {
     final first = list.firstWhere((t) => t.id == id);
-    return _numbered([first, ...list.where((t) => t.id != id)]);
+    return [
+      first.copyWith(position: 0),
+      for (final t in list)
+        if (t.id != id) t.position < first.position ? _movedDown(t) : t,
+    ];
   }
+
+  Todo _movedDown(Todo todo) => todo.copyWith(position: todo.position + 1);
 
   List<Todo> _numbered(List<Todo> list) => [
     for (var i = 0; i < list.length; i++) list[i].copyWith(position: i),

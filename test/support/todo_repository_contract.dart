@@ -80,6 +80,42 @@ void todoRepositoryContract(
       expect(stored.title, 'write more tests');
     });
 
+    test('update keeps the stored position', () async {
+      await repo.add('a', t0);
+      final b = await repo.add('b', t0);
+      await repo.update(b.copyWith(title: 'b2', position: 99));
+
+      final all = await repo.getAll();
+      expect(all.map((t) => t.title), ['b2', 'a']);
+      expect(all.map((t) => t.position), [0, 1]);
+    });
+
+    test(
+      'update with toTop saves the change and moves the task first',
+      () async {
+        final a = await repo.add('a', t0);
+        await repo.add('b', t0);
+        await repo.add('c', t0);
+        final stored = (await repo.getAll()).last;
+        expect(stored.id, a.id);
+        await repo.update(stored.copyWith(title: 'a2'), toTop: true);
+
+        final all = await repo.getAll();
+        expect(all.map((t) => t.title), ['a2', 'c', 'b']);
+        expect(all.map((t) => t.position), [0, 1, 2]);
+      },
+    );
+
+    test('update with toTop leaves a task that is already first', () async {
+      await repo.add('a', t0);
+      final b = await repo.add('b', t0);
+      await repo.update(b.copyWith(title: 'b2'), toTop: true);
+
+      final all = await repo.getAll();
+      expect(all.map((t) => t.title), ['b2', 'a']);
+      expect(all.map((t) => t.position), [0, 1]);
+    });
+
     test('update ignores a task that does not exist', () async {
       final ghost = (await repo.add('temp', t0));
       await repo.delete(ghost.id);

@@ -40,9 +40,9 @@ class FailingTodoRepository extends InMemoryTodoRepository {
   }
 
   @override
-  Future<void> update(Todo todo) async {
+  Future<void> update(Todo todo, {bool toTop = false}) async {
     _maybeFailSave();
-    return super.update(todo);
+    return super.update(todo, toTop: toTop);
   }
 
   @override

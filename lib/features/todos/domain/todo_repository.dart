@@ -14,7 +14,9 @@ abstract interface class TodoRepository {
     Repeat repeat = Repeat.none,
   });
 
-  Future<void> update(Todo todo);
+  /// Saves the changes to a task, but not its position. With [toTop] the task
+  /// also moves to the top in the same step, and the tasks above it move down.
+  Future<void> update(Todo todo, {bool toTop = false});
 
   Future<void> delete(int id);
 
