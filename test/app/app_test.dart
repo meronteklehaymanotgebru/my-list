@@ -12,6 +12,12 @@ import '../support/in_memory_todo_repository.dart';
 
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 
+/// Taps a tab of the bottom bar.
+Future<void> openTab(WidgetTester tester, String label) async {
+  await tester.tap(find.widgetWithText(NavigationDestination, label));
+  await tester.pumpAndSettle();
+}
+
 /// Taps the + button, types a title in the dialog and saves.
 Future<void> addTask(WidgetTester tester, String title) async {
   await tester.tap(find.byTooltip('Add task'));
@@ -23,7 +29,7 @@ Future<void> addTask(WidgetTester tester, String title) async {
 }
 
 void main() {
-  testWidgets('the app starts on the tasks page and can add a task', (
+  testWidgets('the app starts on Home, and Tasks can add a task', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -36,6 +42,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Home is coming soon'), findsOneWidget);
+    await openTab(tester, 'Tasks');
     expect(find.text('My list'), findsOneWidget);
     expect(find.text('No tasks yet'), findsOneWidget);
 
@@ -63,16 +71,20 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await openTab(tester, 'Tasks');
 
     expect(find.byTooltip('1 urgent task'), findsOneWidget);
     await tester.tap(find.byTooltip('1 urgent task'));
     await tester.pumpAndSettle();
     expect(find.text('Urgent tasks'), findsOneWidget);
     expect(find.text('Pay rent'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('My list'), findsOneWidget);
+    expect(find.text('No tasks yet'), findsNothing);
+    expect(find.text('Pay rent'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
   });
 
   group('when saving fails', () {
@@ -91,6 +103,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await openTab(tester, 'Tasks');
       return repo;
     }
 
@@ -152,6 +165,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await openTab(tester, 'Tasks');
 
       expect(find.text("Couldn't load your tasks"), findsOneWidget);
       expect(find.text('Buy milk'), findsNothing);
@@ -165,94 +179,84 @@ void main() {
     });
   });
 
-  group('side menu', () {
-    Future<void> pumpApp(WidgetTester tester) async {
+  group('bottom bar', () {
+    Future<InMemoryTodoRepository> pumpApp(
+      WidgetTester tester, {
+      InMemoryTodoRepository? repo,
+    }) async {
+      final fake = repo ?? InMemoryTodoRepository();
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            todoRepositoryProvider.overrideWithValue(InMemoryTodoRepository()),
+            todoRepositoryProvider.overrideWithValue(fake),
+            clockProvider.overrideWithValue(() => DateTime(2026, 12, 21, 9)),
           ],
           child: const TodoApp(),
         ),
       );
       await tester.pumpAndSettle();
+      return fake;
     }
 
-    Future<void> openMenu(WidgetTester tester) async {
-      await tester.tap(find.byTooltip('Open navigation menu'));
-      await tester.pumpAndSettle();
-    }
+    NavigationBar bar(WidgetTester tester) =>
+        tester.widget<NavigationBar>(find.byType(NavigationBar));
 
-    Future<void> goTo(WidgetTester tester, String label) async {
-      await openMenu(tester);
-      await tester.tap(find.widgetWithText(NavigationDrawerDestination, label));
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets(
-      'the hamburger lists Tasks and Calendar, and has no Theme page',
-      (tester) async {
-        await pumpApp(tester);
-        await openMenu(tester);
-
-        for (final label in ['Tasks', 'Calendar']) {
-          expect(
-            find.widgetWithText(NavigationDrawerDestination, label),
-            findsOneWidget,
-          );
-        }
-        expect(
-          find.widgetWithText(NavigationDrawerDestination, 'Theme'),
-          findsNothing,
-        );
-        expect(find.byType(NavigationDrawerDestination), findsNWidgets(2));
-      },
-    );
-
-    testWidgets('Calendar opens its page and closes the menu', (tester) async {
+    testWidgets('has Home, Tasks, Calendar and Settings, each with a label '
+        'and a touch target of at least 48dp', (tester) async {
       await pumpApp(tester);
 
-      await goTo(tester, 'Calendar');
+      final destinations = find.byType(NavigationDestination);
+      expect(destinations, findsNWidgets(4));
+      for (final label in ['Home', 'Tasks', 'Calendar', 'Settings']) {
+        final tab = find.widgetWithText(NavigationDestination, label);
+        expect(tab, findsOneWidget);
+        expect(tester.getSize(tab).height, greaterThanOrEqualTo(48));
+        expect(tester.getSize(tab).width, greaterThanOrEqualTo(48));
+      }
+      expect(find.byTooltip('Open navigation menu'), findsNothing);
       expect(find.byType(NavigationDrawer), findsNothing);
-      expect(find.widgetWithText(AppBar, 'Calendar'), findsOneWidget);
-      expect(find.text('No tasks on this day'), findsOneWidget);
     });
 
-    testWidgets('Back from another page returns to Tasks', (tester) async {
+    testWidgets('the app starts on Home and highlights it', (tester) async {
       await pumpApp(tester);
-      await goTo(tester, 'Calendar');
+
+      expect(bar(tester).selectedIndex, AppRoute.home.index);
+      expect(find.text('Home is coming soon'), findsOneWidget);
+    });
+
+    testWidgets('each tab opens its page and is highlighted', (tester) async {
+      await pumpApp(tester);
+
+      await openTab(tester, 'Tasks');
+      expect(bar(tester).selectedIndex, AppRoute.tasks.index);
+      expect(find.text('No tasks yet'), findsOneWidget);
+
+      await openTab(tester, 'Calendar');
+      expect(bar(tester).selectedIndex, AppRoute.calendar.index);
+      expect(find.widgetWithText(AppBar, 'Calendar'), findsOneWidget);
+      expect(find.text('No tasks on this day'), findsOneWidget);
+
+      await openTab(tester, 'Settings');
+      expect(bar(tester).selectedIndex, AppRoute.settings.index);
+      expect(find.widgetWithText(AppBar, 'Settings'), findsOneWidget);
+      expect(find.text('Dark mode'), findsOneWidget);
+      expect(find.text('No tasks yet'), findsOneWidget);
+    });
+
+    testWidgets('Back from another tab goes to Home', (tester) async {
+      await pumpApp(tester);
+      await openTab(tester, 'Calendar');
 
       await tester.binding.handlePopRoute(); // the phone's Back button
       await tester.pumpAndSettle();
-
-      expect(find.text('No tasks yet'), findsOneWidget);
+      expect(bar(tester).selectedIndex, AppRoute.home.index);
     });
 
-    testWidgets('the menu highlights the page you are on', (tester) async {
-      await pumpApp(tester);
-      await goTo(tester, 'Calendar');
-      await openMenu(tester);
-
-      final drawer = tester.widget<NavigationDrawer>(
-        find.byType(NavigationDrawer),
-      );
-      expect(drawer.selectedIndex, AppRoute.calendar.index);
-    });
-
-    testWidgets('choosing the current page just closes the menu', (
+    testWidgets('tasks and search survive a trip to another tab', (
       tester,
     ) async {
       await pumpApp(tester);
-      await goTo(tester, 'Tasks');
-
-      expect(find.byType(NavigationDrawer), findsNothing);
-      expect(find.text('No tasks yet'), findsOneWidget);
-    });
-
-    testWidgets('tasks and search survive a trip to another page', (
-      tester,
-    ) async {
-      await pumpApp(tester);
+      await openTab(tester, 'Tasks');
       await addTask(tester, 'Call mentor');
       await addTask(tester, 'Buy milk');
 
@@ -264,23 +268,127 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // While searching, the back arrow replaces the hamburger, so open the
-      // menu the other way: swipe in from the left edge.
-      await tester.dragFrom(const Offset(0, 300), const Offset(300, 0));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(NavigationDrawerDestination, 'Calendar'),
-      );
-      await tester.pumpAndSettle();
-      await goTo(tester, 'Tasks');
+      await openTab(tester, 'Calendar');
+      await openTab(tester, 'Tasks');
 
-      // Still filtered, and the search box is back with its text.
       expect(find.text('Buy milk'), findsOneWidget);
       expect(find.text('Call mentor'), findsNothing);
       final field = tester.widget<TextField>(
         find.widgetWithText(TextField, 'Search tasks'),
       );
       expect(field.controller!.text, 'milk');
+    });
+
+    testWidgets('each tab keeps its scroll position', (tester) async {
+      final repo = InMemoryTodoRepository();
+      for (var i = 50; i >= 1; i--) {
+        await repo.add('Task $i', DateTime(2026, 12, 21));
+      }
+      await pumpApp(tester, repo: repo);
+      await openTab(tester, 'Tasks');
+
+      await tester.drag(
+        find.byType(ReorderableListView),
+        const Offset(0, -700),
+      );
+      await tester.pumpAndSettle();
+      final before = tester.getTopLeft(find.text('Task 11')).dy;
+
+      await openTab(tester, 'Settings');
+      await openTab(tester, 'Tasks');
+
+      expect(tester.getTopLeft(find.text('Task 11')).dy, before);
+    });
+
+    testWidgets('Home and Tasks have the bell, the other tabs do not', (
+      tester,
+    ) async {
+      final repo = InMemoryTodoRepository();
+      await repo.add(
+        'Pay rent',
+        DateTime(2026, 12, 20),
+        dueDate: DateTime(2026, 12, 20),
+      );
+      await pumpApp(tester, repo: repo);
+
+      expect(find.byTooltip('1 urgent task'), findsOneWidget);
+      await openTab(tester, 'Tasks');
+      expect(find.byTooltip('1 urgent task'), findsOneWidget);
+      await openTab(tester, 'Calendar');
+      expect(find.byTooltip('1 urgent task'), findsNothing);
+      await openTab(tester, 'Settings');
+      expect(find.byTooltip('1 urgent task'), findsNothing);
+    });
+
+    testWidgets('the + button on Home and Tasks sits above the bar', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+
+      for (final tab in ['Home', 'Tasks']) {
+        await openTab(tester, tab);
+        final addBottom = tester.getBottomLeft(find.byTooltip('Add task')).dy;
+        final barTop = tester.getTopLeft(find.byType(NavigationBar)).dy;
+        expect(addBottom, lessThan(barTop), reason: tab);
+      }
+    });
+
+    testWidgets('the last task ends above the + button and the bar', (
+      tester,
+    ) async {
+      final repo = InMemoryTodoRepository();
+      for (var i = 60; i >= 1; i--) {
+        await repo.add('Task $i', DateTime(2026, 12, 21));
+      }
+      await pumpApp(tester, repo: repo);
+      await openTab(tester, 'Tasks');
+
+      await tester.drag(
+        find.byType(ReorderableListView),
+        const Offset(0, -20000),
+      );
+      await tester.pumpAndSettle();
+
+      final lastBottom = tester.getBottomLeft(find.text('Task 60')).dy;
+      expect(
+        lastBottom,
+        lessThan(tester.getTopLeft(find.byTooltip('Add task')).dy),
+      );
+      expect(
+        lastBottom,
+        lessThan(tester.getTopLeft(find.byType(NavigationBar)).dy),
+      );
+    });
+
+    testWidgets('the bar hides while the keyboard is open and the search box '
+        'stays visible', (tester) async {
+      await pumpApp(tester);
+      await openTab(tester, 'Tasks');
+      await tester.tap(find.byTooltip('Search'));
+      await tester.pumpAndSettle();
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.widgetWithText(TextField, 'Search tasks'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the urgent list opens over the bar and Back returns to the '
+        'same tab', (tester) async {
+      await pumpApp(tester);
+      await openTab(tester, 'Tasks');
+
+      await tester.tap(find.byTooltip('Urgent tasks'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing urgent'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(bar(tester).selectedIndex, AppRoute.tasks.index);
     });
   });
 

@@ -14,11 +14,9 @@ import '../widgets/todos_app_bar.dart';
 import '../widgets/todos_empty_state.dart';
 
 class TodosPage extends ConsumerStatefulWidget {
-  const TodosPage({super.key, this.extraActions = const [], this.drawer});
+  const TodosPage({super.key, this.extraActions = const []});
 
   final List<Widget> extraActions;
-
-  final Widget? drawer;
 
   @override
   ConsumerState<TodosPage> createState() => _TodosPageState();
@@ -49,8 +47,8 @@ class _TodosPageState extends ConsumerState<TodosPage> {
 
     return Scaffold(
       appBar: TodosAppBar(extraActions: widget.extraActions),
-      drawer: widget.drawer,
       floatingActionButton: FloatingActionButton(
+        heroTag: null,
         tooltip: 'Add task',
         onPressed: () => addTodoWithDialog(
           context,

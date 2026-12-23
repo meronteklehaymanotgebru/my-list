@@ -9,8 +9,7 @@ import 'package:todo_list/features/todos/presentation/providers/todos_notifier.d
 import '../../../../support/in_memory_theme_repository.dart';
 import '../../../../support/in_memory_todo_repository.dart';
 
-/// Starts the whole app (so the theme really is applied) with the side menu
-/// open.
+/// Starts the whole app (so the theme really is applied) on the Settings tab.
 Future<InMemoryThemeRepository> _pumpApp(
   WidgetTester tester, {
   Brightness phone = Brightness.light,
@@ -31,12 +30,12 @@ Future<InMemoryThemeRepository> _pumpApp(
     ),
   );
   await tester.pumpAndSettle();
-  await _openMenu(tester);
+  await _openTab(tester, 'Settings');
   return themeRepo;
 }
 
-Future<void> _openMenu(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Open navigation menu'));
+Future<void> _openTab(WidgetTester tester, String label) async {
+  await tester.tap(find.widgetWithText(NavigationDestination, label));
   await tester.pumpAndSettle();
 }
 
@@ -49,7 +48,7 @@ Color _background(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(Scaffold).first)).colorScheme.surface;
 
 void main() {
-  group('the Dark mode switch in the side menu', () {
+  group('the Dark mode switch in Settings', () {
     testWidgets('starts off, on Light, even when the phone is in dark mode', (
       tester,
     ) async {
@@ -81,7 +80,7 @@ void main() {
       expect(_isOn(tester), isFalse);
     });
 
-    testWidgets('the menu stays open, so you see the app change behind it', (
+    testWidgets('Settings stays open, so you see the app change', (
       tester,
     ) async {
       await _pumpApp(tester);
@@ -89,7 +88,8 @@ void main() {
       await tester.tap(_switch);
       await tester.pumpAndSettle();
 
-      expect(find.byType(NavigationDrawer), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Settings'), findsOneWidget);
+      expect(_switch, findsOneWidget);
     });
 
     testWidgets('the icon changes with the look, so the state is not only the '
@@ -121,13 +121,10 @@ void main() {
       await tester.tap(_switch);
       await tester.pumpAndSettle();
 
-      await tester.tap(
-        find.widgetWithText(NavigationDrawerDestination, 'Calendar'),
-      );
-      await tester.pumpAndSettle();
+      await _openTab(tester, 'Calendar');
       expect(_background(tester), AppTheme.dark.colorScheme.surface);
 
-      await _openMenu(tester);
+      await _openTab(tester, 'Settings');
       expect(_isOn(tester), isTrue);
     });
 
@@ -135,16 +132,16 @@ void main() {
       tester,
     ) async {
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(411, 150);
+      tester.view.physicalSize = const Size(411, 300);
       addTearDown(tester.view.reset);
       await _pumpApp(tester);
 
-      // Rows below the screen are not built yet, so scroll the menu first.
+      // Rows below the screen are not built yet, so scroll the page first.
       await tester.scrollUntilVisible(
         _switch,
         50,
         scrollable: find.descendant(
-          of: find.byType(NavigationDrawer),
+          of: find.byType(ListView),
           matching: find.byType(Scrollable),
         ),
       );

@@ -1,33 +1,72 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/app_routes.dart';
 import '../features/calendar/presentation/pages/calendar_page.dart';
+import '../features/home/presentation/pages/home_page.dart';
 import '../features/notifications/presentation/pages/urgent_page.dart';
 import '../features/notifications/presentation/widgets/urgent_bell.dart';
+import '../features/settings/presentation/pages/settings_page.dart';
 import '../features/theme/presentation/widgets/dark_mode_switch.dart';
 import '../features/todos/presentation/pages/todos_page.dart';
 import '../features/todos/presentation/widgets/task_progress.dart';
-import '../shared/widgets/app_drawer.dart';
-
-const _drawer = AppDrawer(header: TaskProgress(), footer: DarkModeSwitch());
+import '../shared/widgets/app_shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final rootNavigatorKey = GlobalKey<NavigatorState>();
+
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     routes: [
-      GoRoute(
-        path: AppRoute.tasks.path,
-        // The router hands the bell to the Tasks page, so todos does not import
-        // notifications.
-        builder: (context, state) =>
-            const TodosPage(extraActions: [UrgentBell()], drawer: _drawer),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        // The router hands the bell and the settings sections to the pages, so
+        // no feature imports another one. The order is the order of AppRoute.
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoute.home.path,
+                builder: (context, state) =>
+                    const HomePage(extraActions: [UrgentBell()]),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoute.tasks.path,
+                builder: (context, state) =>
+                    const TodosPage(extraActions: [UrgentBell()]),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoute.calendar.path,
+                builder: (context, state) => const CalendarPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoute.settings.path,
+                builder: (context, state) => const SettingsPage(
+                  sections: [TaskProgress(), DarkModeSwitch()],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
-      GoRoute(
-        path: AppRoute.calendar.path,
-        builder: (context, state) => const CalendarPage(drawer: _drawer),
-      ),
+      // On the root navigator, so the list covers the bar.
       GoRoute(
         path: UrgentPage.path,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const UrgentPage(),
       ),
     ],

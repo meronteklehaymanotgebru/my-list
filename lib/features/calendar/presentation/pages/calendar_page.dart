@@ -12,9 +12,7 @@ import '../providers/calendar_providers.dart';
 import '../widgets/calendar_month.dart';
 
 class CalendarPage extends ConsumerStatefulWidget {
-  const CalendarPage({super.key, this.drawer});
-
-  final Widget? drawer;
+  const CalendarPage({super.key});
 
   @override
   ConsumerState<CalendarPage> createState() => _CalendarPageState();
@@ -31,7 +29,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Calendar')),
-      drawer: widget.drawer,
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(

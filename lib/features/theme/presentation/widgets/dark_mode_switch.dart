@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/spacing.dart';
 import '../providers/theme_mode_provider.dart';
 
 class DarkModeSwitch extends ConsumerWidget {
@@ -12,9 +11,7 @@ class DarkModeSwitch extends ConsumerWidget {
     final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
 
     return SwitchListTile(
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: Spacing.lg + Spacing.xs,
-      ),
+      contentPadding: EdgeInsets.zero,
       secondary: Icon(
         isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
       ),
