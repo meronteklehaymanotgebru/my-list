@@ -355,6 +355,58 @@ void main() {
         },
       );
 
+      test(
+        'ticking a repeating task records when it was completed, so it still '
+        'counts as done today',
+        () async {
+          final repo = InMemoryTodoRepository();
+          final c = await _makeContainer(repo);
+          final notifier = c.read(todosProvider.notifier);
+          await notifier.add(
+            'Take vitamins',
+            dueDate: DateTime(2026, 12, 21),
+            repeat: Repeat.daily,
+          );
+
+          clockNow = later;
+          await notifier.toggle(only(c));
+
+          expect(only(c).completedAt, later);
+          expect(only(c).isDoneFor(DateTime(2026, 12, 22)), isTrue);
+          expect((await repo.getAll()).single.completedAt, later);
+        },
+      );
+
+      test('ticking and unticking a plain task sets and clears it', () async {
+        final c = await _makeContainer();
+        final notifier = c.read(todosProvider.notifier);
+        await notifier.add('Pay rent', dueDate: DateTime(2026, 12, 21));
+
+        clockNow = later;
+        await notifier.toggle(only(c));
+        expect(only(c).completedAt, later);
+
+        await notifier.toggle(only(c));
+        expect(only(c).isDone, isFalse);
+        expect(only(c).completedAt, isNull);
+      });
+
+      test(
+        'starring or editing does not change when it was completed',
+        () async {
+          final c = await _makeContainer();
+          final notifier = c.read(todosProvider.notifier);
+          await notifier.add('Pay rent');
+          clockNow = later;
+          await notifier.toggle(only(c));
+
+          clockNow = later.add(const Duration(days: 1));
+          await notifier.toggleStar(only(c));
+
+          expect(only(c).completedAt, later);
+        },
+      );
+
       test('the new day is saved in the repository too', () async {
         final repo = InMemoryTodoRepository();
         final c = await _makeContainer(repo);

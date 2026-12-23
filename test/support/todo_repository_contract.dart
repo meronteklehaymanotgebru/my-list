@@ -80,6 +80,21 @@ void todoRepositoryContract(
       expect(stored.title, 'write more tests');
     });
 
+    test('update saves when a task was completed, and can clear it', () async {
+      final todo = await repo.add('write tests', t0);
+      final done = DateTime(2026, 12, 22, 9, 30);
+      await repo.update(todo.copyWith(isDone: true, completedAt: done));
+      expect((await repo.getAll()).single.completedAt, done);
+
+      await repo.update(todo.copyWith(clearCompletedAt: true));
+      expect((await repo.getAll()).single.completedAt, isNull);
+    });
+
+    test('a new task has not been completed', () async {
+      await repo.add('write tests', t0);
+      expect((await repo.getAll()).single.completedAt, isNull);
+    });
+
     test('update keeps the stored position', () async {
       await repo.add('a', t0);
       final b = await repo.add('b', t0);
@@ -165,6 +180,17 @@ void todoRepositoryContract(
       await repo.restore(a);
 
       expect((await repo.getAll()).map((t) => t.title), ['a', 'b']);
+    });
+
+    test('restore keeps when the task was completed', () async {
+      final todo = await repo.add('a', t0);
+      final done = DateTime(2026, 12, 22, 9, 30);
+      await repo.update(todo.copyWith(isDone: true, completedAt: done));
+      final saved = (await repo.getAll()).single;
+      await repo.delete(saved.id);
+      await repo.restore(saved);
+
+      expect((await repo.getAll()).single.completedAt, done);
     });
 
     test('ids stay unique after restoring', () async {

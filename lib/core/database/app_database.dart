@@ -14,6 +14,7 @@ class Todos extends Table {
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get dueDate => dateTime().nullable()();
   TextColumn get repeat => text().withDefault(const Constant('none'))();
+  DateTimeColumn get completedAt => dateTime().nullable()();
 }
 
 @DataClassName('SettingRow')
@@ -29,6 +30,22 @@ class Settings extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
+  /// 1: the first version. 2: `completed_at` on tasks.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(todos, todos.completedAt);
+        // Tasks that are already done were completed when they were last
+        // changed, which is the best guess there is.
+        await customStatement(
+          'UPDATE todos SET completed_at = updated_at WHERE is_done = 1',
+        );
+      }
+    },
+  );
 }

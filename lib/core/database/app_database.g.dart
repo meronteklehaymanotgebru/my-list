@@ -122,6 +122,17 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant('none'),
   );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
+    'completed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -134,6 +145,7 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
     updatedAt,
     dueDate,
     repeat,
+    completedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -212,6 +224,15 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
         repeat.isAcceptableOrUnknown(data['repeat']!, _repeatMeta),
       );
     }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -261,6 +282,10 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
         DriftSqlType.string,
         data['${effectivePrefix}repeat'],
       )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}completed_at'],
+      ),
     );
   }
 
@@ -281,6 +306,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
   final DateTime updatedAt;
   final DateTime? dueDate;
   final String repeat;
+  final DateTime? completedAt;
   const TodoRow({
     required this.id,
     required this.title,
@@ -292,6 +318,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
     required this.updatedAt,
     this.dueDate,
     required this.repeat,
+    this.completedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -308,6 +335,9 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
       map['due_date'] = Variable<DateTime>(dueDate);
     }
     map['repeat'] = Variable<String>(repeat);
+    if (!nullToAbsent || completedAt != null) {
+      map['completed_at'] = Variable<DateTime>(completedAt);
+    }
     return map;
   }
 
@@ -325,6 +355,9 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
           ? const Value.absent()
           : Value(dueDate),
       repeat: Value(repeat),
+      completedAt: completedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedAt),
     );
   }
 
@@ -344,6 +377,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       dueDate: serializer.fromJson<DateTime?>(json['dueDate']),
       repeat: serializer.fromJson<String>(json['repeat']),
+      completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
     );
   }
   @override
@@ -360,6 +394,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'dueDate': serializer.toJson<DateTime?>(dueDate),
       'repeat': serializer.toJson<String>(repeat),
+      'completedAt': serializer.toJson<DateTime?>(completedAt),
     };
   }
 
@@ -374,6 +409,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
     DateTime? updatedAt,
     Value<DateTime?> dueDate = const Value.absent(),
     String? repeat,
+    Value<DateTime?> completedAt = const Value.absent(),
   }) => TodoRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -385,6 +421,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
     updatedAt: updatedAt ?? this.updatedAt,
     dueDate: dueDate.present ? dueDate.value : this.dueDate,
     repeat: repeat ?? this.repeat,
+    completedAt: completedAt.present ? completedAt.value : this.completedAt,
   );
   TodoRow copyWithCompanion(TodosCompanion data) {
     return TodoRow(
@@ -398,6 +435,9 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
       repeat: data.repeat.present ? data.repeat.value : this.repeat,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
     );
   }
 
@@ -413,7 +453,8 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('dueDate: $dueDate, ')
-          ..write('repeat: $repeat')
+          ..write('repeat: $repeat, ')
+          ..write('completedAt: $completedAt')
           ..write(')'))
         .toString();
   }
@@ -430,6 +471,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
     updatedAt,
     dueDate,
     repeat,
+    completedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -444,7 +486,8 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.dueDate == this.dueDate &&
-          other.repeat == this.repeat);
+          other.repeat == this.repeat &&
+          other.completedAt == this.completedAt);
 }
 
 class TodosCompanion extends UpdateCompanion<TodoRow> {
@@ -458,6 +501,7 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
   final Value<DateTime> updatedAt;
   final Value<DateTime?> dueDate;
   final Value<String> repeat;
+  final Value<DateTime?> completedAt;
   const TodosCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -469,6 +513,7 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
     this.updatedAt = const Value.absent(),
     this.dueDate = const Value.absent(),
     this.repeat = const Value.absent(),
+    this.completedAt = const Value.absent(),
   });
   TodosCompanion.insert({
     this.id = const Value.absent(),
@@ -481,6 +526,7 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
     required DateTime updatedAt,
     this.dueDate = const Value.absent(),
     this.repeat = const Value.absent(),
+    this.completedAt = const Value.absent(),
   }) : title = Value(title),
        position = Value(position),
        createdAt = Value(createdAt),
@@ -496,6 +542,7 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? dueDate,
     Expression<String>? repeat,
+    Expression<DateTime>? completedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -508,6 +555,7 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
       if (updatedAt != null) 'updated_at': updatedAt,
       if (dueDate != null) 'due_date': dueDate,
       if (repeat != null) 'repeat': repeat,
+      if (completedAt != null) 'completed_at': completedAt,
     });
   }
 
@@ -522,6 +570,7 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
     Value<DateTime>? updatedAt,
     Value<DateTime?>? dueDate,
     Value<String>? repeat,
+    Value<DateTime?>? completedAt,
   }) {
     return TodosCompanion(
       id: id ?? this.id,
@@ -534,6 +583,7 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
       updatedAt: updatedAt ?? this.updatedAt,
       dueDate: dueDate ?? this.dueDate,
       repeat: repeat ?? this.repeat,
+      completedAt: completedAt ?? this.completedAt,
     );
   }
 
@@ -570,6 +620,9 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
     if (repeat.present) {
       map['repeat'] = Variable<String>(repeat.value);
     }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<DateTime>(completedAt.value);
+    }
     return map;
   }
 
@@ -585,7 +638,8 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('dueDate: $dueDate, ')
-          ..write('repeat: $repeat')
+          ..write('repeat: $repeat, ')
+          ..write('completedAt: $completedAt')
           ..write(')'))
         .toString();
   }
@@ -822,6 +876,7 @@ typedef $$TodosTableCreateCompanionBuilder = TodosCompanion Function({
   required DateTime updatedAt,
   Value<DateTime?> dueDate,
   Value<String> repeat,
+  Value<DateTime?> completedAt,
 });
 typedef $$TodosTableUpdateCompanionBuilder = TodosCompanion Function({
   Value<int> id,
@@ -834,6 +889,7 @@ typedef $$TodosTableUpdateCompanionBuilder = TodosCompanion Function({
   Value<DateTime> updatedAt,
   Value<DateTime?> dueDate,
   Value<String> repeat,
+  Value<DateTime?> completedAt,
 });
 
 class $$TodosTableFilterComposer extends Composer<_$AppDatabase, $TodosTable> {
@@ -891,6 +947,11 @@ class $$TodosTableFilterComposer extends Composer<_$AppDatabase, $TodosTable> {
 
   ColumnFilters<String> get repeat => $composableBuilder(
     column: $table.repeat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -953,6 +1014,11 @@ class $$TodosTableOrderingComposer
     column: $table.repeat,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TodosTableAnnotationComposer
@@ -993,6 +1059,11 @@ class $$TodosTableAnnotationComposer
 
   GeneratedColumn<String> get repeat =>
       $composableBuilder(column: $table.repeat, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
 }
 
 class $$TodosTableTableManager
@@ -1033,6 +1104,7 @@ class $$TodosTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> dueDate = const Value.absent(),
                 Value<String> repeat = const Value.absent(),
+                Value<DateTime?> completedAt = const Value.absent(),
               }) => TodosCompanion(
                 id: id,
                 title: title,
@@ -1044,6 +1116,7 @@ class $$TodosTableTableManager
                 updatedAt: updatedAt,
                 dueDate: dueDate,
                 repeat: repeat,
+                completedAt: completedAt,
               ),
           createCompanionCallback:
               ({
@@ -1057,6 +1130,7 @@ class $$TodosTableTableManager
                 required DateTime updatedAt,
                 Value<DateTime?> dueDate = const Value.absent(),
                 Value<String> repeat = const Value.absent(),
+                Value<DateTime?> completedAt = const Value.absent(),
               }) => TodosCompanion.insert(
                 id: id,
                 title: title,
@@ -1068,6 +1142,7 @@ class $$TodosTableTableManager
                 updatedAt: updatedAt,
                 dueDate: dueDate,
                 repeat: repeat,
+                completedAt: completedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(

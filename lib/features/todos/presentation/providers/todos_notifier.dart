@@ -82,12 +82,19 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     );
   }
 
+  /// Ticks or unticks a task. A repeating task stays open and moves to its next
+  /// date; the returned date is that next date, or null for any other task.
+  /// Either way, ticking records when it was completed.
   Future<DateTime?> toggle(Todo todo) async {
     final next = todo.isDone ? null : todo.nextDue(ref.read(todayProvider));
+    final ticking = next != null || !todo.isDone;
     final saved = await _replace(
-      next == null
-          ? todo.copyWith(isDone: !todo.isDone)
-          : todo.copyWith(dueDate: next),
+      todo.copyWith(
+        isDone: next == null ? !todo.isDone : null,
+        dueDate: next,
+        completedAt: ticking ? _now() : null,
+        clearCompletedAt: !ticking,
+      ),
       "Couldn't update the task. It is as it was.",
     );
     return saved ? next : null;

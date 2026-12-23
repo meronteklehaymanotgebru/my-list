@@ -156,5 +156,92 @@ void main() {
       expect(todo.copyWith(isDone: true).repeat, Repeat.weekly);
       expect(todo.copyWith(repeat: Repeat.none).repeat, Repeat.none);
     });
+
+    group('completed', () {
+      final today = DateTime(2026, 12, 22, 14, 30);
+      final morning = DateTime(2026, 12, 22, 8, 0);
+      Todo task({
+        DateTime? due,
+        bool done = false,
+        DateTime? completedAt,
+        Repeat repeat = Repeat.none,
+      }) => Todo(
+        id: 1,
+        title: 'x',
+        createdAt: t0,
+        updatedAt: t0,
+        dueDate: due,
+        isDone: done,
+        completedAt: completedAt,
+        repeat: repeat,
+      );
+
+      test('copyWith can set, keep and clear when it was completed', () {
+        final done = task().copyWith(completedAt: morning);
+        expect(done.completedAt, morning);
+        expect(done.copyWith(title: 'y').completedAt, morning);
+        expect(done.copyWith(clearCompletedAt: true).completedAt, isNull);
+      });
+
+      test('completedOn compares days, not times', () {
+        final done = task(completedAt: morning);
+        expect(done.completedOn(today), isTrue);
+        expect(done.completedOn(DateTime(2026, 12, 21, 23, 59)), isFalse);
+        expect(task().completedOn(today), isFalse);
+      });
+
+      test('a task due today is in today plan, done or not', () {
+        expect(task(due: DateTime(2026, 12, 22)).isPlannedFor(today), isTrue);
+        expect(task(due: DateTime(2026, 12, 23)).isPlannedFor(today), isFalse);
+        expect(task().isPlannedFor(today), isFalse);
+      });
+
+      test(
+        'a ticked repeating task stays in today plan and counts as done',
+        () {
+          final ticked = task(
+            due: DateTime(2026, 12, 23),
+            completedAt: morning,
+            repeat: Repeat.daily,
+          );
+          expect(ticked.isPlannedFor(today), isTrue);
+          expect(ticked.isDoneFor(today), isTrue);
+        },
+      );
+
+      test('an overdue task ticked today counts as done today', () {
+        final ticked = task(
+          due: DateTime(2026, 12, 20),
+          done: true,
+          completedAt: morning,
+        );
+        expect(ticked.isPlannedFor(today), isTrue);
+        expect(ticked.isDoneFor(today), isTrue);
+      });
+
+      test(
+        'done and due today counts as done, even with no completion time',
+        () {
+          final old = task(due: DateTime(2026, 12, 22), done: true);
+          expect(old.isDoneFor(today), isTrue);
+        },
+      );
+
+      test('due today and still open is planned but not done', () {
+        final open = task(due: DateTime(2026, 12, 22));
+        expect(open.isPlannedFor(today), isTrue);
+        expect(open.isDoneFor(today), isFalse);
+      });
+
+      test('done on another day does not count for today', () {
+        final other = task(
+          due: DateTime(2026, 12, 20),
+          done: true,
+          completedAt: DateTime(2026, 12, 21, 9),
+        );
+        expect(other.isPlannedFor(today), isFalse);
+        expect(other.isDoneFor(today), isFalse);
+      });
+    });
   });
 }

@@ -13,6 +13,7 @@ class Todo {
     this.position = 0,
     this.dueDate,
     this.repeat = Repeat.none,
+    this.completedAt,
   });
 
   final int id;
@@ -32,6 +33,31 @@ class Todo {
   final DateTime? dueDate;
 
   final Repeat repeat;
+
+  /// When it was last ticked as complete. A repeating task stays open and moves
+  /// to its next date when ticked, so this is how "done today" is remembered.
+  /// Null if it was never completed, or if a plain task was unticked again.
+  final DateTime? completedAt;
+
+  /// Whether it was completed on [day].
+  bool completedOn(DateTime day) {
+    final at = completedAt;
+    return at != null && isSameDay(at, day);
+  }
+
+  /// Part of [day]'s plan: due that day, or completed that day (so ticking a
+  /// repeating task does not make it vanish from the day's count).
+  bool isPlannedFor(DateTime day) {
+    final due = dueDate;
+    return (due != null && isSameDay(due, day)) || completedOn(day);
+  }
+
+  /// Planned for [day] and finished: completed that day, or done and due then.
+  bool isDoneFor(DateTime day) {
+    final due = dueDate;
+    return isPlannedFor(day) &&
+        (completedOn(day) || (isDone && due != null && isSameDay(due, day)));
+  }
 
   bool isOverdue(DateTime today) {
     final due = dueDate;
@@ -58,7 +84,8 @@ class Todo {
   }
 
   /// A copy with some fields changed. A null argument keeps the old value; use
-  /// `clearDueDate: true` to remove the due date.
+  /// `clearDueDate: true` to remove the due date, `clearCompletedAt: true` to
+  /// forget when it was completed.
   Todo copyWith({
     String? title,
     DateTime? updatedAt,
@@ -68,7 +95,9 @@ class Todo {
     int? position,
     DateTime? dueDate,
     Repeat? repeat,
+    DateTime? completedAt,
     bool clearDueDate = false,
+    bool clearCompletedAt = false,
   }) {
     return Todo(
       id: id,
@@ -81,6 +110,7 @@ class Todo {
       position: position ?? this.position,
       dueDate: clearDueDate ? null : dueDate ?? this.dueDate,
       repeat: repeat ?? this.repeat,
+      completedAt: clearCompletedAt ? null : completedAt ?? this.completedAt,
     );
   }
 

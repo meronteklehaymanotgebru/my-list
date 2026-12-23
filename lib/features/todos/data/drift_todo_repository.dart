@@ -120,6 +120,7 @@ Todo _toTodo(TodoRow row) => Todo(
   position: row.position,
   dueDate: row.dueDate,
   repeat: Repeat.values.asNameMap()[row.repeat] ?? Repeat.none,
+  completedAt: row.completedAt,
 );
 
 TodosCompanion _toCompanion(Todo todo) => TodosCompanion(
@@ -132,4 +133,5 @@ TodosCompanion _toCompanion(Todo todo) => TodosCompanion(
   updatedAt: Value(todo.updatedAt),
   dueDate: Value(todo.dueDate),
   repeat: Value(todo.repeat.name),
+  completedAt: Value(todo.completedAt),
 );
