@@ -28,12 +28,17 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  # Patrick Hand, the handwriting font. Bundled, so it works offline.
+  # Patrick Hand (task text) and Nunito (headings). Bundled, so they work
+  # offline. Nunito is one variable font: the weight is set per style.
   fonts:
     - family: PatrickHand
       fonts:
         - asset: assets/fonts/PatrickHand-Regular.ttf
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-Variable.ttf
 
-  # The font's licence (SIL Open Font License 1.1) travels with the app.
+  # The fonts' licences (SIL Open Font License 1.1) travel with the app.
   assets:
     - assets/fonts/OFL.txt
+    - assets/fonts/Nunito-OFL.txt

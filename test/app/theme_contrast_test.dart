@@ -79,8 +79,42 @@ void main() {
       });
 
       test('the task box border is faint but still visible', () {
-        final ratio = contrastRatio(c.outlineVariant, c.surface);
+        final ratio = contrastRatio(c.outlineVariant, c.surfaceContainerLow);
         expect(ratio, inInclusiveRange(1.2, 2.5));
+      });
+
+      test('text is readable on the soft cards, the hero card and amber', () {
+        expectText('on mist', c.onSecondaryContainer, c.secondaryContainer);
+        expectText('hint on mist', c.onSurfaceVariant, c.secondaryContainer);
+        expectText('on peach', c.onTertiaryContainer, c.tertiaryContainer);
+        expectText('hint on peach', c.onSurfaceVariant, c.tertiaryContainer);
+        expectText('on hero card', c.onPrimaryContainer, c.primaryContainer);
+        expectText('on an amber button', c.onSecondary, c.secondary);
+      });
+
+      test('the bottom bar and its open tab are clear', () {
+        expectText('label', c.onSurface, c.surfaceContainer);
+        expectText('closed tab label', c.onSurfaceVariant, c.surfaceContainer);
+        // The icon on the filled pill, and the pill on the bar (3:1).
+        expect(contrastRatio(c.onPrimary, c.primary), greaterThanOrEqualTo(3));
+        expect(
+          contrastRatio(c.primary, c.surfaceContainer),
+          greaterThanOrEqualTo(3),
+        );
+        expect(
+          contrastRatio(c.onSurfaceVariant, c.surfaceContainer),
+          greaterThanOrEqualTo(3),
+        );
+      });
+
+      test('borders of controls and the checkbox edge are clear (3:1)', () {
+        for (final background in [
+          c.surface,
+          c.surfaceContainerLow,
+          c.surfaceContainerHigh,
+        ]) {
+          expect(contrastRatio(c.outline, background), greaterThanOrEqualTo(3));
+        }
       });
     });
   }
