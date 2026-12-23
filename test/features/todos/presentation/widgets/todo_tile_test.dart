@@ -36,9 +36,17 @@ Future<void> _pump(WidgetTester tester, Todo todo, ThemeData theme) async {
   );
 }
 
-/// The colour of the bar on the left edge of the row.
+/// The colour of the bar on the left edge of the row, as painted right now
+/// (so halfway through a fade it is a mix).
 Color _bar(WidgetTester tester) {
-  final box = tester.widget<DecoratedBox>(find.byKey(const Key('accent-bar')));
+  final box = tester.widget<DecoratedBox>(
+    find
+        .descendant(
+          of: find.byKey(const Key('accent-bar')),
+          matching: find.byType(DecoratedBox),
+        )
+        .first,
+  );
   final border = (box.decoration as BoxDecoration).border! as Border;
   return border.left.color;
 }
@@ -102,5 +110,39 @@ void main() {
 
     expect(find.text('Overdue: 20 Dec'), findsOneWidget);
     expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+  });
+
+  group('ticking a task', () {
+    Future<void> tick(WidgetTester tester) async {
+      await _pump(tester, _todo(), AppTheme.light);
+      await _pump(tester, _todo(isDone: true), AppTheme.light);
+      await tester.pump();
+    }
+
+    testWidgets('fades the bar to grey, not all at once', (tester) async {
+      await tick(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+      final colors = AppTheme.light.colorScheme;
+
+      expect(_bar(tester), isNot(colors.outlineVariant));
+      expect(_bar(tester), isNot(colors.primary));
+
+      await tester.pumpAndSettle();
+      expect(_bar(tester), colors.outlineVariant);
+    });
+
+    testWidgets('changes at once when the phone removes animations', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+
+      await tick(tester);
+
+      expect(_bar(tester), AppTheme.light.colorScheme.outlineVariant);
+    });
   });
 }

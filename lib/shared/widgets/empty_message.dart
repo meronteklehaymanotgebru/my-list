@@ -32,7 +32,16 @@ class EmptyMessage extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 64, color: colors.primary),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: colors.secondaryContainer,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(Spacing.lg),
+                      child: Icon(icon, size: 48, color: colors.primary),
+                    ),
+                  ),
                   const SizedBox(height: Spacing.md),
                   Text(title, style: textTheme.titleMedium),
                   const SizedBox(height: Spacing.sm),

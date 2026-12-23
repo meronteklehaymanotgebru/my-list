@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/corners.dart';
 import '../../../../core/date_format.dart';
+import '../../../../core/motion.dart';
 import '../../../../core/spacing.dart';
 import '../../../../core/star_color.dart';
 import '../../domain/repeat.dart';
@@ -32,7 +34,7 @@ class TodoTile extends StatelessWidget {
   final int? reorderIndex;
 
   static const double _controlSize = 48;
-  static const _radius = BorderRadius.all(Radius.circular(Spacing.sm));
+  static const _radius = BorderRadius.all(Radius.circular(Corners.md));
 
   static const double _titleSize = 20;
   static const double _noteSize = 18;
@@ -96,7 +98,11 @@ class TodoTile extends StatelessWidget {
             child: Icon(Icons.delete_outline, color: colors.onErrorContainer),
           ),
           child: Material(
-            color: colors.surface,
+            // A done task sits flat on the screen colour; the others are
+            // raised a little. The change fades in (and not at all when the
+            // phone has animations turned off).
+            color: todo.isDone ? colors.surface : colors.surfaceContainerLow,
+            animationDuration: motionDuration(context, shortMotion),
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: _radius,
@@ -104,8 +110,9 @@ class TodoTile extends StatelessWidget {
             ),
             child: InkWell(
               onTap: onEdit,
-              child: DecoratedBox(
+              child: AnimatedContainer(
                 key: const Key('accent-bar'),
+                duration: motionDuration(context, shortMotion),
                 decoration: BoxDecoration(
                   border: Border(
                     left: BorderSide(

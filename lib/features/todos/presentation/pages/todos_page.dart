@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/clock.dart';
+import '../../../../core/motion.dart';
 import '../../../../core/spacing.dart';
 import '../../../../shared/widgets/empty_message.dart';
 import '../../domain/todo.dart';
@@ -35,7 +36,7 @@ class _TodosPageState extends ConsumerState<TodosPage> {
     if (!_scrollController.hasClients) return;
     _scrollController.animateTo(
       0,
-      duration: const Duration(milliseconds: 250),
+      duration: motionDuration(context, shortMotion),
       curve: Curves.easeOut,
     );
   }

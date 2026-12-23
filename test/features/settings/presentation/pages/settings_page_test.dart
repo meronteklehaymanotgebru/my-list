@@ -45,5 +45,30 @@ void main() {
       expect(find.text('row 19'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('has peach then mist cards, and they follow the theme when it '
+        'changes while the page is open', (tester) async {
+      Future<void> pumpWith(ThemeMode mode) => tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: mode,
+          home: const SettingsPage(sections: [Text('first'), Text('second')]),
+        ),
+      );
+      List<Color?> cardColors() => [
+        for (final card in tester.widgetList<Card>(find.byType(Card)))
+          card.color,
+      ];
+
+      await pumpWith(ThemeMode.light);
+      final light = AppTheme.light.colorScheme;
+      expect(cardColors(), [light.tertiaryContainer, light.secondaryContainer]);
+
+      await pumpWith(ThemeMode.dark);
+      await tester.pumpAndSettle();
+      final dark = AppTheme.dark.colorScheme;
+      expect(cardColors(), [dark.tertiaryContainer, dark.secondaryContainer]);
+    });
   });
 }

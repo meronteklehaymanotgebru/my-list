@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/clock.dart';
+import '../../../../core/corners.dart';
 import '../../../../core/date_format.dart';
 import '../../../../core/dates.dart';
 import '../../../../core/spacing.dart';
@@ -34,18 +35,36 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           SliverToBoxAdapter(
             child: Column(
               children: [
-                CalendarMonth(
-                  today: today,
-                  focusedDay: _focusedDay,
-                  selectedDay: selected,
-                  hasTasks: (day) => byDay.containsKey(dateOnly(day)),
-                  onDaySelected: (day) {
-                    ref.read(selectedDayProvider.notifier).select(day);
-                    setState(() => _focusedDay = day);
-                  },
-                  onPageChanged: (day) => _focusedDay = day,
+                Padding(
+                  padding: const EdgeInsets.all(Spacing.md),
+                  child: Card(
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    elevation: 0,
+                    margin: EdgeInsets.zero,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: const BorderRadius.all(
+                        Radius.circular(Corners.lg),
+                      ),
+                      side: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: Spacing.sm),
+                      child: CalendarMonth(
+                        today: today,
+                        focusedDay: _focusedDay,
+                        selectedDay: selected,
+                        hasTasks: (day) => byDay.containsKey(dateOnly(day)),
+                        onDaySelected: (day) {
+                          ref.read(selectedDayProvider.notifier).select(day);
+                          setState(() => _focusedDay = day);
+                        },
+                        onPageChanged: (day) => _focusedDay = day,
+                      ),
+                    ),
+                  ),
                 ),
-                const Divider(height: 1),
                 _SelectedDayHeader(day: selected, today: today),
               ],
             ),
