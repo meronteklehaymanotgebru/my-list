@@ -79,13 +79,11 @@ A month view (with the `table_calendar` package). A dot marks every day that has
 
 <br clear="right">
 
-### Side menu and theme
+### Footer bar, Settings and theme
 
-<img src="docs/images/drawer.png" width="220" align="right" alt="The side menu with task progress, Tasks, Calendar and a Dark mode switch">
+A bottom bar with four tabs: **Home**, **Tasks**, **Calendar** and **Settings**. Each tab keeps its own place (the Tasks list stays scrolled where you left it, and a search stays typed), and the bar hides while the keyboard is open. The phone's Back button goes to Home first, then leaves the app. Home is a placeholder for now (the bell and the + button are there); the dashboard comes in stage 3a-3. The urgent list opens over the bar, and Back returns to the tab you came from.
 
-The hamburger opens the side menu: a progress line (`3 of 17 tasks done`, from all your tasks whatever filter is on), **Tasks**, **Calendar**, and a **Dark mode** switch. The menu stays open when you flip the switch, so you see the app change behind it. The sun turns into a moon, so the state is not shown by the switch alone. The app starts on Light the first time, and then on whichever you picked last: the choice is saved.
-
-<br clear="right">
+**Settings** shows the progress line (`3 of 17 tasks done`, from all your tasks whatever filter is on) and the **Dark mode** switch. The sun turns into a moon, so the state is not shown by the switch alone. The app starts on Light the first time, and then on whichever you picked last: the choice is saved.
 
 ### When something cannot be saved
 
@@ -122,7 +120,7 @@ Checks:
 
 ```bash
 flutter analyze        # static analysis, should say "No issues found"
-flutter test           # runs all 328 tests
+flutter test           # runs all 336 tests
 dart format lib test   # formatting
 ```
 
@@ -144,8 +142,10 @@ lib/
       presentation/          # Riverpod providers, the Tasks page, widgets, dialogs
     calendar/                # month view, built on the todos data
     notifications/           # the urgent bell and the Urgent tasks page
+    home/                    # the Home tab (a placeholder for now)
+    settings/                # the Settings tab (a page that the router fills)
     theme/                   # the Light/Dark choice (saved) and the Dark mode switch
-  shared/widgets/            # widgets used by several features (side menu, empty message, save-error messages)
+  shared/widgets/            # widgets used by several features (footer bar, empty message, save-error messages)
 test/                        # mirrors lib/
 ```
 
@@ -154,7 +154,7 @@ The rules that keep it tidy:
 - **Presentation only knows the `TodoRepository` interface**, never the concrete class. `main.dart` is the only file that creates `DriftTodoRepository`, which is how the in-memory version was swapped for the database without touching a screen.
 - **State lives in Riverpod providers**, not inside `build()`. `TodosNotifier` holds the full task list and every change; other providers derive from it (filtered list, counts, urgent tasks, calendar days).
 - **Updates are optimistic:** the list on screen changes first, then the change is saved. If saving fails, the list goes back to what is saved and a `SaveError` is reported; one `SaveErrorListener` around the app shows it as a snackbar on any page.
-- **One-way dependencies:** `calendar` and `notifications` use `todos`, never the other way round. The router hands the bell to the Tasks page (`TodosPage(extraActions: [UrgentBell()])`) and fills the side menu (`AppDrawer(header: TaskProgress(), footer: DarkModeSwitch())`), so `todos` does not import `notifications` or `theme`, and `shared` imports no feature.
+- **One-way dependencies:** `calendar` and `notifications` use `todos`, never the other way round. The router hands the bell to the Tasks page (`TodosPage(extraActions: [UrgentBell()])`) and fills the Settings tab (`SettingsPage(sections: [TaskProgress(), DarkModeSwitch()])`), so `todos` does not import `notifications` or `theme`, and `shared` imports no feature.
 - **Time is injected.** A `clockProvider` gives "now", so tests can freeze the date (overdue, urgent and calendar logic are all tested this way).
 - **Colours are named in one file** (`lib/app/theme.dart`). Widgets read them from the theme.
 
@@ -183,10 +183,10 @@ The handwriting font (Patrick Hand) is a bundled asset, not a package. Date form
 
 ## Tests
 
-328 tests in `test/`, mirroring `lib/`:
+336 tests in `test/`, mirroring `lib/`:
 
 - **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent), the notifier (add and edit go to the top, a new task and a saved edit are each saved in one step, reorder, undo, "last edited" times, rolling back when a save fails), filters, search, sort, calendar grouping, date formatting.
-- **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, filters and sort, the urgent bell, the calendar, the Dark mode switch, the side menu, and the error messages (with a storage that is told to fail).
+- **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, filters and sort, the urgent bell, the calendar, the Dark mode switch, the footer bar and its tabs, and the error messages (with a storage that is told to fail).
 - **Layout and accessibility tests:** touch-target sizes, aligned controls, contrast ratios in both themes, spoken labels, and scrolling with 50+ tasks on small and sideways screens.
 
 The repository tests are written once and run against both the in-memory fake and the Drift version, and a few more tests close and reopen a real database file to prove the data is still there.
@@ -202,7 +202,7 @@ These are the official docs and standards behind each part of the app. Start her
 - [Flutter documentation](https://docs.flutter.dev) and the [Dart language guide](https://dart.dev/language)
 - [Theming a Flutter app](https://docs.flutter.dev/cookbook/design/themes) and [`ColorScheme.fromSeed`](https://api.flutter.dev/flutter/material/ColorScheme/ColorScheme.fromSeed.html)
 - [`ThemeExtension`](https://api.flutter.dev/flutter/material/ThemeExtension-class.html) (the star colour)
-- [Navigation in Flutter](https://docs.flutter.dev/ui/navigation) and [`NavigationDrawer`](https://api.flutter.dev/flutter/material/NavigationDrawer-class.html)
+- [Navigation in Flutter](https://docs.flutter.dev/ui/navigation) and [`NavigationBar`](https://api.flutter.dev/flutter/material/NavigationBar-class.html), and go_router's [`StatefulShellRoute`](https://pub.dev/documentation/go_router/latest/go_router/StatefulShellRoute-class.html)
 - [`ReorderableListView`](https://api.flutter.dev/flutter/material/ReorderableListView-class.html) (drag to reorder), [`Dismissible`](https://api.flutter.dev/flutter/widgets/Dismissible-class.html) (swipe to delete), [`FloatingActionButton`](https://api.flutter.dev/flutter/material/FloatingActionButton-class.html), [`Badge`](https://api.flutter.dev/flutter/material/Badge-class.html)
 - [Slivers and `CustomScrollView`](https://docs.flutter.dev/ui/layout/scrolling/slivers) (the scrolling Calendar page)
 - [Adaptive and responsive design](https://docs.flutter.dev/ui/layout/adaptive-responsive)
@@ -243,5 +243,6 @@ These are the official docs and standards behind each part of the app. Start her
 - [x] Phase 2a (review feedback): urgent bell, scrolling on every page, yellow stars, a **+** button instead of the quick-add field, one "Filter and sort" sheet instead of filter chips, and an "Are you sure?" step before deleting from the edit dialog.
 - [x] Before saving: a **Due date** sort and **repeating tasks**, added now because they change the task data.
 - [x] Phase 2b: tasks and the Light or Dark choice are saved on the device with Drift. Only the data layer changed (plus one small change to the theme provider, which now reads and saves the choice). The sample tasks were removed.
-- [x] After that: scroll to the top after adding, an error message and rollback for every failed save, a **Dark mode** switch in the side menu instead of a Theme page, task progress in the menu, a colour bar on each row, and "Today" or "Yesterday" in "Last edit".
-- Not planned: login, a backend or sync, system or push notifications.
+- [x] After that: scroll to the top after adding, an error message and rollback for every failed save, a **Dark mode** switch instead of a Theme page, task progress, a colour bar on each row, and "Today" or "Yesterday" in "Last edit".
+- [x] Phase 3a-1: a footer bar (Home, Tasks, Calendar, Settings) instead of the side menu; Settings holds the progress and the Dark mode switch; Home is a placeholder. (The screenshots above still show the old side-menu look and will be retaken after the visual refresh in 3a-2.)
+- Next: visual refresh and app icon, the Home dashboard, a full-screen editor, subtasks, then accounts, sync and push notifications.
