@@ -1,4 +1,4 @@
-package com.example.todo_list
+package com.mylist.app
 
 import io.flutter.embedding.android.FlutterActivity
 
