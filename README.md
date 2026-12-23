@@ -70,6 +70,18 @@ Sync itself comes later (accounts, then the sync engine). This stage only prepar
 - **An outbox table, `pending_changes`** (`change_id`, `task_id`, `op`, `created_at`): the list of changes the server has not confirmed yet. It exists and is empty; the sync stage will fill it.
 - **A fix:** "today" used to be read once and cached. See the clock note under Architecture.
 
+### Accounts (optional)
+
+The app works fully without an account. In **Settings**, the Account card offers **Log in** and **Create account**; once logged in it shows your name and email and a **Log out** button. This stage only does accounts: nothing is synced yet.
+
+- **Create account:** name (up to 100 characters), email and a password of at least 8 characters. **Log in:** email and password. Both pages have a back arrow, check the fields before asking the server, show the server's own message under the right field (for example a wrong password is a 422 on the email field, as the API contract says), and turn the button into a spinner while waiting so it cannot send twice.
+- **The token** is kept with `flutter_secure_storage` (encrypted with a key in the Android Keystore), never in Drift or plain preferences. Android's automatic cloud backup is switched off for the app (`allowBackup="false"`), because the package says a restored backup cannot be decrypted. That also means the task database is not backed up to Google Drive; syncing with the server will cover that later.
+- **Every request** goes through one Dio client with an interceptor that adds `Authorization: Bearer <token>`.
+- **A 401** on a request that carried a token means the token is wrong or revoked: the app forgets the login and opens the login page with the note "Your session ended. Please log in again." A wrong password is not a 401 (the API sends 422), so it never causes this.
+- **At start** the saved login is shown at once, with no waiting for the network, and the app asks `GET /me` in the background (a 401 there logs out; being offline changes nothing).
+- **Log out** forgets the login on the phone straight away and then asks the server to revoke that token. If the phone is offline the token stays valid on the server but is gone from the phone.
+- **Errors** are read by `code`, never by the message text: no connection, too many tries (it says how many seconds to wait, from `Retry-After`), and server errors each have a friendly sentence.
+
 ### Repeating tasks
 
 On the editor page, once a task has a due date, a **Repeat** menu offers Never, Every day, Every week, Every month and Every year. The row says so in words: `Due 22 Dec · Every day`.
@@ -158,6 +170,15 @@ flutter pub get
 flutter run            # pick your emulator or phone when asked
 ```
 
+That runs the app with **no accounts** (tasks only on the phone). To try accounts you also need the API (the separate `my-list-api` project) and its address:
+
+```bash
+# in my-list-api:  php artisan serve --host=127.0.0.1 --port=8000
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
+```
+
+`10.0.2.2` is how the Android emulator reaches the computer it runs on. The address is never written in the code. A build without `API_BASE_URL` shows "Accounts are off in this build" in Settings. Plain `http://` works in **debug** builds only (a network security config that lives in `android/app/src/debug/`); a release build accepts HTTPS only.
+
 The database has a version number (`schemaVersion`, now **4**). When a phone has an older file, Drift runs a migration in `app_database.dart` that keeps the tasks (version 2 adds `completed_at`, and gives tasks that are already done the time of their last edit; version 3 adds the `subtasks` column, empty for old tasks; version 4 is described below). Migration tests build version 1, 2 and 3 files by hand and check that nothing is lost.
 
 The generated database file `app_database.g.dart` is committed. If you change the tables in `lib/core/database/app_database.dart`, regenerate it with:
@@ -170,7 +191,7 @@ Checks:
 
 ```bash
 flutter analyze        # static analysis, should say "No issues found"
-flutter test           # runs all 532 tests
+flutter test           # runs all 595 tests
 dart format lib test   # formatting
 ```
 
@@ -184,7 +205,7 @@ The code is **feature-first**, and inside each feature it is split into layers.
 lib/
   main.dart                  # starts the app; the one place that picks the storage
   app/                       # app widget, router (go_router), theme
-  core/                      # small shared helpers (spacing, corners, motion, clock, dates, routes, ids, save errors) and the database
+  core/                      # small shared helpers (spacing, corners, motion, clock, dates, routes, ids, save errors), the database and network/ (the Dio client, API errors)
   features/
     todos/
       domain/                # pure Dart: Todo, TodoRepository (interface)
@@ -194,6 +215,7 @@ lib/
     notifications/           # the urgent bell and the Urgent tasks page
     home/                    # the Home tab: progress card, week strip, today's schedule
     task_editor/             # the full-screen add and edit page, with the subtasks section
+    auth/                    # accounts: login and register pages, the token store, the Account card
     settings/                # the Settings tab (a page that the router fills)
     theme/                   # the Light/Dark choice (saved) and the Dark mode switch
   shared/widgets/            # widgets used by several features (footer bar, app mark, empty message, save-error messages, the clock ticker)
@@ -220,6 +242,8 @@ The rules that keep it tidy:
 | [`path_provider`](https://pub.dev/packages/path_provider) | 2.1.7 | Finds the app's private folder where the database file lives |
 | [`drift_dev`](https://pub.dev/packages/drift_dev) and [`build_runner`](https://pub.dev/packages/build_runner) | 2.36.0 and 2.17.2 | Generate the database code (dev only) |
 | [`flutter_lints`](https://pub.dev/packages/flutter_lints) | 6.0.0 | Recommended lint rules (dev only) |
+| [`dio`](https://pub.dev/packages/dio) | 5.11.1 | The HTTP client for the API, with an interceptor that adds the login token and notices a 401 |
+| [`flutter_secure_storage`](https://pub.dev/packages/flutter_secure_storage) | 11.2.0 | Keeps the login token encrypted (Android Keystore). Needs Android 6.0 or newer |
 | [`flutter_launcher_icons`](https://pub.dev/packages/flutter_launcher_icons) | 0.14.4 | Makes the Android app icon (adaptive and themed) from the pictures in `assets/icon/` (dev only) |
 
 The two fonts (Patrick Hand and Nunito) are bundled assets, not packages. Date formatting is written by hand, so `intl` is not a direct dependency. `drift` brings the `sqlite3` package with it, so SQLite itself needs no extra package. Code generation is used for the database only: `riverpod_generator` and `freezed` are deliberately not used.
@@ -237,7 +261,7 @@ The two fonts (Patrick Hand and Nunito) are bundled assets, not packages. Date f
 
 ## Tests
 
-532 tests in `test/`, mirroring `lib/`:
+595 tests in `test/`, mirroring `lib/`:
 
 - **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent, completed on a day), the notifier (add and edit go to the top, a new task and a saved edit are each saved in one step, reorder, undo, "last edited" times, rolling back when a save fails), filters, search, sort, calendar grouping, date formatting.
 - **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, the editor page (Untitled, nothing-to-save, the discard prompt, Undo, a long note with the keyboard open, subtasks: Enter, tick, remove, limits, small screen and large text), filters and sort, the urgent bell, the calendar, the Dark mode switch, the footer bar and its tabs, and the error messages (with a storage that is told to fail).
@@ -292,6 +316,12 @@ These are the official docs and standards behind each part of the app. Start her
 - [About SQLite](https://sqlite.org/about.html)
 - Drift: [Migrations](https://drift.simonbinder.eu/migrations/), [Testing migrations](https://drift.simonbinder.eu/migrations/tests/), [Migration API](https://drift.simonbinder.eu/migrations/api/) and [Testing](https://drift.simonbinder.eu/testing/). My migration test writes the old version-1 tables by hand; Drift also offers generated schema files and a `SchemaVerifier` for that.
 
+**Accounts**
+
+- [dio](https://pub.dev/packages/dio) and [flutter_secure_storage](https://pub.dev/packages/flutter_secure_storage). I read the README and changelog of the exact versions in the downloaded packages (the Android minimum SDK, the backup advice), and did not use the pub.dev pages themselves.
+- The API itself: the sync contract in the project notes and the `my-list-api` README (routes, error shape, 422 for a wrong password).
+- I wrote the Android debug-only network security config and the `allowBackup` setting from what I know of Android; I did **not** open the Android developer pages for them this stage. What I did check: a release build's merged manifest has no `networkSecurityConfig`, and the debug one has it.
+
 ## Licences
 
 - The app code in this repository is a personal practice project.
@@ -313,4 +343,5 @@ These are the official docs and standards behind each part of the app. Start her
 - [x] Phase 3b: the add and edit dialog became a full-screen editor page (title, a note that fills the screen, Undo, Save, discard prompt, "Untitled").
 - [x] Phase 3c: subtasks (a checklist inside a task, stored as one JSON column), with a second migration (2 to 3).
 - [x] Phase 3d: the database is ready for sync (UUID ids, tombstones for deleted tasks, sync columns, the outbox table; migration 3 to 4) and "today" no longer goes stale.
-- Next: accounts, then the sync engine, then push notifications.
+- [x] Phase 3e: accounts (register, log in, log out, token in secure storage, a Dio client, logout on a 401), tried against the real API.
+- Next: the sync engine, then push notifications.
