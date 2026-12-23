@@ -38,7 +38,7 @@ Add, edit, tick, star and delete tasks. Each task is a rounded box with a checkb
 | Tick and star | Drag to reorder | Swipe to delete |
 | :---: | :---: | :---: |
 | <img src="docs/images/tick-star.png" width="220" alt="A ticked task with a strikethrough and a starred task"> | <img src="docs/images/reordered.png" width="220" alt="The list after dragging a task down"> | <img src="docs/images/swipe-undo.png" width="220" alt="Task deleted snackbar with an Undo button"> |
-| A done task is muted **and** struck through. A starred task has a filled yellow star; an unstarred one has an outline. | Drag the handle on the right. Only works on the full list in manual order. | Swipe a task left to delete it. Undo brings it back where it was. |
+| A done task is muted **and** struck through. A starred task has a filled yellow star; an unstarred one has an outline. | Drag the handle on the right. Only works on the full list in manual order. | Swipe a task left to delete it. Undo brings it back where it was. (The task is hidden, not erased: see "Getting ready for sync".) |
 
 - **A new task, and a task you save from the editor, jump to the top** of the list. Ticking, starring and dragging do not move a task, and an edit that changes nothing does not either.
 - **Due date** sorts the earliest first, so overdue tasks lead, and tasks with no date go last.
@@ -58,7 +58,17 @@ A task can hold a checklist. In the editor, **Add subtask** (below the note) add
 - The Undo button in the editor only covers typing in the title and note, not subtasks.
 - If the subtask list is long, it scrolls inside its own box (at most 40% of the page) so the note and the options stay in view.
 
-**How they are stored:** the whole list is **one JSON text column** on the task (`[{"id": ..., "title": ..., "is_done": ...}]`), turned into `Subtask` objects by a Drift type converter. One task stays one row, which will keep sync simple. The trade-off: if two devices edit *different* subtasks of the *same* task, the last save wins for the whole task. Each subtask gets a random UUID from `lib/core/ids.dart` (written by hand, so there is no new package; I will decide about the `uuid` package in the sync stage).
+**How they are stored:** the whole list is **one JSON text column** on the task (`[{"id": ..., "title": ..., "is_done": ...}]`), turned into `Subtask` objects by a Drift type converter. One task stays one row, which will keep sync simple. The trade-off: if two devices edit *different* subtasks of the *same* task, the last save wins for the whole task. Each subtask gets a random UUID from `lib/core/ids.dart` (written by hand, so there is no new package; tasks use the same generator, see below).
+
+### Getting ready for sync
+
+Sync itself comes later (accounts, then the sync engine). This stage only prepared the database, so the later stages do not need another risky change:
+
+- **Task ids are UUIDs** (random text such as `3f2b8c1e-…`, made on the phone by `newId()`), not counting numbers. Two phones can create tasks without ever choosing the same id. The migration rebuilt the `todos` table (SQLite cannot change a column type in place) and gave every existing task a fresh UUID, keeping order and all fields.
+- **Deleting leaves a tombstone.** A deleted task keeps its row with `deleted_at` set and is hidden from every screen. The server will have to be told about the delete, so the row must still exist when sync runs. Undo clears `deleted_at`. Nothing removes old tombstones yet; that comes with sync, once the server has confirmed them.
+- **New columns:** `server_updated_at` (the server's time, kept as text so no microsecond is lost) and `remind_at` (for reminders). Nothing uses them yet.
+- **An outbox table, `pending_changes`** (`change_id`, `task_id`, `op`, `created_at`): the list of changes the server has not confirmed yet. It exists and is empty; the sync stage will fill it.
+- **A fix:** "today" used to be read once and cached. See the clock note under Architecture.
 
 ### Repeating tasks
 
@@ -148,7 +158,7 @@ flutter pub get
 flutter run            # pick your emulator or phone when asked
 ```
 
-The database has a version number (`schemaVersion`, now **3**). When a phone has an older file, Drift runs a migration in `app_database.dart` that keeps the tasks (version 2 adds `completed_at`, and gives tasks that are already done the time of their last edit; version 3 adds the `subtasks` column, empty for old tasks). Migration tests build version 1 and version 2 files by hand and check that nothing is lost.
+The database has a version number (`schemaVersion`, now **4**). When a phone has an older file, Drift runs a migration in `app_database.dart` that keeps the tasks (version 2 adds `completed_at`, and gives tasks that are already done the time of their last edit; version 3 adds the `subtasks` column, empty for old tasks; version 4 is described below). Migration tests build version 1, 2 and 3 files by hand and check that nothing is lost.
 
 The generated database file `app_database.g.dart` is committed. If you change the tables in `lib/core/database/app_database.dart`, regenerate it with:
 
@@ -160,7 +170,7 @@ Checks:
 
 ```bash
 flutter analyze        # static analysis, should say "No issues found"
-flutter test           # runs all 518 tests
+flutter test           # runs all 532 tests
 dart format lib test   # formatting
 ```
 
@@ -186,7 +196,7 @@ lib/
     task_editor/             # the full-screen add and edit page, with the subtasks section
     settings/                # the Settings tab (a page that the router fills)
     theme/                   # the Light/Dark choice (saved) and the Dark mode switch
-  shared/widgets/            # widgets used by several features (footer bar, app mark, empty message, save-error messages)
+  shared/widgets/            # widgets used by several features (footer bar, app mark, empty message, save-error messages, the clock ticker)
 test/                        # mirrors lib/
 ```
 
@@ -196,7 +206,7 @@ The rules that keep it tidy:
 - **State lives in Riverpod providers**, not inside `build()`. `TodosNotifier` holds the full task list and every change; other providers derive from it (filtered list, counts, urgent tasks, calendar days).
 - **Updates are optimistic:** the list on screen changes first, then the change is saved. If saving fails, the list goes back to what is saved and a `SaveError` is reported; one `SaveErrorListener` around the app shows it as a snackbar on any page.
 - **One-way dependencies:** `calendar` and `notifications` use `todos`, never the other way round. The router hands the bell to the Tasks page (`TodosPage(extraActions: [UrgentBell()])`) and fills the Settings tab (`SettingsPage(sections: [TaskProgress(), DarkModeSwitch()])`), so `todos` does not import `notifications` or `theme`, and `shared` imports no feature.
-- **Time is injected.** A `clockProvider` gives "now", so tests can freeze the date (overdue, urgent and calendar logic are all tested this way).
+- **Time is injected.** A `clockProvider` gives "now", so tests can freeze the date (overdue, urgent and calendar logic are all tested this way). `todayProvider` is worked out again every full hour and when the app comes back to the screen (`ClockTicker`), so an app left open past midnight moves on to the new day by itself, and the Home greeting follows the time of day.
 - **Colours are named in one file** (`lib/app/theme.dart`). Widgets read them from the theme.
 
 ## Packages used
@@ -227,7 +237,7 @@ The two fonts (Patrick Hand and Nunito) are bundled assets, not packages. Date f
 
 ## Tests
 
-518 tests in `test/`, mirroring `lib/`:
+532 tests in `test/`, mirroring `lib/`:
 
 - **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent, completed on a day), the notifier (add and edit go to the top, a new task and a saved edit are each saved in one step, reorder, undo, "last edited" times, rolling back when a save fails), filters, search, sort, calendar grouping, date formatting.
 - **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, the editor page (Untitled, nothing-to-save, the discard prompt, Undo, a long note with the keyboard open, subtasks: Enter, tick, remove, limits, small screen and large text), filters and sort, the urgent bell, the calendar, the Dark mode switch, the footer bar and its tabs, and the error messages (with a storage that is told to fail).
@@ -302,4 +312,5 @@ These are the official docs and standards behind each part of the app. Start her
 - [x] Phase 3a-3: the Home dashboard (progress ring, week strip, today's schedule), `completedAt` on tasks with the first real database migration (1 to 2), and the Calendar opening on a day chosen from Home.
 - [x] Phase 3b: the add and edit dialog became a full-screen editor page (title, a note that fills the screen, Undo, Save, discard prompt, "Untitled").
 - [x] Phase 3c: subtasks (a checklist inside a task, stored as one JSON column), with a second migration (2 to 3).
-- Next: preparing the database for sync, then accounts, sync and push notifications.
+- [x] Phase 3d: the database is ready for sync (UUID ids, tombstones for deleted tasks, sync columns, the outbox table; migration 3 to 4) and "today" no longer goes stale.
+- Next: accounts, then the sync engine, then push notifications.
