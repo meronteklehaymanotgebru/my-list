@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/app_routes.dart';
+import '../core/date_format.dart';
 import '../features/calendar/presentation/pages/calendar_page.dart';
 import '../features/home/presentation/pages/home_page.dart';
 import '../features/notifications/presentation/pages/urgent_page.dart';
@@ -29,8 +30,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoute.home.path,
-                builder: (context, state) =>
-                    const HomePage(extraActions: [UrgentBell()]),
+                builder: (context, state) => HomePage(
+                  extraActions: const [UrgentBell()],
+                  onViewTasks: () => context.go(AppRoute.tasks.path),
+                  onOpenDay: (day) => context.go(
+                    '${AppRoute.calendar.path}?day=${formatIsoDay(day)}',
+                  ),
+                ),
               ),
             ],
           ),
@@ -47,7 +53,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoute.calendar.path,
-                builder: (context, state) => const CalendarPage(),
+                builder: (context, state) {
+                  final day = DateTime.tryParse(
+                    state.uri.queryParameters['day'] ?? '',
+                  );
+                  final router = GoRouter.of(context);
+                  return CalendarPage(
+                    initialDay: day,
+                    onInitialDayShown: () => router.go(AppRoute.calendar.path),
+                  );
+                },
               ),
             ],
           ),

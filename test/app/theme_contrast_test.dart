@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/app/theme.dart';
 import 'package:todo_list/core/star_color.dart';
+import 'package:todo_list/features/home/presentation/widgets/progress_card.dart';
 
 import '../support/contrast.dart';
 
@@ -90,6 +91,31 @@ void main() {
         expectText('hint on peach', c.onSurfaceVariant, c.tertiaryContainer);
         expectText('on hero card', c.onPrimaryContainer, c.primaryContainer);
         expectText('on an amber button', c.onSecondary, c.secondary);
+      });
+
+      test(
+        'the progress ring and its track are clear on the hero card (3:1)',
+        () {
+          expect(
+            contrastRatio(c.secondary, c.primaryContainer),
+            greaterThanOrEqualTo(3),
+          );
+          expect(
+            contrastRatio(progressTrackColor(c), c.primaryContainer),
+            greaterThanOrEqualTo(3),
+          );
+        },
+      );
+
+      test('the overdue word is readable on the soft task cards', () {
+        expectText('overdue on peach', c.error, c.tertiaryContainer);
+        expectText('overdue on mist', c.error, c.secondaryContainer);
+        expectText('View more link', c.primary, c.surface);
+      });
+
+      test('the week strip dot and today chip are clear', () {
+        expect(contrastRatio(c.tertiary, c.surface), greaterThanOrEqualTo(3));
+        expectText('today number', c.onPrimary, c.primary);
       });
 
       test('the bottom bar and its open tab are clear', () {

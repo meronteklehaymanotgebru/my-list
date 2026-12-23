@@ -108,4 +108,21 @@ void main() {
       expect(formatDay(DateTime(2027, 1, 9), today), '9 Jan 2027');
     });
   });
+
+  group('weekday and long day names', () {
+    test('formatWeekdayShort gives three letters', () {
+      expect(formatWeekdayShort(DateTime(2026, 12, 21)), 'Mon');
+      expect(formatWeekdayShort(DateTime(2026, 12, 27)), 'Sun');
+    });
+
+    test('formatDayLong spells the day out for screen readers', () {
+      expect(formatDayLong(DateTime(2026, 12, 25)), 'Friday 25 December');
+      expect(formatDayLong(DateTime(2027, 3, 1)), 'Monday 1 March');
+    });
+
+    test('formatIsoDay pads the month and the day', () {
+      expect(formatIsoDay(DateTime(2026, 3, 5)), '2026-03-05');
+      expect(formatIsoDay(DateTime(2026, 12, 25)), '2026-12-25');
+    });
+  });
 }

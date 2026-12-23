@@ -1,0 +1,124 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/corners.dart';
+import '../../../../core/date_format.dart';
+import '../../../../core/spacing.dart';
+import '../providers/home_providers.dart';
+
+/// Today and the next six days as small chips. A dot marks a day that has
+/// tasks, today is filled, and tapping a day opens the Calendar on it.
+class WeekStrip extends StatelessWidget {
+  const WeekStrip({super.key, required this.days, required this.onOpenDay});
+
+  final List<WeekDay> days;
+  final ValueChanged<DateTime> onOpenDay;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('This week', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: Spacing.sm),
+        // A chip is at least 48dp wide and grows with the text, so on a narrow
+        // phone or with big text the strip scrolls sideways instead of squeezing
+        // the chips.
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final day in days) ...[
+                  if (day != days.first) const SizedBox(width: Spacing.xs),
+                  _DayChip(day: day, onTap: () => onOpenDay(day.day)),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DayChip extends StatelessWidget {
+  const _DayChip({required this.day, required this.onTap});
+
+  final WeekDay day;
+  final VoidCallback onTap;
+
+  static const double _minWidth = 48;
+  static const double _dot = 6;
+
+  String get _label {
+    final tasks = switch (day.taskCount) {
+      0 => 'no tasks',
+      1 => '1 task',
+      final n => '$n tasks',
+    };
+    return '${day.isToday ? 'Today, ' : ''}${formatDayLong(day.day)}, $tasks';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final foreground = day.isToday ? colors.onPrimary : colors.onSurface;
+    final muted = day.isToday ? colors.onPrimary : colors.onSurfaceVariant;
+
+    return Semantics(
+      button: true,
+      excludeSemantics: true,
+      label: _label,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: _minWidth),
+        child: Material(
+          color: day.isToday ? colors.primary : colors.surfaceContainerLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: const BorderRadius.all(Radius.circular(Corners.md)),
+            side: day.isToday
+                ? BorderSide.none
+                : BorderSide(color: colors.outlineVariant),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Spacing.xs,
+                vertical: Spacing.sm,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    formatWeekdayShort(day.day),
+                    style: text.labelMedium?.copyWith(color: muted),
+                  ),
+                  Text(
+                    '${day.day.day}',
+                    style: text.titleMedium?.copyWith(color: foreground),
+                  ),
+                  const SizedBox(height: Spacing.xs),
+                  SizedBox.square(
+                    dimension: _dot,
+                    child: day.hasTasks
+                        ? DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: day.isToday
+                                  ? colors.onPrimary
+                                  : colors.tertiary,
+                            ),
+                          )
+                        : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

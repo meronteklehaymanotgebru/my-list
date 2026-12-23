@@ -42,7 +42,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Home is coming soon'), findsOneWidget);
+    expect(find.text('Nothing planned today'), findsOneWidget);
     await openTab(tester, 'Tasks');
     expect(find.text('My list'), findsOneWidget);
     expect(find.text('No tasks yet'), findsOneWidget);
@@ -221,7 +221,7 @@ void main() {
       await pumpApp(tester);
 
       expect(bar(tester).selectedIndex, AppRoute.home.index);
-      expect(find.text('Home is coming soon'), findsOneWidget);
+      expect(find.text('Nothing planned today'), findsOneWidget);
     });
 
     testWidgets('each tab opens its page and is highlighted', (tester) async {
@@ -250,6 +250,50 @@ void main() {
       await tester.binding.handlePopRoute(); // the phone's Back button
       await tester.pumpAndSettle();
       expect(bar(tester).selectedIndex, AppRoute.home.index);
+    });
+
+    testWidgets('Home: View tasks opens the Tasks tab', (tester) async {
+      final repo = InMemoryTodoRepository();
+      await repo.add(
+        'Call Rigbe',
+        DateTime(2026, 12, 21, 9),
+        dueDate: DateTime(2026, 12, 21),
+      );
+      await pumpApp(tester, repo: repo);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'View tasks'));
+      await tester.pumpAndSettle();
+
+      expect(bar(tester).selectedIndex, AppRoute.tasks.index);
+    });
+
+    testWidgets('Home: tapping a day of the week strip opens the Calendar on '
+        'that day, every time', (tester) async {
+      final repo = InMemoryTodoRepository();
+      await repo.add(
+        'Research Flutter',
+        DateTime(2026, 12, 21, 9),
+        dueDate: DateTime(2026, 12, 23),
+      );
+      await pumpApp(tester, repo: repo);
+
+      await tester.tap(find.text('23'));
+      await tester.pumpAndSettle();
+
+      expect(bar(tester).selectedIndex, AppRoute.calendar.index);
+      expect(find.text('23 Dec'), findsOneWidget);
+      expect(find.text('Research Flutter'), findsOneWidget);
+
+      // Pick another day in the Calendar, go Home, and open the same day again.
+      await tester.tap(find.text('25').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Research Flutter'), findsNothing);
+      await openTab(tester, 'Home');
+      await tester.tap(find.text('23'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('23 Dec'), findsOneWidget);
+      expect(find.text('Research Flutter'), findsOneWidget);
     });
 
     testWidgets('tasks and search survive a trip to another tab', (

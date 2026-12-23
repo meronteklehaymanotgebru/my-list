@@ -13,14 +13,45 @@ import '../providers/calendar_providers.dart';
 import '../widgets/calendar_month.dart';
 
 class CalendarPage extends ConsumerStatefulWidget {
-  const CalendarPage({super.key});
+  const CalendarPage({super.key, this.initialDay, this.onInitialDayShown});
+
+  /// A day to open on, from the route (`/calendar?day=2026-12-25`). It is
+  /// shown once, then [onInitialDayShown] lets the router drop it from the
+  /// address, so opening the same day again later works too.
+  final DateTime? initialDay;
+  final VoidCallback? onInitialDayShown;
 
   @override
   ConsumerState<CalendarPage> createState() => _CalendarPageState();
 }
 
 class _CalendarPageState extends ConsumerState<CalendarPage> {
-  late DateTime _focusedDay = ref.read(selectedDayProvider);
+  late DateTime _focusedDay =
+      widget.initialDay ?? ref.read(selectedDayProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _showInitialDay();
+  }
+
+  @override
+  void didUpdateWidget(CalendarPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialDay != oldWidget.initialDay) _showInitialDay();
+  }
+
+  // After the frame: a provider must not change while the page is building.
+  void _showInitialDay() {
+    final day = widget.initialDay;
+    if (day == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(selectedDayProvider.notifier).select(day);
+      setState(() => _focusedDay = day);
+      widget.onInitialDayShown?.call();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -15,6 +15,46 @@ const _months = [
   'Dec',
 ];
 
+const _weekdays = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+const _monthNames = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/// "Mon", "Tue", and so on.
+String formatWeekdayShort(DateTime day) =>
+    _weekdays[day.weekday - 1].substring(0, 3);
+
+/// "Friday 25 December", for screen readers.
+String formatDayLong(DateTime day) =>
+    '${_weekdays[day.weekday - 1]} ${day.day} ${_monthNames[day.month - 1]}';
+
+/// "2026-12-25", the way a day is written in a route.
+String formatIsoDay(DateTime day) {
+  final month = day.month.toString().padLeft(2, '0');
+  final date = day.day.toString().padLeft(2, '0');
+  return '${day.year}-$month-$date';
+}
+
 /// "Today, 10:51 am", "Yesterday, 10:51 am", or "21 Dec, 10:51 am" for older
 /// edits. Written by hand to avoid adding the intl package.
 String formatLastEdit(DateTime time, DateTime today) {
