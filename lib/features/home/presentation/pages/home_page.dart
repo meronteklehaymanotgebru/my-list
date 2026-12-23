@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/spacing.dart';
+import '../../../../shared/widgets/app_mark.dart';
 import '../../../../shared/widgets/empty_message.dart';
 import '../../../todos/presentation/todo_actions.dart';
 
@@ -13,7 +15,16 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('My list'), actions: extraActions),
+      appBar: AppBar(
+        title: const Row(
+          children: [
+            AppMark(),
+            SizedBox(width: Spacing.sm),
+            Text('My list'),
+          ],
+        ),
+        actions: extraActions,
+      ),
       floatingActionButton: FloatingActionButton(
         heroTag: null,
         tooltip: 'Add task',

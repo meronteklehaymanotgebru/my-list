@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/app/theme.dart';
 import 'package:todo_list/features/home/presentation/pages/home_page.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
+import 'package:todo_list/shared/widgets/app_mark.dart';
 
 import '../../../../support/in_memory_todo_repository.dart';
 
@@ -32,6 +33,24 @@ void main() {
 
       expect(find.widgetWithText(AppBar, 'My list'), findsOneWidget);
       expect(find.text('Home is coming soon'), findsOneWidget);
+    });
+
+    testWidgets('shows the app mark, which screen readers skip', (
+      tester,
+    ) async {
+      await _pumpHome(tester);
+
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byType(AppMark),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<Image>(find.byType(Image)).excludeFromSemantics,
+        isTrue,
+      );
     });
 
     testWidgets('shows the actions it is given, such as the bell', (

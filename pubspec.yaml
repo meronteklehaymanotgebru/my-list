@@ -24,6 +24,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   drift_dev: ^2.36.0
   build_runner: ^2.17.2
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
@@ -42,3 +43,17 @@ flutter:
   assets:
     - assets/fonts/OFL.txt
     - assets/fonts/Nunito-OFL.txt
+    - assets/icon/icon-1024.png
+
+# App icon: `dart run flutter_launcher_icons` writes the Android icon files
+# from the three pictures in assets/icon/. The foreground already has its own
+# margin, so no extra inset.
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/icon/icon-1024.png
+  adaptive_icon_background: "#1D4E5F"
+  adaptive_icon_foreground: assets/icon/icon-foreground.png
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: assets/icon/icon-monochrome.png
+  min_sdk_android: 21
