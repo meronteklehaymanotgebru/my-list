@@ -141,7 +141,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   Future<void> delete(Todo todo) => _change(
     "Couldn't delete the task. It is still in your list.",
     (list) => list.where((t) => t.id != todo.id).toList(),
-    () => _repo.delete(todo.id),
+    () => _repo.delete(todo.id, _now()),
   );
 
   Future<void> restore(Todo todo) => _change(
@@ -160,7 +160,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
 
   /// Moves the task with [id] to the top the same way the repository does, so
   /// the positions on screen are the saved ones.
-  List<Todo> _atTop(List<Todo> list, int id) {
+  List<Todo> _atTop(List<Todo> list, String id) {
     final first = list.firstWhere((t) => t.id == id);
     return [
       first.copyWith(position: 0),

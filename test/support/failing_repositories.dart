@@ -51,13 +51,13 @@ class FailingTodoRepository extends InMemoryTodoRepository {
   }
 
   @override
-  Future<void> delete(int id) async {
+  Future<void> delete(String id, DateTime deletedAt) async {
     _maybeFailSave();
-    return super.delete(id);
+    return super.delete(id, deletedAt);
   }
 
   @override
-  Future<void> reorder(List<int> orderedIds) async {
+  Future<void> reorder(List<String> orderedIds) async {
     if (failReorders) throw StateError('cannot reorder');
     _maybeFailSave();
     return super.reorder(orderedIds);

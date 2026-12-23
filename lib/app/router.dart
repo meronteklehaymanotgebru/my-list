@@ -103,8 +103,8 @@ List<GoRoute> editorRoutes(GlobalKey<NavigatorState> rootNavigatorKey) => [
   GoRoute(
     path: EditorRoute.editPattern,
     parentNavigatorKey: rootNavigatorKey,
-    // No task has id 0, so a bad id shows "could not be found".
+    // An id that matches no task shows "could not be found".
     builder: (context, state) =>
-        TaskEditorPage(taskId: int.tryParse(state.pathParameters['id']!) ?? 0),
+        TaskEditorPage(taskId: state.pathParameters['id']),
   ),
 ];

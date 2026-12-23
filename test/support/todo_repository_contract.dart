@@ -105,7 +105,7 @@ void todoRepositoryContract(
         await repo.update(todo.copyWith(subtasks: subtasks));
         expect((await repo.getAll()).single.subtasks, subtasks);
 
-        await repo.delete(todo.id);
+        await repo.delete(todo.id, t0);
         await repo.restore(todo.copyWith(subtasks: subtasks));
         expect((await repo.getAll()).single.subtasks, subtasks);
 
@@ -185,7 +185,7 @@ void todoRepositoryContract(
 
     test('update ignores a task that does not exist', () async {
       final ghost = (await repo.add('temp', t0));
-      await repo.delete(ghost.id);
+      await repo.delete(ghost.id, t0);
       await repo.update(ghost.copyWith(title: 'back from the dead'));
 
       expect(await repo.getAll(), isEmpty);
@@ -194,7 +194,7 @@ void todoRepositoryContract(
     test('delete removes only that task', () async {
       final a = await repo.add('a', t0);
       await repo.add('b', t0);
-      await repo.delete(a.id);
+      await repo.delete(a.id, t0);
 
       expect((await repo.getAll()).map((t) => t.title), ['b']);
     });
@@ -219,7 +219,7 @@ void todoRepositoryContract(
 
     test('reorder ignores ids that do not exist', () async {
       final a = await repo.add('a', t0);
-      await repo.reorder([999, a.id]);
+      await repo.reorder(['missing', a.id]);
 
       expect((await repo.getAll()).map((t) => t.title), ['a']);
     });
@@ -228,7 +228,7 @@ void todoRepositoryContract(
       await repo.add('b', t0);
       await repo.add('a', t0);
       final a = (await repo.getAll()).first;
-      await repo.delete(a.id);
+      await repo.delete(a.id, t0);
       await repo.restore(a);
 
       expect((await repo.getAll()).map((t) => t.title), ['a', 'b']);
@@ -239,7 +239,7 @@ void todoRepositoryContract(
       final done = DateTime(2026, 12, 22, 9, 30);
       await repo.update(todo.copyWith(isDone: true, completedAt: done));
       final saved = (await repo.getAll()).single;
-      await repo.delete(saved.id);
+      await repo.delete(saved.id, t0);
       await repo.restore(saved);
 
       expect((await repo.getAll()).single.completedAt, done);
@@ -247,7 +247,7 @@ void todoRepositoryContract(
 
     test('ids stay unique after restoring', () async {
       final a = await repo.add('a', t0);
-      await repo.delete(a.id);
+      await repo.delete(a.id, t0);
       await repo.restore(a);
       final b = await repo.add('b', t0);
 

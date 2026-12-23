@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/core/database/app_database.dart';
@@ -13,6 +14,75 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     return DriftTodoRepository(db);
+  });
+
+  group('DriftTodoRepository deleting', () {
+    final created = DateTime(2026, 12, 21, 10, 51);
+    final deleted = DateTime(2026, 12, 22, 8, 15);
+    late AppDatabase db;
+    late DriftTodoRepository repo;
+
+    setUp(() {
+      db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      repo = DriftTodoRepository(db);
+    });
+
+    test('keeps the row as a tombstone that the list does not show', () async {
+      final todo = await repo.add('Buy milk', created);
+      await repo.delete(todo.id, deleted);
+
+      expect(await repo.getAll(), isEmpty);
+      final row = await db.select(db.todos).getSingle();
+      expect(row.id, todo.id);
+      expect(row.deletedAt, deleted);
+    });
+
+    test('restore clears the tombstone', () async {
+      final todo = await repo.add('Buy milk', created);
+      await repo.delete(todo.id, deleted);
+      await repo.restore(todo);
+
+      expect((await repo.getAll()).single.id, todo.id);
+      expect((await db.select(db.todos).getSingle()).deletedAt, isNull);
+    });
+
+    test('an update does not bring a deleted task back', () async {
+      final todo = await repo.add('Buy milk', created);
+      await repo.delete(todo.id, deleted);
+      await repo.update(todo.copyWith(title: 'Buy oat milk'));
+
+      expect(await repo.getAll(), isEmpty);
+    });
+
+    test('update and restore leave the sync columns alone', () async {
+      final todo = await repo.add('Buy milk', created);
+      final remind = DateTime(2026, 12, 23, 9);
+      await (db.update(db.todos)..where((t) => t.id.equals(todo.id))).write(
+        TodosCompanion(
+          serverUpdatedAt: const Value('2026-12-23T07:59:29.201753Z'),
+          remindAt: Value(remind),
+        ),
+      );
+
+      await repo.update(todo.copyWith(title: 'Buy oat milk'), toTop: true);
+      await repo.delete(todo.id, deleted);
+      await repo.restore(todo.copyWith(title: 'Buy oat milk'));
+
+      final row = await db.select(db.todos).getSingle();
+      expect(row.title, 'Buy oat milk');
+      expect(row.serverUpdatedAt, '2026-12-23T07:59:29.201753Z');
+      expect(row.remindAt, remind);
+    });
+
+    test('a position shift still works with tombstones present', () async {
+      final a = await repo.add('a', created);
+      await repo.delete(a.id, deleted);
+      await repo.add('b', created);
+      await repo.add('c', created);
+
+      expect((await repo.getAll()).map((t) => t.position), [0, 1]);
+    });
   });
 
   group('DriftTodoRepository reading an unknown repeat', () {

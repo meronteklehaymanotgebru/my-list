@@ -10,7 +10,7 @@ final _today = DateTime(2026, 12, 21);
 
 Todo _todo({bool isDone = false, bool isStarred = false, DateTime? dueDate}) =>
     Todo(
-      id: 1,
+      id: 'task-1',
       title: 'Call Rigbe',
       createdAt: DateTime(2026, 12, 21, 10, 51),
       updatedAt: DateTime(2026, 12, 21, 10, 51),

@@ -21,9 +21,11 @@ abstract interface class TodoRepository {
   /// also moves to the top in the same step, and the tasks above it move down.
   Future<void> update(Todo todo, {bool toTop = false});
 
-  Future<void> delete(int id);
+  /// Hides the task. Its record stays as a "tombstone" marked with
+  /// [deletedAt], so a later sync can tell the server it is gone.
+  Future<void> delete(String id, DateTime deletedAt);
 
-  Future<void> reorder(List<int> orderedIds);
+  Future<void> reorder(List<String> orderedIds);
 
   /// Puts back a deleted task (for "Undo"), keeping its id.
   Future<void> restore(Todo todo);

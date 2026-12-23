@@ -1,3 +1,4 @@
+import 'package:todo_list/core/ids.dart';
 import 'package:todo_list/features/todos/domain/repeat.dart';
 import 'package:todo_list/features/todos/domain/subtask.dart';
 import 'package:todo_list/features/todos/domain/todo.dart';
@@ -5,8 +6,7 @@ import 'package:todo_list/features/todos/domain/todo_repository.dart';
 
 /// A stand-in for the database in tests: tasks live in memory.
 class InMemoryTodoRepository implements TodoRepository {
-  final Map<int, Todo> _todos = {};
-  int _lastId = 0;
+  final Map<String, Todo> _todos = {};
 
   @override
   Future<List<Todo>> getAll() async {
@@ -27,9 +27,8 @@ class InMemoryTodoRepository implements TodoRepository {
     for (final todo in _todos.values.toList()) {
       _todos[todo.id] = todo.copyWith(position: todo.position + 1);
     }
-    final id = ++_lastId;
     final todo = Todo(
-      id: id,
+      id: newId(),
       title: title,
       createdAt: createdAt,
       updatedAt: createdAt,
@@ -59,12 +58,12 @@ class InMemoryTodoRepository implements TodoRepository {
   }
 
   @override
-  Future<void> delete(int id) async {
+  Future<void> delete(String id, DateTime deletedAt) async {
     _todos.remove(id);
   }
 
   @override
-  Future<void> reorder(List<int> orderedIds) async {
+  Future<void> reorder(List<String> orderedIds) async {
     for (var i = 0; i < orderedIds.length; i++) {
       final todo = _todos[orderedIds[i]];
       if (todo != null) _todos[todo.id] = todo.copyWith(position: i);

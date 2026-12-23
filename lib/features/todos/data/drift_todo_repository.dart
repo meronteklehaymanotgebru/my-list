@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/ids.dart';
 import '../domain/repeat.dart';
 import '../domain/subtask.dart';
 import '../domain/todo.dart';
@@ -14,6 +15,7 @@ class DriftTodoRepository implements TodoRepository {
   @override
   Future<List<Todo>> getAll() async {
     final query = _db.select(_db.todos)
+      ..where((t) => t.deletedAt.isNull())
       ..orderBy([
         (t) => OrderingTerm.asc(t.position),
         (t) => OrderingTerm.asc(t.id),
@@ -36,10 +38,12 @@ class DriftTodoRepository implements TodoRepository {
         'UPDATE todos SET position = position + 1',
         updates: {_db.todos},
       );
-      final id = await _db
+      final id = newId();
+      await _db
           .into(_db.todos)
           .insert(
             TodosCompanion.insert(
+              id: id,
               title: title,
               position: 0,
               createdAt: createdAt,
@@ -88,12 +92,14 @@ class DriftTodoRepository implements TodoRepository {
   }
 
   @override
-  Future<void> delete(int id) async {
-    await (_db.delete(_db.todos)..where((t) => t.id.equals(id))).go();
+  Future<void> delete(String id, DateTime deletedAt) async {
+    await (_db.update(_db.todos)..where((t) => t.id.equals(id))).write(
+      TodosCompanion(deletedAt: Value(deletedAt)),
+    );
   }
 
   @override
-  Future<void> reorder(List<int> orderedIds) {
+  Future<void> reorder(List<String> orderedIds) {
     return _db.batch((batch) {
       for (var i = 0; i < orderedIds.length; i++) {
         batch.update(
@@ -107,11 +113,13 @@ class DriftTodoRepository implements TodoRepository {
 
   @override
   Future<void> restore(Todo todo) async {
+    // Only the columns the app knows are written, so the sync columns that
+    // are not part of a Todo stay as they are.
     await _db
         .into(_db.todos)
-        .insert(
-          _toCompanion(todo).copyWith(id: Value(todo.id)),
-          mode: InsertMode.insertOrReplace,
+        .insertOnConflictUpdate(
+          _toCompanion(todo)
+              .copyWith(id: Value(todo.id), deletedAt: const Value(null)),
         );
   }
 }

@@ -18,7 +18,8 @@ class Todo {
     this.subtasks = const [],
   });
 
-  final int id;
+  /// A UUID made on the device that created the task (see `newId()`).
+  final String id;
   final String title;
 
   final DateTime createdAt;

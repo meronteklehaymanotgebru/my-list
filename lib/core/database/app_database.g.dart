@@ -10,16 +10,12 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
   $TodosTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
     aliasedName,
     false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
@@ -143,6 +139,39 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
         requiredDuringInsert: false,
         defaultValue: const Constant('[]'),
       ).withConverter<List<Subtask>>($TodosTable.$convertersubtasks);
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _serverUpdatedAtMeta = const VerificationMeta(
+    'serverUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<String> serverUpdatedAt = GeneratedColumn<String>(
+    'server_updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _remindAtMeta = const VerificationMeta(
+    'remindAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> remindAt = GeneratedColumn<DateTime>(
+    'remind_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -157,6 +186,9 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
     repeat,
     completedAt,
     subtasks,
+    deletedAt,
+    serverUpdatedAt,
+    remindAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -172,6 +204,8 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
     }
     if (data.containsKey('title')) {
       context.handle(
@@ -244,6 +278,27 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
         ),
       );
     }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('server_updated_at')) {
+      context.handle(
+        _serverUpdatedAtMeta,
+        serverUpdatedAt.isAcceptableOrUnknown(
+          data['server_updated_at']!,
+          _serverUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('remind_at')) {
+      context.handle(
+        _remindAtMeta,
+        remindAt.isAcceptableOrUnknown(data['remind_at']!, _remindAtMeta),
+      );
+    }
     return context;
   }
 
@@ -254,7 +309,7 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return TodoRow(
       id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
+        DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
       title: attachedDatabase.typeMapping.read(
@@ -303,6 +358,18 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
           data['${effectivePrefix}subtasks'],
         )!,
       ),
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      serverUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_updated_at'],
+      ),
+      remindAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}remind_at'],
+      ),
     );
   }
 
@@ -316,7 +383,8 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
 }
 
 class TodoRow extends DataClass implements Insertable<TodoRow> {
-  final int id;
+  /// A UUID text made on the device (see `newId()`).
+  final String id;
   final String title;
   final String note;
   final bool isDone;
@@ -328,6 +396,17 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
   final String repeat;
   final DateTime? completedAt;
   final List<Subtask> subtasks;
+
+  /// Set when the task is deleted. The row stays as a "tombstone" until a
+  /// sync has told the server, and is hidden from the app meanwhile.
+  final DateTime? deletedAt;
+
+  /// The server's own `updated_at` for this task, exactly as received. It is
+  /// text because a DateTime here would lose the microseconds.
+  final String? serverUpdatedAt;
+
+  /// When to remind about the task (used by the reminders stage).
+  final DateTime? remindAt;
   const TodoRow({
     required this.id,
     required this.title,
@@ -341,11 +420,14 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
     required this.repeat,
     this.completedAt,
     required this.subtasks,
+    this.deletedAt,
+    this.serverUpdatedAt,
+    this.remindAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
+    map['id'] = Variable<String>(id);
     map['title'] = Variable<String>(title);
     map['note'] = Variable<String>(note);
     map['is_done'] = Variable<bool>(isDone);
@@ -364,6 +446,15 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
       map['subtasks'] = Variable<String>(
         $TodosTable.$convertersubtasks.toSql(subtasks),
       );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    if (!nullToAbsent || serverUpdatedAt != null) {
+      map['server_updated_at'] = Variable<String>(serverUpdatedAt);
+    }
+    if (!nullToAbsent || remindAt != null) {
+      map['remind_at'] = Variable<DateTime>(remindAt);
     }
     return map;
   }
@@ -386,6 +477,15 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
           ? const Value.absent()
           : Value(completedAt),
       subtasks: Value(subtasks),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      serverUpdatedAt: serverUpdatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverUpdatedAt),
+      remindAt: remindAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remindAt),
     );
   }
 
@@ -395,7 +495,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return TodoRow(
-      id: serializer.fromJson<int>(json['id']),
+      id: serializer.fromJson<String>(json['id']),
       title: serializer.fromJson<String>(json['title']),
       note: serializer.fromJson<String>(json['note']),
       isDone: serializer.fromJson<bool>(json['isDone']),
@@ -407,13 +507,16 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
       repeat: serializer.fromJson<String>(json['repeat']),
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
       subtasks: serializer.fromJson<List<Subtask>>(json['subtasks']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      serverUpdatedAt: serializer.fromJson<String?>(json['serverUpdatedAt']),
+      remindAt: serializer.fromJson<DateTime?>(json['remindAt']),
     );
   }
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
+      'id': serializer.toJson<String>(id),
       'title': serializer.toJson<String>(title),
       'note': serializer.toJson<String>(note),
       'isDone': serializer.toJson<bool>(isDone),
@@ -425,11 +528,14 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
       'repeat': serializer.toJson<String>(repeat),
       'completedAt': serializer.toJson<DateTime?>(completedAt),
       'subtasks': serializer.toJson<List<Subtask>>(subtasks),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'serverUpdatedAt': serializer.toJson<String?>(serverUpdatedAt),
+      'remindAt': serializer.toJson<DateTime?>(remindAt),
     };
   }
 
   TodoRow copyWith({
-    int? id,
+    String? id,
     String? title,
     String? note,
     bool? isDone,
@@ -441,6 +547,9 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
     String? repeat,
     Value<DateTime?> completedAt = const Value.absent(),
     List<Subtask>? subtasks,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    Value<String?> serverUpdatedAt = const Value.absent(),
+    Value<DateTime?> remindAt = const Value.absent(),
   }) => TodoRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -454,6 +563,11 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
     repeat: repeat ?? this.repeat,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
     subtasks: subtasks ?? this.subtasks,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    serverUpdatedAt: serverUpdatedAt.present
+        ? serverUpdatedAt.value
+        : this.serverUpdatedAt,
+    remindAt: remindAt.present ? remindAt.value : this.remindAt,
   );
   TodoRow copyWithCompanion(TodosCompanion data) {
     return TodoRow(
@@ -471,6 +585,11 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
           ? data.completedAt.value
           : this.completedAt,
       subtasks: data.subtasks.present ? data.subtasks.value : this.subtasks,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      serverUpdatedAt: data.serverUpdatedAt.present
+          ? data.serverUpdatedAt.value
+          : this.serverUpdatedAt,
+      remindAt: data.remindAt.present ? data.remindAt.value : this.remindAt,
     );
   }
 
@@ -488,7 +607,10 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
           ..write('dueDate: $dueDate, ')
           ..write('repeat: $repeat, ')
           ..write('completedAt: $completedAt, ')
-          ..write('subtasks: $subtasks')
+          ..write('subtasks: $subtasks, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('remindAt: $remindAt')
           ..write(')'))
         .toString();
   }
@@ -507,6 +629,9 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
     repeat,
     completedAt,
     subtasks,
+    deletedAt,
+    serverUpdatedAt,
+    remindAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -523,11 +648,14 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
           other.dueDate == this.dueDate &&
           other.repeat == this.repeat &&
           other.completedAt == this.completedAt &&
-          other.subtasks == this.subtasks);
+          other.subtasks == this.subtasks &&
+          other.deletedAt == this.deletedAt &&
+          other.serverUpdatedAt == this.serverUpdatedAt &&
+          other.remindAt == this.remindAt);
 }
 
 class TodosCompanion extends UpdateCompanion<TodoRow> {
-  final Value<int> id;
+  final Value<String> id;
   final Value<String> title;
   final Value<String> note;
   final Value<bool> isDone;
@@ -539,6 +667,10 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
   final Value<String> repeat;
   final Value<DateTime?> completedAt;
   final Value<List<Subtask>> subtasks;
+  final Value<DateTime?> deletedAt;
+  final Value<String?> serverUpdatedAt;
+  final Value<DateTime?> remindAt;
+  final Value<int> rowid;
   const TodosCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -552,9 +684,13 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
     this.repeat = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.subtasks = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.serverUpdatedAt = const Value.absent(),
+    this.remindAt = const Value.absent(),
+    this.rowid = const Value.absent(),
   });
   TodosCompanion.insert({
-    this.id = const Value.absent(),
+    required String id,
     required String title,
     this.note = const Value.absent(),
     this.isDone = const Value.absent(),
@@ -566,12 +702,17 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
     this.repeat = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.subtasks = const Value.absent(),
-  }) : title = Value(title),
+    this.deletedAt = const Value.absent(),
+    this.serverUpdatedAt = const Value.absent(),
+    this.remindAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       title = Value(title),
        position = Value(position),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
   static Insertable<TodoRow> custom({
-    Expression<int>? id,
+    Expression<String>? id,
     Expression<String>? title,
     Expression<String>? note,
     Expression<bool>? isDone,
@@ -583,6 +724,10 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
     Expression<String>? repeat,
     Expression<DateTime>? completedAt,
     Expression<String>? subtasks,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? serverUpdatedAt,
+    Expression<DateTime>? remindAt,
+    Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -597,11 +742,15 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
       if (repeat != null) 'repeat': repeat,
       if (completedAt != null) 'completed_at': completedAt,
       if (subtasks != null) 'subtasks': subtasks,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (serverUpdatedAt != null) 'server_updated_at': serverUpdatedAt,
+      if (remindAt != null) 'remind_at': remindAt,
+      if (rowid != null) 'rowid': rowid,
     });
   }
 
   TodosCompanion copyWith({
-    Value<int>? id,
+    Value<String>? id,
     Value<String>? title,
     Value<String>? note,
     Value<bool>? isDone,
@@ -613,6 +762,10 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
     Value<String>? repeat,
     Value<DateTime?>? completedAt,
     Value<List<Subtask>>? subtasks,
+    Value<DateTime?>? deletedAt,
+    Value<String?>? serverUpdatedAt,
+    Value<DateTime?>? remindAt,
+    Value<int>? rowid,
   }) {
     return TodosCompanion(
       id: id ?? this.id,
@@ -627,6 +780,10 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
       repeat: repeat ?? this.repeat,
       completedAt: completedAt ?? this.completedAt,
       subtasks: subtasks ?? this.subtasks,
+      deletedAt: deletedAt ?? this.deletedAt,
+      serverUpdatedAt: serverUpdatedAt ?? this.serverUpdatedAt,
+      remindAt: remindAt ?? this.remindAt,
+      rowid: rowid ?? this.rowid,
     );
   }
 
@@ -634,7 +791,7 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (id.present) {
-      map['id'] = Variable<int>(id.value);
+      map['id'] = Variable<String>(id.value);
     }
     if (title.present) {
       map['title'] = Variable<String>(title.value);
@@ -671,6 +828,18 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
         $TodosTable.$convertersubtasks.toSql(subtasks.value),
       );
     }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (serverUpdatedAt.present) {
+      map['server_updated_at'] = Variable<String>(serverUpdatedAt.value);
+    }
+    if (remindAt.present) {
+      map['remind_at'] = Variable<DateTime>(remindAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
     return map;
   }
 
@@ -688,7 +857,11 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
           ..write('dueDate: $dueDate, ')
           ..write('repeat: $repeat, ')
           ..write('completedAt: $completedAt, ')
-          ..write('subtasks: $subtasks')
+          ..write('subtasks: $subtasks, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('remindAt: $remindAt, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -902,20 +1075,337 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
   }
 }
 
+class $PendingChangesTable extends PendingChanges
+    with TableInfo<$PendingChangesTable, PendingChangeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PendingChangesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _changeIdMeta = const VerificationMeta(
+    'changeId',
+  );
+  @override
+  late final GeneratedColumn<String> changeId = GeneratedColumn<String>(
+    'change_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _taskIdMeta = const VerificationMeta('taskId');
+  @override
+  late final GeneratedColumn<String> taskId = GeneratedColumn<String>(
+    'task_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _opMeta = const VerificationMeta('op');
+  @override
+  late final GeneratedColumn<String> op = GeneratedColumn<String>(
+    'op',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [changeId, taskId, op, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pending_changes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PendingChangeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('change_id')) {
+      context.handle(
+        _changeIdMeta,
+        changeId.isAcceptableOrUnknown(data['change_id']!, _changeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_changeIdMeta);
+    }
+    if (data.containsKey('task_id')) {
+      context.handle(
+        _taskIdMeta,
+        taskId.isAcceptableOrUnknown(data['task_id']!, _taskIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_taskIdMeta);
+    }
+    if (data.containsKey('op')) {
+      context.handle(_opMeta, op.isAcceptableOrUnknown(data['op']!, _opMeta));
+    } else if (isInserting) {
+      context.missing(_opMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {changeId};
+  @override
+  PendingChangeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PendingChangeRow(
+      changeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}change_id'],
+      )!,
+      taskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_id'],
+      )!,
+      op: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}op'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PendingChangesTable createAlias(String alias) {
+    return $PendingChangesTable(attachedDatabase, alias);
+  }
+}
+
+class PendingChangeRow extends DataClass
+    implements Insertable<PendingChangeRow> {
+  /// Sent with the change, so a retry is recognised by the server.
+  final String changeId;
+  final String taskId;
+
+  /// `upsert` (created or edited) or `delete`.
+  final String op;
+  final DateTime createdAt;
+  const PendingChangeRow({
+    required this.changeId,
+    required this.taskId,
+    required this.op,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['change_id'] = Variable<String>(changeId);
+    map['task_id'] = Variable<String>(taskId);
+    map['op'] = Variable<String>(op);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PendingChangesCompanion toCompanion(bool nullToAbsent) {
+    return PendingChangesCompanion(
+      changeId: Value(changeId),
+      taskId: Value(taskId),
+      op: Value(op),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PendingChangeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PendingChangeRow(
+      changeId: serializer.fromJson<String>(json['changeId']),
+      taskId: serializer.fromJson<String>(json['taskId']),
+      op: serializer.fromJson<String>(json['op']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'changeId': serializer.toJson<String>(changeId),
+      'taskId': serializer.toJson<String>(taskId),
+      'op': serializer.toJson<String>(op),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  PendingChangeRow copyWith({
+    String? changeId,
+    String? taskId,
+    String? op,
+    DateTime? createdAt,
+  }) => PendingChangeRow(
+    changeId: changeId ?? this.changeId,
+    taskId: taskId ?? this.taskId,
+    op: op ?? this.op,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  PendingChangeRow copyWithCompanion(PendingChangesCompanion data) {
+    return PendingChangeRow(
+      changeId: data.changeId.present ? data.changeId.value : this.changeId,
+      taskId: data.taskId.present ? data.taskId.value : this.taskId,
+      op: data.op.present ? data.op.value : this.op,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingChangeRow(')
+          ..write('changeId: $changeId, ')
+          ..write('taskId: $taskId, ')
+          ..write('op: $op, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(changeId, taskId, op, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PendingChangeRow &&
+          other.changeId == this.changeId &&
+          other.taskId == this.taskId &&
+          other.op == this.op &&
+          other.createdAt == this.createdAt);
+}
+
+class PendingChangesCompanion extends UpdateCompanion<PendingChangeRow> {
+  final Value<String> changeId;
+  final Value<String> taskId;
+  final Value<String> op;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const PendingChangesCompanion({
+    this.changeId = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.op = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PendingChangesCompanion.insert({
+    required String changeId,
+    required String taskId,
+    required String op,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : changeId = Value(changeId),
+       taskId = Value(taskId),
+       op = Value(op),
+       createdAt = Value(createdAt);
+  static Insertable<PendingChangeRow> custom({
+    Expression<String>? changeId,
+    Expression<String>? taskId,
+    Expression<String>? op,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (changeId != null) 'change_id': changeId,
+      if (taskId != null) 'task_id': taskId,
+      if (op != null) 'op': op,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PendingChangesCompanion copyWith({
+    Value<String>? changeId,
+    Value<String>? taskId,
+    Value<String>? op,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return PendingChangesCompanion(
+      changeId: changeId ?? this.changeId,
+      taskId: taskId ?? this.taskId,
+      op: op ?? this.op,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (changeId.present) {
+      map['change_id'] = Variable<String>(changeId.value);
+    }
+    if (taskId.present) {
+      map['task_id'] = Variable<String>(taskId.value);
+    }
+    if (op.present) {
+      map['op'] = Variable<String>(op.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingChangesCompanion(')
+          ..write('changeId: $changeId, ')
+          ..write('taskId: $taskId, ')
+          ..write('op: $op, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $TodosTable todos = $TodosTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final $PendingChangesTable pendingChanges = $PendingChangesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [todos, settings];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    todos,
+    settings,
+    pendingChanges,
+  ];
 }
 
 typedef $$TodosTableCreateCompanionBuilder = TodosCompanion Function({
-  Value<int> id,
+  required String id,
   required String title,
   Value<String> note,
   Value<bool> isDone,
@@ -927,9 +1417,13 @@ typedef $$TodosTableCreateCompanionBuilder = TodosCompanion Function({
   Value<String> repeat,
   Value<DateTime?> completedAt,
   Value<List<Subtask>> subtasks,
+  Value<DateTime?> deletedAt,
+  Value<String?> serverUpdatedAt,
+  Value<DateTime?> remindAt,
+  Value<int> rowid,
 });
 typedef $$TodosTableUpdateCompanionBuilder = TodosCompanion Function({
-  Value<int> id,
+  Value<String> id,
   Value<String> title,
   Value<String> note,
   Value<bool> isDone,
@@ -941,6 +1435,10 @@ typedef $$TodosTableUpdateCompanionBuilder = TodosCompanion Function({
   Value<String> repeat,
   Value<DateTime?> completedAt,
   Value<List<Subtask>> subtasks,
+  Value<DateTime?> deletedAt,
+  Value<String?> serverUpdatedAt,
+  Value<DateTime?> remindAt,
+  Value<int> rowid,
 });
 
 class $$TodosTableFilterComposer extends Composer<_$AppDatabase, $TodosTable> {
@@ -951,7 +1449,7 @@ class $$TodosTableFilterComposer extends Composer<_$AppDatabase, $TodosTable> {
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<int> get id => $composableBuilder(
+  ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
   );
@@ -1011,6 +1509,21 @@ class $$TodosTableFilterComposer extends Composer<_$AppDatabase, $TodosTable> {
     column: $table.subtasks,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get remindAt => $composableBuilder(
+    column: $table.remindAt,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$TodosTableOrderingComposer
@@ -1022,7 +1535,7 @@ class $$TodosTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<int> get id => $composableBuilder(
+  ColumnOrderings<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
   );
@@ -1081,6 +1594,21 @@ class $$TodosTableOrderingComposer
     column: $table.subtasks,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get remindAt => $composableBuilder(
+    column: $table.remindAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TodosTableAnnotationComposer
@@ -1092,7 +1620,7 @@ class $$TodosTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<int> get id =>
+  GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
   GeneratedColumn<String> get title =>
@@ -1129,6 +1657,17 @@ class $$TodosTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<List<Subtask>, String> get subtasks =>
       $composableBuilder(column: $table.subtasks, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get remindAt =>
+      $composableBuilder(column: $table.remindAt, builder: (column) => column);
 }
 
 class $$TodosTableTableManager
@@ -1159,7 +1698,7 @@ class $$TodosTableTableManager
               $$TodosTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
-                Value<int> id = const Value.absent(),
+                Value<String> id = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String> note = const Value.absent(),
                 Value<bool> isDone = const Value.absent(),
@@ -1171,6 +1710,10 @@ class $$TodosTableTableManager
                 Value<String> repeat = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<List<Subtask>> subtasks = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String?> serverUpdatedAt = const Value.absent(),
+                Value<DateTime?> remindAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
               }) => TodosCompanion(
                 id: id,
                 title: title,
@@ -1184,10 +1727,14 @@ class $$TodosTableTableManager
                 repeat: repeat,
                 completedAt: completedAt,
                 subtasks: subtasks,
+                deletedAt: deletedAt,
+                serverUpdatedAt: serverUpdatedAt,
+                remindAt: remindAt,
+                rowid: rowid,
               ),
           createCompanionCallback:
               ({
-                Value<int> id = const Value.absent(),
+                required String id,
                 required String title,
                 Value<String> note = const Value.absent(),
                 Value<bool> isDone = const Value.absent(),
@@ -1199,6 +1746,10 @@ class $$TodosTableTableManager
                 Value<String> repeat = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<List<Subtask>> subtasks = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String?> serverUpdatedAt = const Value.absent(),
+                Value<DateTime?> remindAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
               }) => TodosCompanion.insert(
                 id: id,
                 title: title,
@@ -1212,6 +1763,10 @@ class $$TodosTableTableManager
                 repeat: repeat,
                 completedAt: completedAt,
                 subtasks: subtasks,
+                deletedAt: deletedAt,
+                serverUpdatedAt: serverUpdatedAt,
+                remindAt: remindAt,
+                rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -1381,6 +1936,202 @@ typedef $$SettingsTableProcessedTableManager =
       SettingRow,
       PrefetchHooks Function()
     >;
+typedef $$PendingChangesTableCreateCompanionBuilder =
+    PendingChangesCompanion Function({
+      required String changeId,
+      required String taskId,
+      required String op,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$PendingChangesTableUpdateCompanionBuilder =
+    PendingChangesCompanion Function({
+      Value<String> changeId,
+      Value<String> taskId,
+      Value<String> op,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$PendingChangesTableFilterComposer
+    extends Composer<_$AppDatabase, $PendingChangesTable> {
+  $$PendingChangesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get changeId => $composableBuilder(
+    column: $table.changeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get op => $composableBuilder(
+    column: $table.op,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PendingChangesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PendingChangesTable> {
+  $$PendingChangesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get changeId => $composableBuilder(
+    column: $table.changeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get op => $composableBuilder(
+    column: $table.op,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PendingChangesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PendingChangesTable> {
+  $$PendingChangesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get changeId =>
+      $composableBuilder(column: $table.changeId, builder: (column) => column);
+
+  GeneratedColumn<String> get taskId =>
+      $composableBuilder(column: $table.taskId, builder: (column) => column);
+
+  GeneratedColumn<String> get op =>
+      $composableBuilder(column: $table.op, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$PendingChangesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PendingChangesTable,
+          PendingChangeRow,
+          $$PendingChangesTableFilterComposer,
+          $$PendingChangesTableOrderingComposer,
+          $$PendingChangesTableAnnotationComposer,
+          $$PendingChangesTableCreateCompanionBuilder,
+          $$PendingChangesTableUpdateCompanionBuilder,
+          (
+            PendingChangeRow,
+            BaseReferences<
+              _$AppDatabase,
+              $PendingChangesTable,
+              PendingChangeRow
+            >,
+          ),
+          PendingChangeRow,
+          PrefetchHooks Function()
+        > {
+  $$PendingChangesTableTableManager(
+    _$AppDatabase db,
+    $PendingChangesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PendingChangesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PendingChangesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PendingChangesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> changeId = const Value.absent(),
+                Value<String> taskId = const Value.absent(),
+                Value<String> op = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PendingChangesCompanion(
+                changeId: changeId,
+                taskId: taskId,
+                op: op,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String changeId,
+                required String taskId,
+                required String op,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PendingChangesCompanion.insert(
+                changeId: changeId,
+                taskId: taskId,
+                op: op,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PendingChangesTable, PendingChangeRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PendingChangesTable,
+                    PendingChangeRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PendingChangesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PendingChangesTable,
+      PendingChangeRow,
+      $$PendingChangesTableFilterComposer,
+      $$PendingChangesTableOrderingComposer,
+      $$PendingChangesTableAnnotationComposer,
+      $$PendingChangesTableCreateCompanionBuilder,
+      $$PendingChangesTableUpdateCompanionBuilder,
+      (
+        PendingChangeRow,
+        BaseReferences<_$AppDatabase, $PendingChangesTable, PendingChangeRow>,
+      ),
+      PendingChangeRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1389,4 +2140,6 @@ class $AppDatabaseManager {
       $$TodosTableTableManager(_db, _db.todos);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
+  $$PendingChangesTableTableManager get pendingChanges =>
+      $$PendingChangesTableTableManager(_db, _db.pendingChanges);
 }

@@ -27,5 +27,5 @@ abstract final class EditorRoute {
   static String create({DateTime? dueDate}) =>
       dueDate == null ? newPath : '$newPath?due=${formatIsoDay(dueDate)}';
 
-  static String edit(int id) => '/task/$id';
+  static String edit(String id) => '/task/$id';
 }

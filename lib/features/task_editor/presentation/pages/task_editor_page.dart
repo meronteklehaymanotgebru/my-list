@@ -28,7 +28,7 @@ const untitledTask = 'Untitled';
 class TaskEditorPage extends ConsumerStatefulWidget {
   const TaskEditorPage({super.key, this.taskId, this.dueDate});
 
-  final int? taskId;
+  final String? taskId;
 
   /// The due date a new task starts with (from the Calendar and Home).
   final DateTime? dueDate;

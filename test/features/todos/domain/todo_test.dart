@@ -9,14 +9,19 @@ void main() {
 
   group('Todo', () {
     test('has an empty note by default and copyWith can set it', () {
-      final todo = Todo(id: 1, title: 'Buy milk', createdAt: t0, updatedAt: t0);
+      final todo = Todo(
+        id: '1',
+        title: 'Buy milk',
+        createdAt: t0,
+        updatedAt: t0,
+      );
       expect(todo.note, isEmpty);
       expect(todo.copyWith(note: 'Oat').note, 'Oat');
     });
 
     group('subtasks', () {
       Todo task([List<Subtask> subtasks = const []]) => Todo(
-        id: 1,
+        id: '1',
         title: 'x',
         createdAt: t0,
         updatedAt: t0,
@@ -55,7 +60,7 @@ void main() {
     group('due date', () {
       final today = DateTime(2026, 12, 21, 14, 30);
       Todo task({DateTime? due, bool done = false}) => Todo(
-        id: 1,
+        id: '1',
         title: 'x',
         createdAt: t0,
         updatedAt: t0,
@@ -106,21 +111,21 @@ void main() {
 
     test('byPosition sorts by position, then by id', () {
       final first = Todo(
-        id: 9,
+        id: '9',
         title: 'first',
         position: 0,
         createdAt: t0,
         updatedAt: t0,
       );
       final second = Todo(
-        id: 3,
+        id: '3',
         title: 'second',
         position: 1,
         createdAt: t0,
         updatedAt: t0,
       );
       final tie = Todo(
-        id: 5,
+        id: '5',
         title: 'tie',
         position: 1,
         createdAt: t0,
@@ -132,7 +137,12 @@ void main() {
     });
 
     test('copyWith can set updatedAt but never changes createdAt', () {
-      final todo = Todo(id: 1, title: 'Buy milk', createdAt: t0, updatedAt: t0);
+      final todo = Todo(
+        id: '1',
+        title: 'Buy milk',
+        createdAt: t0,
+        updatedAt: t0,
+      );
       final later = todo.copyWith(updatedAt: t1);
 
       expect(later.updatedAt, t1);
@@ -141,12 +151,17 @@ void main() {
     });
 
     test('copyWith changes only the given fields', () {
-      final todo = Todo(id: 1, title: 'Buy milk', createdAt: t0, updatedAt: t0);
+      final todo = Todo(
+        id: '1',
+        title: 'Buy milk',
+        createdAt: t0,
+        updatedAt: t0,
+      );
       final done = todo.copyWith(isDone: true);
 
       expect(done.isDone, isTrue);
       expect(done.title, 'Buy milk');
-      expect(done.id, 1);
+      expect(done.id, '1');
       expect(todo.isDone, isFalse, reason: 'the original must not change');
     });
   });
@@ -155,7 +170,7 @@ void main() {
     final today = DateTime(2026, 12, 21, 15, 30);
 
     Todo repeating(Repeat repeat, DateTime? due) => Todo(
-      id: 1,
+      id: '1',
       title: 'Take vitamins',
       createdAt: t0,
       updatedAt: t0,
@@ -205,7 +220,7 @@ void main() {
         DateTime? completedAt,
         Repeat repeat = Repeat.none,
       }) => Todo(
-        id: 1,
+        id: '1',
         title: 'x',
         createdAt: t0,
         updatedAt: t0,
