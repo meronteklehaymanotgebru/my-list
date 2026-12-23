@@ -81,9 +81,13 @@ A month view (with the `table_calendar` package). A dot marks every day that has
 
 ### Footer bar, Settings and theme
 
+<img src="docs/images/settings.png" width="220" align="right" alt="The Settings tab: a peach card with the task progress and a mist card with the Dark mode switch, above the footer bar">
+
 A bottom bar with four tabs: **Home**, **Tasks**, **Calendar** and **Settings**. Each tab keeps its own place (the Tasks list stays scrolled where you left it, and a search stays typed), and the bar hides while the keyboard is open. The phone's Back button goes to Home first, then leaves the app. Home is a placeholder for now (the bell and the + button are there); the dashboard comes in stage 3a-3. The urgent list opens over the bar, and Back returns to the tab you came from.
 
 **Settings** shows the progress line (`3 of 17 tasks done`, from all your tasks whatever filter is on) and the **Dark mode** switch. The sun turns into a moon, so the state is not shown by the switch alone. The app starts on Light the first time, and then on whichever you picked last: the choice is saved.
+
+<br clear="right">
 
 ### When something cannot be saved
 
@@ -120,7 +124,7 @@ Checks:
 
 ```bash
 flutter analyze        # static analysis, should say "No issues found"
-flutter test           # runs all 336 tests
+flutter test           # runs all 346 tests
 dart format lib test   # formatting
 ```
 
@@ -134,7 +138,7 @@ The code is **feature-first**, and inside each feature it is split into layers.
 lib/
   main.dart                  # starts the app; the one place that picks the storage
   app/                       # app widget, router (go_router), theme
-  core/                      # small shared helpers (spacing, clock, dates, routes, save errors) and the database
+  core/                      # small shared helpers (spacing, corners, motion, clock, dates, routes, save errors) and the database
   features/
     todos/
       domain/                # pure Dart: Todo, TodoRepository (interface)
@@ -145,7 +149,7 @@ lib/
     home/                    # the Home tab (a placeholder for now)
     settings/                # the Settings tab (a page that the router fills)
     theme/                   # the Light/Dark choice (saved) and the Dark mode switch
-  shared/widgets/            # widgets used by several features (footer bar, empty message, save-error messages)
+  shared/widgets/            # widgets used by several features (footer bar, app mark, empty message, save-error messages)
 test/                        # mirrors lib/
 ```
 
@@ -163,27 +167,30 @@ The rules that keep it tidy:
 | Package | Version | Why |
 | --- | --- | --- |
 | [`flutter_riverpod`](https://pub.dev/packages/flutter_riverpod) | 3.5.0 | State management (providers and notifiers), without code generation |
-| [`go_router`](https://pub.dev/packages/go_router) | 18.2.1 | Navigation between Tasks, Calendar and Urgent tasks |
+| [`go_router`](https://pub.dev/packages/go_router) | 18.2.1 | Navigation: the four tabs (each keeps its own state) and the Urgent tasks page |
 | [`table_calendar`](https://pub.dev/packages/table_calendar) | 3.3.0 | The month grid on the Calendar page |
 | [`drift`](https://pub.dev/packages/drift) | 2.36.0 | The database layer: tables and queries in Dart, on top of SQLite |
 | [`path_provider`](https://pub.dev/packages/path_provider) | 2.1.7 | Finds the app's private folder where the database file lives |
 | [`drift_dev`](https://pub.dev/packages/drift_dev) and [`build_runner`](https://pub.dev/packages/build_runner) | 2.36.0 and 2.17.2 | Generate the database code (dev only) |
 | [`flutter_lints`](https://pub.dev/packages/flutter_lints) | 6.0.0 | Recommended lint rules (dev only) |
+| [`flutter_launcher_icons`](https://pub.dev/packages/flutter_launcher_icons) | 0.14.4 | Makes the Android app icon (adaptive and themed) from the pictures in `assets/icon/` (dev only) |
 
-The handwriting font (Patrick Hand) is a bundled asset, not a package. Date formatting is written by hand, so `intl` is not a direct dependency. `drift` brings the `sqlite3` package with it, so SQLite itself needs no extra package. Code generation is used for the database only: `riverpod_generator` and `freezed` are deliberately not used.
+The two fonts (Patrick Hand and Nunito) are bundled assets, not packages. Date formatting is written by hand, so `intl` is not a direct dependency. `drift` brings the `sqlite3` package with it, so SQLite itself needs no extra package. Code generation is used for the database only: `riverpod_generator` and `freezed` are deliberately not used.
 
 ## Design and accessibility
 
-- **Material 3** with `ColorScheme.fromSeed`. The seed is a calm teal (`#00796B`), and Material builds the light and dark palettes from it.
+- **Material 3** with two hand-written colour schemes (`lib/app/theme.dart`): deep teal `#1D4E5F` for actions, a warm cream screen, soft peach and mist cards, and amber `#F29F38` kept for key actions on dark surfaces (always with dark text). The dark scheme keeps the same mood. They are written out by hex value, not generated from a seed, so the contrast numbers in the tests are exactly what you see.
+- **Shapes and motion:** 16dp corners on cards and fields, 24dp on dialogs and sheets, soft cards with no shadow. Ticking a task fades its colours in 200 ms, and every animation goes through one helper that turns it off when the phone's "remove animations" setting is on.
+- **Headings use Nunito**, task text and notes use Patrick Hand, and everything else uses the default font.
 - **Handwriting text** (Patrick Hand) with a fixed line height that scales with the system font size, so a row's text lines up with its 48dp controls (covered by a unit test; not tried on a real device).
-- **Starred tasks use a yellow that is defined once in the theme** (a `ThemeExtension`): a deeper amber in light mode (3.2:1 against the screen) and a bright amber in dark mode (11:1). Both pass the 3:1 minimum for graphics.
+- **Starred tasks use a yellow that is defined once in the theme** (a `ThemeExtension`): a deeper amber in light mode (3.1:1 against the screen) and a bright amber in dark mode (10.7:1). Both pass the 3:1 minimum for graphics.
 - **Colour is never the only clue:** done tasks are muted *and* struck through, starred tasks are filled *and* outlined when not starred, overdue tasks have words *and* an icon, the chosen filter and sort have a check mark *and* bold text, and the bell's count is spoken.
 - **Touch targets** are at least 48dp, and spacing follows an 8dp grid.
 - **Contrast is tested** for both themes (4.5:1 for text, 3:1 for icons and graphics).
 
 ## Tests
 
-336 tests in `test/`, mirroring `lib/`:
+346 tests in `test/`, mirroring `lib/`:
 
 - **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent), the notifier (add and edit go to the top, a new task and a saved edit are each saved in one step, reorder, undo, "last edited" times, rolling back when a save fails), filters, search, sort, calendar grouping, date formatting.
 - **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, filters and sort, the urgent bell, the calendar, the Dark mode switch, the footer bar and its tabs, and the error messages (with a storage that is told to fail).
@@ -221,9 +228,14 @@ These are the official docs and standards behind each part of the app. Start her
 - [WCAG 2.2: Contrast (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html), 4.5:1 for text
 - [WCAG 2.2: Non-text Contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html), 3:1 for icons and graphics
 
-**Font**
+**Fonts**
 
 - [Patrick Hand on Google Fonts](https://fonts.google.com/specimen/Patrick+Hand) and the [SIL Open Font License](https://openfontlicense.org)
+- [Nunito on Font Squirrel](https://www.fontsquirrel.com/fonts/Nunito) (licence check); the font files and `OFL.txt` come from the [google/fonts repository](https://github.com/google/fonts/tree/main/ofl/nunito)
+
+**App icon**
+
+- [flutter_launcher_icons on pub.dev](https://pub.dev/packages/flutter_launcher_icons)
 
 **Saving data**
 
@@ -235,6 +247,8 @@ These are the official docs and standards behind each part of the app. Start her
 
 - The app code in this repository is a personal practice project.
 - **Patrick Hand** is licensed under the SIL Open Font License 1.1. The licence text is bundled with the app in [`assets/fonts/OFL.txt`](assets/fonts/OFL.txt).
+- **Nunito** is licensed under the SIL Open Font License 1.1 too. Its licence text is bundled in [`assets/fonts/Nunito-OFL.txt`](assets/fonts/Nunito-OFL.txt).
+- The **app icon** pictures in `assets/icon/` are my own design.
 - Packages keep their own licences (see their pages on pub.dev).
 
 ## Roadmap
@@ -244,5 +258,6 @@ These are the official docs and standards behind each part of the app. Start her
 - [x] Before saving: a **Due date** sort and **repeating tasks**, added now because they change the task data.
 - [x] Phase 2b: tasks and the Light or Dark choice are saved on the device with Drift. Only the data layer changed (plus one small change to the theme provider, which now reads and saves the choice). The sample tasks were removed.
 - [x] After that: scroll to the top after adding, an error message and rollback for every failed save, a **Dark mode** switch instead of a Theme page, task progress, a colour bar on each row, and "Today" or "Yesterday" in "Last edit".
-- [x] Phase 3a-1: a footer bar (Home, Tasks, Calendar, Settings) instead of the side menu; Settings holds the progress and the Dark mode switch; Home is a placeholder. (The screenshots above still show the old side-menu look and will be retaken after the visual refresh in 3a-2.)
-- Next: visual refresh and app icon, the Home dashboard, a full-screen editor, subtasks, then accounts, sync and push notifications.
+- [x] Phase 3a-1: a footer bar (Home, Tasks, Calendar, Settings) instead of the side menu; Settings holds the progress and the Dark mode switch; Home is a placeholder. 
+- [x] Phase 3a-2: a new look (deep teal and cream, Nunito headings, rounded soft cards, a filled pill for the open tab), the app icon, a short tick animation that respects "remove animations", and new screenshots.
+- Next: the Home dashboard, a full-screen editor, subtasks, then accounts, sync and push notifications.
