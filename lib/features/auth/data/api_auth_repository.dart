@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 
-import '../../../core/network/api_exception.dart';
+import '../../../core/network/api_call.dart';
 import '../domain/auth_repository.dart';
 import '../domain/user.dart';
 
@@ -25,7 +25,7 @@ class ApiAuthRepository implements AuthRepository {
       _session('/login', {'email': email, 'password': password});
 
   @override
-  Future<void> logout(String token) => _call(
+  Future<void> logout(String token) => apiCall(
     () => _dio.post<void>(
       '/logout',
       options: Options(headers: {'Authorization': 'Bearer $token'}),
@@ -34,12 +34,12 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<User> me() async {
-    final response = await _call(() => _dio.get<Map<String, dynamic>>('/me'));
+    final response = await apiCall(() => _dio.get<Map<String, dynamic>>('/me'));
     return User.fromJson(response.data!);
   }
 
   Future<Session> _session(String path, Map<String, String> body) async {
-    final response = await _call(
+    final response = await apiCall(
       () => _dio.post<Map<String, dynamic>>(path, data: body),
     );
     final data = response.data!;
@@ -47,13 +47,5 @@ class ApiAuthRepository implements AuthRepository {
       token: data['token'] as String,
       user: User.fromJson(data['user'] as Map<String, dynamic>),
     );
-  }
-
-  Future<Response<T>> _call<T>(Future<Response<T>> Function() request) async {
-    try {
-      return await request();
-    } on DioException catch (error) {
-      throw ApiException.fromDio(error);
-    }
   }
 }
