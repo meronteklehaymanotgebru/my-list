@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: lets the app talk to the API over plain HTTP on the
+     development machine (http://10.0.2.2:8000 from the emulator). Release
+     builds do not include this file, so they accept HTTPS only. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
