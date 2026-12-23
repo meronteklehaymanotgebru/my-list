@@ -29,6 +29,8 @@ class HomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // The tick makes the greeting follow the time of day.
+    ref.watch(clockTickProvider);
     final header = HomeHeader(
       now: ref.read(clockProvider)(),
       actions: extraActions,
