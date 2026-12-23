@@ -28,17 +28,19 @@ A to-do list app for Android, built with Flutter. It is a practice project: the 
 
 Add, edit, tick, star and delete tasks. Each task is a rounded box with a checkbox, a title, an optional note, an optional due date and a small "Last edit" line. A coloured bar on the left edge hints at the state: red for overdue, a cooler colour for due today, amber for starred, grey for done, teal otherwise. The bar only decorates; every state is also written or drawn on the row.
 
-| Add a task | Edit a task | Are you sure? |
-| :---: | :---: | :---: |
-| <img src="docs/images/add-dialog.png" width="220" alt="New task dialog with a title, a note and a due date"> | <img src="docs/images/edit-dialog.png" width="220" alt="Edit task dialog with a bin icon next to Cancel and Save"> | <img src="docs/images/confirm-delete.png" width="220" alt="Delete this task? confirmation"> |
-| The **+** button opens the dialog: title, note, an optional due date from a date picker, and how often it repeats. The new task goes to the top. | Tap a task to edit it. A saved edit moves it to the top. The bin icon deletes it, after an "Are you sure?" step. | Cancel keeps the task. Delete removes it, and the **Undo** snackbar still appears. |
+| Add a task | Edit a task | Discard changes? | Are you sure? |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/images/editor.png" width="170" alt="The New task page: a title, a long note that fills the screen, and the star, due date and repeat controls above the keyboard"> | <img src="docs/images/editor-edit.png" width="170" alt="The Edit task page with Undo, a red bin and Save in the top bar"> | <img src="docs/images/editor-discard.png" width="170" alt="Discard changes? with Keep editing and Discard"> | <img src="docs/images/confirm-delete.png" width="170" alt="Delete this task? confirmation"> |
+| The **+** button opens a full-screen page like a notepad: a title, then a note that fills the rest of the screen (it scrolls when it is long, even with the keyboard open). The star, due date and repeat controls stay in a row above the keyboard. | Tap a task to edit it on the same page. **Undo** takes back typing, **Save** saves (and moves the task to the top), the bin deletes it. | Back with unsaved changes asks first. Nothing is asked when nothing changed. | The bin asks "Are you sure?". Cancel keeps the task. Delete removes it, and the **Undo** snackbar still appears. |
+
+**Saving rules.** A title left empty is saved as **Untitled** (it is a normal task: searchable, and sorted as the word "Untitled"). If a *new* task has no title and no note, nothing is saved and the page just closes, so a slip of the **+** button never leaves an empty task behind. If saving fails, the page stays open with your text and a message, so nothing you typed is lost. The page has its own address (`/task/new` and `/task/<id>`), which is what will let a notification open a task later.
 
 | Tick and star | Drag to reorder | Swipe to delete |
 | :---: | :---: | :---: |
 | <img src="docs/images/tick-star.png" width="220" alt="A ticked task with a strikethrough and a starred task"> | <img src="docs/images/reordered.png" width="220" alt="The list after dragging a task down"> | <img src="docs/images/swipe-undo.png" width="220" alt="Task deleted snackbar with an Undo button"> |
 | A done task is muted **and** struck through. A starred task has a filled yellow star; an unstarred one has an outline. | Drag the handle on the right. Only works on the full list in manual order. | Swipe a task left to delete it. Undo brings it back where it was. |
 
-- **A new task, and a task you save from the edit dialog, jump to the top** of the list. Ticking, starring and dragging do not move a task, and an edit that changes nothing does not either.
+- **A new task, and a task you save from the editor, jump to the top** of the list. Ticking, starring and dragging do not move a task, and an edit that changes nothing does not either.
 - **Due date** sorts the earliest first, so overdue tasks lead, and tasks with no date go last.
 - After you add a task, the list **scrolls to the top** so the new task is in view.
 - "Last edit" changes when you edit, tick or star a task, but **not** when you only reorder. It reads `Today, 10:51 am`, `Yesterday, 4:04 pm`, or `19 Dec, 9:30 am` for older edits.
@@ -46,7 +48,7 @@ Add, edit, tick, star and delete tasks. Each task is a rounded box with a checkb
 
 ### Repeating tasks
 
-In the add and edit dialog, once a task has a due date, a **Repeat** menu offers Never, Every day, Every week, Every month and Every year. The row says so in words: `Due 22 Dec · Every day`.
+On the editor page, once a task has a due date, a **Repeat** menu offers Never, Every day, Every week, Every month and Every year. The row says so in words: `Due 22 Dec · Every day`.
 
 Ticking a repeating task does not finish it. It stays open and its due date moves to the next day after today, and a snackbar says `Done. Next due 22 Dec`. A month step stops at the last day of a shorter month (31 Jan becomes 28 Feb). Removing the due date turns the repeat off.
 
@@ -75,7 +77,7 @@ Tap the bell to open the list, overdue first. You can tick, star, edit or delete
 
 <img src="docs/images/calendar.png" width="220" align="right" alt="The calendar month view with dots under days that have tasks">
 
-A month view (with the `table_calendar` package). A dot marks every day that has tasks, today has an outline, and the picked day is a filled circle. Tap a day to list the tasks due that day. **Add task** creates a task due on the picked day. Swipe sideways to change month; the whole page scrolls up and down.
+A month view (with the `table_calendar` package). A dot marks every day that has tasks, today has an outline, and the picked day is a filled circle. Tap a day to list the tasks due that day. **Add task** opens the editor with the picked day as the due date. Swipe sideways to change month; the whole page scrolls up and down.
 
 <br clear="right">
 
@@ -87,7 +89,7 @@ A month view (with the `table_calendar` package). A dot marks every day that has
 The first screen when the app opens. It is a dashboard built from the tasks you already have:
 
 - **Header:** the app mark, "My list", a greeting that follows the time of day (morning, afternoon, evening) and the urgent bell.
-- **Progress card:** a ring that fills as today's tasks are done, with a short message that changes with the percentage ("Great, today's plan is almost done" from 80%). **View tasks** opens the Tasks tab. With nothing planned it says "Nothing planned today" and offers **Add task**, which opens the dialog with today as the due date.
+- **Progress card:** a ring that fills as today's tasks are done, with a short message that changes with the percentage ("Great, today's plan is almost done" from 80%). **View tasks** opens the Tasks tab. With nothing planned it says "Nothing planned today" and offers **Add task**, which opens the editor with today as the due date.
 - **This week:** today and the next six days. A dot marks days that have tasks. Tap a day and the Calendar opens on it.
 - **Today's schedule:** up to four soft cards (overdue first, then still to do, then done), then **View more (+5 tasks)** if there are more. Overdue cards say "Overdue" and have a warning icon, so colour is not the only clue.
 
@@ -144,7 +146,7 @@ Checks:
 
 ```bash
 flutter analyze        # static analysis, should say "No issues found"
-flutter test           # runs all 413 tests
+flutter test           # runs all 455 tests
 dart format lib test   # formatting
 ```
 
@@ -163,10 +165,11 @@ lib/
     todos/
       domain/                # pure Dart: Todo, TodoRepository (interface)
       data/                  # DriftTodoRepository (saves tasks in the database)
-      presentation/          # Riverpod providers, the Tasks page, widgets, dialogs
+      presentation/          # Riverpod providers, the Tasks page, widgets, sheets
     calendar/                # month view, built on the todos data
     notifications/           # the urgent bell and the Urgent tasks page
     home/                    # the Home tab: progress card, week strip, today's schedule
+    task_editor/             # the full-screen add and edit page
     settings/                # the Settings tab (a page that the router fills)
     theme/                   # the Light/Dark choice (saved) and the Dark mode switch
   shared/widgets/            # widgets used by several features (footer bar, app mark, empty message, save-error messages)
@@ -210,10 +213,10 @@ The two fonts (Patrick Hand and Nunito) are bundled assets, not packages. Date f
 
 ## Tests
 
-413 tests in `test/`, mirroring `lib/`:
+455 tests in `test/`, mirroring `lib/`:
 
 - **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent, completed on a day), the notifier (add and edit go to the top, a new task and a saved edit are each saved in one step, reorder, undo, "last edited" times, rolling back when a save fails), filters, search, sort, calendar grouping, date formatting.
-- **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, filters and sort, the urgent bell, the calendar, the Dark mode switch, the footer bar and its tabs, and the error messages (with a storage that is told to fail).
+- **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, the editor page (Untitled, nothing-to-save, the discard prompt, Undo, a long note with the keyboard open), filters and sort, the urgent bell, the calendar, the Dark mode switch, the footer bar and its tabs, and the error messages (with a storage that is told to fail).
 - **Layout and accessibility tests:** touch-target sizes, aligned controls, contrast ratios in both themes, spoken labels, and scrolling with 50+ tasks on small and sideways screens.
 
 The repository tests are written once and run against both the in-memory fake and the Drift version, and a few more tests close and reopen a real database file to prove the data is still there. A migration test starts from a hand-written version 1 database and checks that tasks and settings survive the upgrade.
@@ -231,6 +234,7 @@ These are the official docs and standards behind each part of the app. Start her
 - [`ThemeExtension`](https://api.flutter.dev/flutter/material/ThemeExtension-class.html) (the star colour)
 - [Navigation in Flutter](https://docs.flutter.dev/ui/navigation) and [`NavigationBar`](https://api.flutter.dev/flutter/material/NavigationBar-class.html), and go_router's [`StatefulShellRoute`](https://pub.dev/documentation/go_router/latest/go_router/StatefulShellRoute-class.html)
 - [`ReorderableListView`](https://api.flutter.dev/flutter/material/ReorderableListView-class.html) (drag to reorder), [`Dismissible`](https://api.flutter.dev/flutter/widgets/Dismissible-class.html) (swipe to delete), [`FloatingActionButton`](https://api.flutter.dev/flutter/material/FloatingActionButton-class.html), [`Badge`](https://api.flutter.dev/flutter/material/Badge-class.html)
+- The editor page: [`PopScope`](https://api.flutter.dev/flutter/widgets/PopScope-class.html) (the discard prompt), [`UndoHistoryController`](https://api.flutter.dev/flutter/widgets/UndoHistoryController-class.html) (Undo; I read its source in the Flutter SDK) and [`TextField.expands`](https://api.flutter.dev/flutter/material/TextField/expands.html) (the note that fills the screen)
 - [Slivers and `CustomScrollView`](https://docs.flutter.dev/ui/layout/scrolling/slivers) (the scrolling Calendar page)
 - [Adaptive and responsive design](https://docs.flutter.dev/ui/layout/adaptive-responsive)
 - [Accessibility in Flutter](https://docs.flutter.dev/ui/accessibility) and [`Semantics`](https://api.flutter.dev/flutter/widgets/Semantics-class.html)
@@ -275,11 +279,12 @@ These are the official docs and standards behind each part of the app. Start her
 ## Roadmap
 
 - [x] Phase 1: tasks, filters, search and sort, drag to reorder, due dates, calendar, Light and Dark theme.
-- [x] Phase 2a (review feedback): urgent bell, scrolling on every page, yellow stars, a **+** button instead of the quick-add field, one "Filter and sort" sheet instead of filter chips, and an "Are you sure?" step before deleting from the edit dialog.
+- [x] Phase 2a (review feedback): urgent bell, scrolling on every page, yellow stars, a **+** button instead of the quick-add field, one "Filter and sort" sheet instead of filter chips, and an "Are you sure?" step before deleting from the edit page (a dialog at the time).
 - [x] Before saving: a **Due date** sort and **repeating tasks**, added now because they change the task data.
 - [x] Phase 2b: tasks and the Light or Dark choice are saved on the device with Drift. Only the data layer changed (plus one small change to the theme provider, which now reads and saves the choice). The sample tasks were removed.
 - [x] After that: scroll to the top after adding, an error message and rollback for every failed save, a **Dark mode** switch instead of a Theme page, task progress, a colour bar on each row, and "Today" or "Yesterday" in "Last edit".
 - [x] Phase 3a-1: a footer bar (Home, Tasks, Calendar, Settings) instead of the side menu; Settings holds the progress and the Dark mode switch; Home is a placeholder. 
 - [x] Phase 3a-2: a new look (deep teal and cream, Nunito headings, rounded soft cards, a filled pill for the open tab), the app icon, a short tick animation that respects "remove animations", and new screenshots.
 - [x] Phase 3a-3: the Home dashboard (progress ring, week strip, today's schedule), `completedAt` on tasks with the first real database migration (1 to 2), and the Calendar opening on a day chosen from Home.
-- Next: a full-screen editor, subtasks, then accounts, sync and push notifications.
+- [x] Phase 3b: the add and edit dialog became a full-screen editor page (title, a note that fills the screen, Undo, Save, discard prompt, "Untitled").
+- Next: subtasks, then accounts, sync and push notifications.
