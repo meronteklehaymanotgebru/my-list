@@ -66,13 +66,13 @@ Sync itself comes later (accounts, then the sync engine). This stage only prepar
 
 - **Task ids are UUIDs** (random text such as `3f2b8c1e-…`, made on the phone by `newId()`), not counting numbers. Two phones can create tasks without ever choosing the same id. The migration rebuilt the `todos` table (SQLite cannot change a column type in place) and gave every existing task a fresh UUID, keeping order and all fields.
 - **Deleting leaves a tombstone.** A deleted task keeps its row with `deleted_at` set and is hidden from every screen. The server will have to be told about the delete, so the row must still exist when sync runs. Undo clears `deleted_at`. Nothing removes old tombstones yet; that comes with sync, once the server has confirmed them.
-- **New columns:** `server_updated_at` (the server's time, kept as text so no microsecond is lost) and `remind_at` (for reminders). Nothing uses them yet.
-- **An outbox table, `pending_changes`** (`change_id`, `task_id`, `op`, `created_at`): the list of changes the server has not confirmed yet. It exists and is empty; the sync stage will fill it.
+- **New columns:** `server_updated_at` (the server's time, kept as text so no microsecond is lost) and `remind_at` (for reminders, not used yet).
+- **An outbox table, `pending_changes`** (`change_id`, `task_id`, `op`, `created_at`): the list of changes the server has not confirmed yet. The sync stage (next sections) fills and empties it.
 - **A fix:** "today" used to be read once and cached. See the clock note under Architecture.
 
 ### Accounts (optional)
 
-The app works fully without an account. In **Settings**, the Account card offers **Log in** and **Create account**; once logged in it shows your name and email and a **Log out** button. This stage only does accounts: nothing is synced yet.
+The app works fully without an account. In **Settings**, the Account card offers **Log in** and **Create account**; once logged in it shows your name and email and a **Log out** button. Once you are logged in, the tasks are synced (see "Sync" below).
 
 - **Create account:** name (up to 100 characters), email and a password of at least 8 characters. **Log in:** email and password. Both pages have a back arrow, check the fields before asking the server, show the server's own message under the right field (for example a wrong password is a 422 on the email field, as the API contract says), and turn the button into a spinner while waiting so it cannot send twice.
 - **The token** is kept with `flutter_secure_storage` (encrypted with a key in the Android Keystore), never in Drift or plain preferences. Android's automatic cloud backup is switched off for the app (`allowBackup="false"`), because the package says a restored backup cannot be decrypted. That also means the task database is not backed up to Google Drive; syncing with the server will cover that later.
@@ -81,6 +81,26 @@ The app works fully without an account. In **Settings**, the Account card offers
 - **At start** the saved login is shown at once, with no waiting for the network, and the app asks `GET /me` in the background (a 401 there logs out; being offline changes nothing).
 - **Log out** forgets the login on the phone straight away and then asks the server to revoke that token. If the phone is offline the token stays valid on the server but is gone from the phone.
 - **Errors** are read by `code`, never by the message text: no connection, too many tries (it says how many seconds to wait, from `Retry-After`), and server errors each have a friendly sentence.
+
+### Sync (when you are logged in)
+
+Without an account nothing changes: tasks stay on the phone. With an account, the phone and the server keep each other up to date, and the screen **never waits for the network**.
+
+- **The outbox.** Every change (add, edit, tick, star, reorder, delete, Undo) is saved to the task table **and** noted in `pending_changes` in **one database transaction**, so a task is never changed without the server being told, and never told about a change that was not saved. An entry only says *which task and what kind of change*; the data to send is read from the task at the moment of sending, so it is always the latest.
+- **What is sent.** Before each push the outbox is tidied: of several changes to one task only the last is kept (each upsert carries the whole task). A **delete waits about 6 seconds**, so tapping Undo on the snackbar cancels it before the server ever hears of it. Changes go in batches of up to 100; if the server answers 413 (too big) the batch is cut in half.
+- **What comes back.** `applied`, `duplicate` and `rejected` are all final, so the entry leaves the outbox (and only then). After a push, the server's version of the task replaces the local one, except that the task keeps the "last edited" time you saw. A retry after a lost answer sends the same `change_id`, so the server says `duplicate` and changes nothing.
+- **Pull.** The phone asks for tasks changed since a **cursor** (the server's last `updated_at` it has seen, kept as the exact text received). The first request of each pull goes back 5 seconds (in case two requests committed out of order); next pages follow `next_cursor` unchanged while `has_more` is true. Applying the same task twice is harmless: a task is skipped if the phone already has that server time, or if it has a change waiting to be sent.
+- **Conflicts.** Last write wins, by the **server's** clock, never the phone's. A delete always wins: if the server says a task is deleted, the phone removes it, together with any edit still waiting. A task you delete is kept as a hidden tombstone until the server confirms, then removed.
+- **When it runs.** At start, when the app comes back to the screen, when a network appears, about 5 seconds after a change, and from **Sync now** in Settings (or the cloud icon on the Tasks page). One sync runs at a time. After a failure it retries after 2 s, 4 s, 8 s ... up to 5 minutes (or the `Retry-After` the server gave). A 401, 413 or 422 is not retried by itself, because the same request would fail again; a 401 logs you out.
+- **The status** is shown in words and an icon (never colour alone), in Settings and as a cloud icon on the Tasks page: *Synced*, *Syncing*, *Waiting to sync (2 changes)*, *Waiting for network (3 changes)*, *Sync failed, tap to retry*. The same words are read out by the screen reader.
+- **Signing in.** The first time (or when a different account signs in) every task on the phone is queued for upload and the cursor starts again. So tasks made before you had an account are uploaded to whichever account you log in to, and logging in to a second account uploads them there too.
+
+Things to know:
+
+- **Adding a task re-sends every task**, because the new one goes to the top and every other position shifts by one (the server stores `position`). The tidy-up keeps it to one change per task, but it is not cheap with thousands of tasks.
+- **`completed_at` stays on the phone.** The server's contract has no such field, so "done today" is rebuilt from `is_done` and the server's time when a task arrives from another device.
+- **A rejected change is dropped** (for example a note over 10 000 characters is cut before sending, so this should not happen). It is not retried.
+- **A network is not the internet.** `connectivity_plus` only tells when a connection appears; the real answer is whether the request works. Android does not tell a sleeping app about network changes, so the app also syncs when it comes back to the screen.
 
 ### Repeating tasks
 
@@ -191,7 +211,7 @@ Checks:
 
 ```bash
 flutter analyze        # static analysis, should say "No issues found"
-flutter test           # runs all 595 tests
+flutter test           # runs all 667 tests
 dart format lib test   # formatting
 ```
 
@@ -216,6 +236,7 @@ lib/
     home/                    # the Home tab: progress card, week strip, today's schedule
     task_editor/             # the full-screen add and edit page, with the subtasks section
     auth/                    # accounts: login and register pages, the token store, the Account card
+    sync/                    # the outbox store, SyncService (push, then pull), the sync controller, the status icon and tile
     settings/                # the Settings tab (a page that the router fills)
     theme/                   # the Light/Dark choice (saved) and the Dark mode switch
   shared/widgets/            # widgets used by several features (footer bar, app mark, empty message, save-error messages, the clock ticker)
@@ -244,6 +265,7 @@ The rules that keep it tidy:
 | [`flutter_lints`](https://pub.dev/packages/flutter_lints) | 6.0.0 | Recommended lint rules (dev only) |
 | [`dio`](https://pub.dev/packages/dio) | 5.11.1 | The HTTP client for the API, with an interceptor that adds the login token and notices a 401 |
 | [`flutter_secure_storage`](https://pub.dev/packages/flutter_secure_storage) | 11.2.0 | Keeps the login token encrypted (Android Keystore). Needs Android 6.0 or newer |
+| [`connectivity_plus`](https://pub.dev/packages/connectivity_plus) | 7.3.2 | Tells the sync when a network appears (it needs Android Gradle Plugin 8.12.1 or newer, which this project has) |
 | [`flutter_launcher_icons`](https://pub.dev/packages/flutter_launcher_icons) | 0.14.4 | Makes the Android app icon (adaptive and themed) from the pictures in `assets/icon/` (dev only) |
 
 The two fonts (Patrick Hand and Nunito) are bundled assets, not packages. Date formatting is written by hand, so `intl` is not a direct dependency. `drift` brings the `sqlite3` package with it, so SQLite itself needs no extra package. Code generation is used for the database only: `riverpod_generator` and `freezed` are deliberately not used.
@@ -261,10 +283,11 @@ The two fonts (Patrick Hand and Nunito) are bundled assets, not packages. Date f
 
 ## Tests
 
-595 tests in `test/`, mirroring `lib/`:
+667 tests in `test/`, mirroring `lib/`:
 
 - **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent, completed on a day), the notifier (add and edit go to the top, a new task and a saved edit are each saved in one step, reorder, undo, "last edited" times, rolling back when a save fails), filters, search, sort, calendar grouping, date formatting.
 - **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, the editor page (Untitled, nothing-to-save, the discard prompt, Undo, a long note with the keyboard open, subtasks: Enter, tick, remove, limits, small screen and large text), filters and sort, the urgent bell, the calendar, the Dark mode switch, the footer bar and its tabs, and the error messages (with a storage that is told to fail).
+- **Sync tests:** a fake server that follows the contract (change ids, the server's clock, deletes win, paging) with a real in-memory database, covering offline edits then reconnect, a retry after a failure, a replayed duplicate, an edit against a delete, two phones, the 5-second look-back, paging, 413, and the Undo wait; plus the HTTP calls through a fake network, the controller (status, backoff) and the status widgets.
 - **Layout and accessibility tests:** touch-target sizes, aligned controls, contrast ratios in both themes, spoken labels, and scrolling with 50+ tasks on small and sideways screens.
 
 The repository tests are written once and run against both the in-memory fake and the Drift version, and a few more tests close and reopen a real database file to prove the data is still there. A migration test starts from hand-written version 1 and version 2 databases and checks that tasks and settings survive the upgrade.
@@ -319,6 +342,7 @@ These are the official docs and standards behind each part of the app. Start her
 **Accounts**
 
 - [dio](https://pub.dev/packages/dio) and [flutter_secure_storage](https://pub.dev/packages/flutter_secure_storage). I read the README and changelog of the exact versions in the downloaded packages (the Android minimum SDK, the backup advice), and did not use the pub.dev pages themselves.
+- [connectivity_plus](https://pub.dev/packages/connectivity_plus): I read its README and the source of the exact version in the downloaded package (the Android build requirements, and the note that Android does not deliver connectivity changes to a background app); I did not use the pub.dev page itself.
 - The API itself: the sync contract in the project notes and the `my-list-api` README (routes, error shape, 422 for a wrong password).
 - I wrote the Android debug-only network security config and the `allowBackup` setting from what I know of Android; I did **not** open the Android developer pages for them this stage. What I did check: a release build's merged manifest has no `networkSecurityConfig`, and the debug one has it.
 
@@ -344,4 +368,5 @@ These are the official docs and standards behind each part of the app. Start her
 - [x] Phase 3c: subtasks (a checklist inside a task, stored as one JSON column), with a second migration (2 to 3).
 - [x] Phase 3d: the database is ready for sync (UUID ids, tombstones for deleted tasks, sync columns, the outbox table; migration 3 to 4) and "today" no longer goes stale.
 - [x] Phase 3e: accounts (register, log in, log out, token in secure storage, a Dio client, logout on a 401), tried against the real API.
-- Next: the sync engine, then push notifications.
+- [x] Phase 3f: the sync engine (outbox written with every change, push then pull, conflicts by the server's clock, retries with backoff, a status in Settings and on the Tasks page), tried against the real API.
+- Next: push notifications (reminders).
