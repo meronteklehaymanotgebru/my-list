@@ -79,11 +79,29 @@ A month view (with the `table_calendar` package). A dot marks every day that has
 
 <br clear="right">
 
+### Home
+
+<img src="docs/images/home.png" width="220" align="right" alt="The Home tab: a greeting, a dark teal progress card with a ring, a week strip and today's schedule">
+<img src="docs/images/home-dark.png" width="220" align="right" alt="The Home tab in dark mode">
+
+The first screen when the app opens. It is a dashboard built from the tasks you already have:
+
+- **Header:** the app mark, "My list", a greeting that follows the time of day (morning, afternoon, evening) and the urgent bell.
+- **Progress card:** a ring that fills as today's tasks are done, with a short message that changes with the percentage ("Great, today's plan is almost done" from 80%). **View tasks** opens the Tasks tab. With nothing planned it says "Nothing planned today" and offers **Add task**, which opens the dialog with today as the due date.
+- **This week:** today and the next six days. A dot marks days that have tasks. Tap a day and the Calendar opens on it.
+- **Today's schedule:** up to four soft cards (overdue first, then still to do, then done), then **View more (+5 tasks)** if there are more. Overdue cards say "Overdue" and have a warning icon, so colour is not the only clue.
+
+What counts as "today's plan": tasks due today, tasks you completed today, **and open overdue tasks** (my choice, so that an overdue task does not disappear from the dashboard; it is one condition to change). A repeating task moves to its next date when you tick it, so the app now remembers **when** a task was completed (`completedAt`). That is what keeps a ticked repeating task counted as done today.
+
+The ring fills with a short animation, and not at all when the phone has "remove animations" on. The page scrolls, keeps working with very large text (the week strip scrolls sideways and the day names never wrap), and every card has a spoken label.
+
+<br clear="right">
+
 ### Footer bar, Settings and theme
 
 <img src="docs/images/settings.png" width="220" align="right" alt="The Settings tab: a peach card with the task progress and a mist card with the Dark mode switch, above the footer bar">
 
-A bottom bar with four tabs: **Home**, **Tasks**, **Calendar** and **Settings**. Each tab keeps its own place (the Tasks list stays scrolled where you left it, and a search stays typed), and the bar hides while the keyboard is open. The phone's Back button goes to Home first, then leaves the app. Home is a placeholder for now (the bell and the + button are there); the dashboard comes in stage 3a-3. The urgent list opens over the bar, and Back returns to the tab you came from.
+A bottom bar with four tabs: **Home**, **Tasks**, **Calendar** and **Settings**. Each tab keeps its own place (the Tasks list stays scrolled where you left it, and a search stays typed), and the bar hides while the keyboard is open. The phone's Back button goes to Home first, then leaves the app. Home is the dashboard described just above. The urgent list opens over the bar, and Back returns to the tab you came from.
 
 **Settings** shows the progress line (`3 of 17 tasks done`, from all your tasks whatever filter is on) and the **Dark mode** switch. The sun turns into a moon, so the state is not shown by the switch alone. The app starts on Light the first time, and then on whichever you picked last: the choice is saved.
 
@@ -114,6 +132,8 @@ flutter pub get
 flutter run            # pick your emulator or phone when asked
 ```
 
+The database has a version number (`schemaVersion`, now **2**). When a phone has an older file, Drift runs a migration in `app_database.dart` that keeps the tasks (version 2 adds `completed_at`, and gives tasks that are already done the time of their last edit). A migration test builds a version 1 file by hand and checks that nothing is lost.
+
 The generated database file `app_database.g.dart` is committed. If you change the tables in `lib/core/database/app_database.dart`, regenerate it with:
 
 ```bash
@@ -124,7 +144,7 @@ Checks:
 
 ```bash
 flutter analyze        # static analysis, should say "No issues found"
-flutter test           # runs all 346 tests
+flutter test           # runs all 413 tests
 dart format lib test   # formatting
 ```
 
@@ -146,7 +166,7 @@ lib/
       presentation/          # Riverpod providers, the Tasks page, widgets, dialogs
     calendar/                # month view, built on the todos data
     notifications/           # the urgent bell and the Urgent tasks page
-    home/                    # the Home tab (a placeholder for now)
+    home/                    # the Home tab: progress card, week strip, today's schedule
     settings/                # the Settings tab (a page that the router fills)
     theme/                   # the Light/Dark choice (saved) and the Dark mode switch
   shared/widgets/            # widgets used by several features (footer bar, app mark, empty message, save-error messages)
@@ -190,13 +210,13 @@ The two fonts (Patrick Hand and Nunito) are bundled assets, not packages. Date f
 
 ## Tests
 
-346 tests in `test/`, mirroring `lib/`:
+413 tests in `test/`, mirroring `lib/`:
 
-- **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent), the notifier (add and edit go to the top, a new task and a saved edit are each saved in one step, reorder, undo, "last edited" times, rolling back when a save fails), filters, search, sort, calendar grouping, date formatting.
+- **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent, completed on a day), the notifier (add and edit go to the top, a new task and a saved edit are each saved in one step, reorder, undo, "last edited" times, rolling back when a save fails), filters, search, sort, calendar grouping, date formatting.
 - **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, filters and sort, the urgent bell, the calendar, the Dark mode switch, the footer bar and its tabs, and the error messages (with a storage that is told to fail).
 - **Layout and accessibility tests:** touch-target sizes, aligned controls, contrast ratios in both themes, spoken labels, and scrolling with 50+ tasks on small and sideways screens.
 
-The repository tests are written once and run against both the in-memory fake and the Drift version, and a few more tests close and reopen a real database file to prove the data is still there.
+The repository tests are written once and run against both the in-memory fake and the Drift version, and a few more tests close and reopen a real database file to prove the data is still there. A migration test starts from a hand-written version 1 database and checks that tasks and settings survive the upgrade.
 
 Test data uses everyday tasks such as "Play tennis", "Call Rigbe" and "Buy milk". No real personal data.
 
@@ -242,6 +262,7 @@ These are the official docs and standards behind each part of the app. Start her
 - [drift](https://pub.dev/packages/drift) and [drift_dev](https://pub.dev/packages/drift_dev)
 - [path_provider](https://pub.dev/packages/path_provider), [build_runner](https://pub.dev/packages/build_runner) and [sqlite3](https://pub.dev/packages/sqlite3)
 - [About SQLite](https://sqlite.org/about.html)
+- Drift: [Migrations](https://drift.simonbinder.eu/migrations/), [Testing migrations](https://drift.simonbinder.eu/migrations/tests/), [Migration API](https://drift.simonbinder.eu/migrations/api/) and [Testing](https://drift.simonbinder.eu/testing/). My migration test writes the old version-1 tables by hand; Drift also offers generated schema files and a `SchemaVerifier` for that.
 
 ## Licences
 
@@ -260,4 +281,5 @@ These are the official docs and standards behind each part of the app. Start her
 - [x] After that: scroll to the top after adding, an error message and rollback for every failed save, a **Dark mode** switch instead of a Theme page, task progress, a colour bar on each row, and "Today" or "Yesterday" in "Last edit".
 - [x] Phase 3a-1: a footer bar (Home, Tasks, Calendar, Settings) instead of the side menu; Settings holds the progress and the Dark mode switch; Home is a placeholder. 
 - [x] Phase 3a-2: a new look (deep teal and cream, Nunito headings, rounded soft cards, a filled pill for the open tab), the app icon, a short tick animation that respects "remove animations", and new screenshots.
-- Next: the Home dashboard, a full-screen editor, subtasks, then accounts, sync and push notifications.
+- [x] Phase 3a-3: the Home dashboard (progress ring, week strip, today's schedule), `completedAt` on tasks with the first real database migration (1 to 2), and the Calendar opening on a day chosen from Home.
+- Next: a full-screen editor, subtasks, then accounts, sync and push notifications.
