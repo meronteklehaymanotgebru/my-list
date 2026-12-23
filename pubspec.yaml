@@ -8,6 +8,7 @@ environment:
   sdk: ^3.13.1
 
 dependencies:
+  connectivity_plus: ^7.3.2
   dio: ^5.11.1
   drift: ^2.36.0
   flutter:

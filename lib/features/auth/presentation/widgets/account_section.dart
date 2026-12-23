@@ -14,10 +14,15 @@ class AccountSection extends ConsumerWidget {
     super.key,
     required this.onLogIn,
     required this.onCreateAccount,
+    this.whenLoggedIn,
   });
 
   final VoidCallback onLogIn;
   final VoidCallback onCreateAccount;
+
+  /// Shown under the account when someone is logged in. The router puts the
+  /// sync status here, so this feature does not import the sync one.
+  final Widget? whenLoggedIn;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,7 +35,7 @@ class AccountSection extends ConsumerWidget {
     }
     final auth = ref.watch(authProvider).value;
     if (auth is SignedIn) {
-      return _SignedIn(user: auth.user);
+      return _SignedIn(user: auth.user, extra: whenLoggedIn);
     }
     return _SignedOut(onLogIn: onLogIn, onCreateAccount: onCreateAccount);
   }
@@ -104,9 +109,10 @@ class _SignedOut extends StatelessWidget {
 }
 
 class _SignedIn extends ConsumerWidget {
-  const _SignedIn({required this.user});
+  const _SignedIn({required this.user, this.extra});
 
   final User user;
+  final Widget? extra;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -123,6 +129,7 @@ class _SignedIn extends ConsumerWidget {
             detail: user.email,
           ),
         ),
+        ?extra,
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton(

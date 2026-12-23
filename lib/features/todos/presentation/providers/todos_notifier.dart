@@ -30,6 +30,12 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   @override
   Future<List<Todo>> build() => ref.watch(todoRepositoryProvider).getAll();
 
+  /// Loads the list again from the saved data (for example after a sync
+  /// changed it), without showing a loading state.
+  Future<void> refresh() async {
+    state = AsyncData(await _repo.getAll());
+  }
+
   /// Adds a task at the top. Returns whether it was saved.
   Future<bool> add(
     String title, {

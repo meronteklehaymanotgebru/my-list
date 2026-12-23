@@ -12,6 +12,8 @@ import '../features/home/presentation/pages/home_page.dart';
 import '../features/notifications/presentation/pages/urgent_page.dart';
 import '../features/notifications/presentation/widgets/urgent_bell.dart';
 import '../features/settings/presentation/pages/settings_page.dart';
+import '../features/sync/presentation/widgets/sync_status_button.dart';
+import '../features/sync/presentation/widgets/sync_status_tile.dart';
 import '../features/task_editor/presentation/pages/task_editor_page.dart';
 import '../features/theme/presentation/widgets/dark_mode_switch.dart';
 import '../features/todos/presentation/pages/todos_page.dart';
@@ -48,8 +50,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoute.tasks.path,
-                builder: (context, state) =>
-                    const TodosPage(extraActions: [UrgentBell()]),
+                builder: (context, state) => const TodosPage(
+                  extraActions: [SyncStatusButton(), UrgentBell()],
+                ),
               ),
             ],
           ),
@@ -79,6 +82,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     AccountSection(
                       onLogIn: () => context.push(AuthRoute.loginPath),
                       onCreateAccount: () => context.push(AuthRoute.register),
+                      whenLoggedIn: const SyncStatusTile(),
                     ),
                     const TaskProgress(),
                     const DarkModeSwitch(),
