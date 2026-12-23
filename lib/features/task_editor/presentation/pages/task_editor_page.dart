@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,7 +15,9 @@ import '../../../todos/presentation/todo_actions.dart';
 import '../../../todos/presentation/widgets/handwriting_text.dart';
 import '../../../todos/presentation/widgets/todo_delete_confirm_dialog.dart';
 import '../widgets/discard_changes_dialog.dart';
+import '../subtask_drafts.dart';
 import '../widgets/editor_options_bar.dart';
+import '../widgets/subtasks_section.dart';
 
 /// What a task is called when it is saved with no title.
 const untitledTask = 'Untitled';
@@ -89,6 +92,7 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
   final _noteUndo = UndoHistoryController();
   final _titleFocus = FocusNode();
   final _noteFocus = FocusNode();
+  late final _drafts = SubtaskDrafts(widget.todo?.subtasks ?? const []);
 
   late bool _isStarred = widget.todo?.isStarred ?? false;
   late DateTime? _dueDate = widget.todo?.dueDate ?? widget.dueDate;
@@ -104,7 +108,8 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
         _note.text.trim() != (todo?.note ?? '') ||
         _isStarred != (todo?.isStarred ?? false) ||
         _dueDate != (todo?.dueDate ?? widget.dueDate) ||
-        _repeat != (todo?.repeat ?? Repeat.none);
+        _repeat != (todo?.repeat ?? Repeat.none) ||
+        !listEquals(_drafts.toSubtasks(), todo?.subtasks ?? const []);
   }
 
   @override
@@ -112,6 +117,7 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     super.initState();
     _title.addListener(_refresh);
     _note.addListener(_refresh);
+    _drafts.addListener(_refresh);
   }
 
   @override
@@ -122,6 +128,7 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     _noteUndo.dispose();
     _titleFocus.dispose();
     _noteFocus.dispose();
+    _drafts.dispose();
     super.dispose();
   }
 
@@ -139,10 +146,11 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     if (_saving) return;
     final title = _title.text.trim();
     final note = _note.text.trim();
+    final subtasks = _drafts.toSubtasks();
     final todo = _existing;
     // A new task with nothing written is not saved, so a slip of the + button
     // never leaves an empty "Untitled" task behind.
-    if (todo == null && title.isEmpty && note.isEmpty) {
+    if (todo == null && title.isEmpty && note.isEmpty && subtasks.isEmpty) {
       context.pop();
       return;
     }
@@ -156,6 +164,7 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
             dueDate: _dueDate,
             repeat: _repeat,
             isStarred: _isStarred,
+            subtasks: subtasks,
           )
         : await notifier.edit(
             todo,
@@ -164,6 +173,7 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
             dueDate: _dueDate,
             repeat: _repeat,
             isStarred: _isStarred,
+            subtasks: subtasks,
           );
     if (!mounted) return;
     _saving = false;
@@ -193,10 +203,12 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     if (picked != null) setState(() => _dueDate = picked);
   }
 
-  /// The least height the page needs for the title, a note of about five lines
-  /// and the options, whatever the text size.
+  /// The least height the page needs for the title, a note of about five lines,
+  /// the subtasks and the options, whatever the text size.
   double _minPageHeight(BuildContext context) =>
-      200 + 80 * MediaQuery.textScalerOf(context).scale(1);
+      248 +
+      (_drafts.items.isEmpty ? 0 : 120) +
+      80 * MediaQuery.textScalerOf(context).scale(1);
 
   @override
   Widget build(BuildContext context) {
@@ -247,81 +259,88 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
           // On a short screen (sideways, with the keyboard open) the note keeps
           // a usable height and the whole page scrolls instead.
           child: LayoutBuilder(
-            builder: (context, box) => SingleChildScrollView(
-              child: SizedBox(
-                height: max(box.maxHeight, _minPageHeight(context)),
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        Spacing.md,
-                        Spacing.sm,
-                        Spacing.md,
-                        0,
-                      ),
-                      child: TextField(
-                        key: const Key('edit-title'),
-                        controller: _title,
-                        undoController: _titleUndo,
-                        focusNode: _titleFocus,
-                        autofocus: todo == null,
-                        textCapitalization: TextCapitalization.sentences,
-                        textInputAction: TextInputAction.next,
-                        onSubmitted: (_) => _noteFocus.requestFocus(),
-                        style: fieldStyle,
-                        decoration: const InputDecoration(
-                          hintText: 'Title',
-                          border: InputBorder.none,
+            builder: (context, box) {
+              final pageHeight = max(box.maxHeight, _minPageHeight(context));
+              return SingleChildScrollView(
+                child: SizedBox(
+                  height: pageHeight,
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          Spacing.md,
+                          Spacing.sm,
+                          Spacing.md,
+                          0,
                         ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Spacing.md,
-                        ),
-                        // `expands` makes the field fill all the space left, and
-                        // it scrolls inside when the note is longer.
                         child: TextField(
-                          key: const Key('edit-note'),
-                          controller: _note,
-                          undoController: _noteUndo,
-                          focusNode: _noteFocus,
-                          expands: true,
-                          maxLines: null,
-                          minLines: null,
-                          textAlignVertical: TextAlignVertical.top,
-                          keyboardType: TextInputType.multiline,
+                          key: const Key('edit-title'),
+                          controller: _title,
+                          undoController: _titleUndo,
+                          focusNode: _titleFocus,
+                          autofocus: todo == null,
                           textCapitalization: TextCapitalization.sentences,
-                          style: handwritingStyle(
-                            text.bodyLarge!.copyWith(fontSize: 20),
-                          ),
+                          textInputAction: TextInputAction.next,
+                          onSubmitted: (_) => _noteFocus.requestFocus(),
+                          style: fieldStyle,
                           decoration: const InputDecoration(
-                            hintText: 'Note',
+                            hintText: 'Title',
                             border: InputBorder.none,
                           ),
                         ),
                       ),
-                    ),
-                    EditorOptionsBar(
-                      isStarred: _isStarred,
-                      dueDate: _dueDate,
-                      repeat: _repeat,
-                      today: ref.read(clockProvider)(),
-                      onToggleStar: () =>
-                          setState(() => _isStarred = !_isStarred),
-                      onPickDueDate: _pickDueDate,
-                      onClearDueDate: () => setState(() {
-                        _dueDate = null;
-                        _repeat = Repeat.none;
-                      }),
-                      onRepeatChanged: (repeat) =>
-                          setState(() => _repeat = repeat),
-                    ),
-                  ],
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Spacing.md,
+                          ),
+                          // `expands` makes the field fill all the space left, and
+                          // it scrolls inside when the note is longer.
+                          child: TextField(
+                            key: const Key('edit-note'),
+                            controller: _note,
+                            undoController: _noteUndo,
+                            focusNode: _noteFocus,
+                            expands: true,
+                            maxLines: null,
+                            minLines: null,
+                            textAlignVertical: TextAlignVertical.top,
+                            keyboardType: TextInputType.multiline,
+                            textCapitalization: TextCapitalization.sentences,
+                            style: handwritingStyle(
+                              text.bodyLarge!.copyWith(fontSize: 20),
+                            ),
+                            decoration: const InputDecoration(
+                              hintText: 'Note',
+                              border: InputBorder.none,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SubtasksSection(
+                        drafts: _drafts,
+                        maxHeight: pageHeight * 0.4,
+                      ),
+                      EditorOptionsBar(
+                        isStarred: _isStarred,
+                        dueDate: _dueDate,
+                        repeat: _repeat,
+                        today: ref.read(clockProvider)(),
+                        onToggleStar: () =>
+                            setState(() => _isStarred = !_isStarred),
+                        onPickDueDate: _pickDueDate,
+                        onClearDueDate: () => setState(() {
+                          _dueDate = null;
+                          _repeat = Repeat.none;
+                        }),
+                        onRepeatChanged: (repeat) =>
+                            setState(() => _repeat = repeat),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),

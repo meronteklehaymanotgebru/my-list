@@ -10,6 +10,7 @@ import '../../../../core/star_color.dart';
 import '../../domain/repeat.dart';
 import '../../domain/todo.dart';
 import 'handwriting_text.dart';
+import 'subtask_progress.dart';
 
 class TodoTile extends StatelessWidget {
   const TodoTile({
@@ -157,6 +158,12 @@ class TodoTile extends StatelessWidget {
                                 overdue: todo.isOverdue(today),
                                 repeat: todo.repeat,
                               ),
+                            SubtaskProgress(
+                              done: todo.subtasksDone,
+                              total: todo.subtasks.length,
+                              color: colors.onSurfaceVariant,
+                              fontSize: _lastEditSize,
+                            ),
                             HandwritingText(
                               'Last edit: ${formatLastEdit(todo.updatedAt, today)}',
                               style: lastEditStyle,

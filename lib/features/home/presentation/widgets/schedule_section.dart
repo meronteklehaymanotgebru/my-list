@@ -5,6 +5,7 @@ import '../../../../core/date_format.dart';
 import '../../../../core/spacing.dart';
 import '../../../todos/domain/todo.dart';
 import '../../../todos/presentation/widgets/handwriting_text.dart';
+import '../../../todos/presentation/widgets/subtask_progress.dart';
 import '../home_text.dart';
 import '../providers/home_providers.dart';
 
@@ -77,6 +78,8 @@ class _ScheduleCard extends StatelessWidget {
       if (plan.isDone(todo)) 'Done',
       if (plan.isOverdue(todo)) 'Overdue, due ${formatDayLong(todo.dueDate!)}',
       if (todo.note.isNotEmpty) 'Note: ${todo.note}',
+      if (todo.subtasks.isNotEmpty)
+        SubtaskProgress.label(todo.subtasksDone, todo.subtasks.length),
     ];
     return parts.join('. ');
   }
@@ -151,6 +154,12 @@ class _ScheduleCard extends StatelessWidget {
                   HandwritingText(todo.title, style: titleStyle, maxLines: 2),
                   if (todo.note.isNotEmpty)
                     HandwritingText(todo.note, style: noteStyle, maxLines: 2),
+                  SubtaskProgress(
+                    done: todo.subtasksDone,
+                    total: todo.subtasks.length,
+                    color: colors.onSurfaceVariant,
+                    fontSize: 16,
+                  ),
                 ],
               ),
             ),

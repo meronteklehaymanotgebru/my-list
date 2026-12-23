@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/app/theme.dart';
 import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/core/star_color.dart';
+import 'package:todo_list/features/task_editor/presentation/widgets/subtasks_section.dart';
 import 'package:todo_list/features/todos/domain/repeat.dart';
+import 'package:todo_list/features/todos/domain/subtask.dart';
 import 'package:todo_list/features/todos/presentation/pages/todos_page.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 
@@ -19,10 +21,15 @@ Future<InMemoryTodoRepository> _pump(
   List<String> titles = const [],
   String initialLocation = '/',
   ThemeData? theme,
+  List<Subtask> subtasks = const [], // for the first task
 }) async {
   final repo = InMemoryTodoRepository();
   for (final title in titles.reversed) {
-    await repo.add(title, _now);
+    await repo.add(
+      title,
+      _now,
+      subtasks: title == titles.first ? subtasks : const [],
+    );
   }
   await tester.pumpWidget(
     ProviderScope(
@@ -66,6 +73,28 @@ Future<void> _back(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// The text fields of the subtask rows, top to bottom.
+Finder get _subtaskFields => find.descendant(
+  of: find.byType(SubtasksSection),
+  matching: find.byType(TextField),
+);
+
+Future<void> _addSubtask(WidgetTester tester, [String? text]) async {
+  await tester.tap(find.byKey(const Key('add-subtask')));
+  await tester.pump();
+  if (text != null) {
+    await tester.enterText(_subtaskFields.last, text);
+    await tester.pump();
+  }
+}
+
+List<Subtask> _steps(int count) => [
+  for (var i = 1; i <= count; i++) Subtask(id: 's$i', title: 'Step $i'),
+];
+
+TextStyle _styleOf(WidgetTester tester, Finder field) =>
+    tester.widget<TextField>(field).style!;
+
 void main() {
   group('layout', () {
     testWidgets('a new task has a back arrow, Undo and Save in the app bar, '
@@ -97,17 +126,18 @@ void main() {
     });
 
     testWidgets('the note fills all the space between the title and the '
-        'options', (tester) async {
+        'subtasks and options', (tester) async {
       await _pump(tester);
       await _openNew(tester);
 
       final title = tester.getRect(find.byKey(const Key('edit-title')));
       final note = tester.getRect(find.byKey(const Key('edit-note')));
+      final add = tester.getRect(find.byKey(const Key('add-subtask')));
       final star = tester.getRect(find.byKey(const Key('edit-star')));
       expect(note.top, greaterThanOrEqualTo(title.bottom - 1));
-      expect(note.height, greaterThan(250)); // an 800x600 screen
-      // Only the options bar's padding and border are left below the note.
-      expect(star.top - note.bottom, lessThan(16));
+      expect(note.height, greaterThan(200)); // an 800x600 screen
+      expect(add.top - note.bottom, lessThan(2)); // nothing in between
+      expect(star.top, greaterThan(add.bottom - 1));
     });
 
     testWidgets('the title has the keyboard at once for a new task, but not '
@@ -638,5 +668,381 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('Add due date')), findsOneWidget);
       semantics.dispose();
     });
+  });
+
+  group('subtasks', () {
+    testWidgets('a new task starts with just the Add subtask row', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await _openNew(tester);
+
+      expect(find.text('Add subtask'), findsOneWidget);
+      expect(_subtaskFields, findsNothing);
+      expect(find.textContaining('Subtasks ·'), findsNothing);
+    });
+
+    testWidgets('Add subtask adds a row and puts the cursor in it', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await _openNew(tester);
+
+      await _addSubtask(tester);
+
+      expect(_subtaskFields, findsOneWidget);
+      expect(
+        tester.widget<TextField>(_subtaskFields).focusNode!.hasFocus,
+        isTrue,
+      );
+      expect(find.text('Subtasks · 0 of 1'), findsOneWidget);
+    });
+
+    testWidgets('Enter in a row adds the next one right below it', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await _openNew(tester);
+      await _addSubtask(tester, 'Find the book');
+      await _addSubtask(tester, 'Pay the bill');
+
+      // Back to the first row, and Enter: a new row goes between the two.
+      await tester.tap(_subtaskFields.first);
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pump();
+
+      expect(_subtaskFields, findsNWidgets(3));
+      final texts = [
+        for (final f in _subtaskFields.evaluate())
+          (f.widget as TextField).controller!.text,
+      ];
+      expect(texts, ['Find the book', '', 'Pay the bill']);
+      expect(
+        tester.widget<TextField>(_subtaskFields.at(1)).focusNode!.hasFocus,
+        isTrue,
+      );
+    });
+
+    testWidgets('Enter in an empty row does not pile up empty rows', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await _openNew(tester);
+      await _addSubtask(tester);
+
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pump();
+
+      expect(_subtaskFields, findsOneWidget);
+    });
+
+    testWidgets('ticking a row mutes it and strikes it through, and the '
+        'count follows', (tester) async {
+      await _pump(tester);
+      await _openNew(tester);
+      await _addSubtask(tester, 'Find the book');
+      await _addSubtask(tester, 'Pay the bill');
+      expect(
+        _styleOf(tester, _subtaskFields.first).decoration,
+        TextDecoration.none,
+      );
+
+      await tester.tap(find.byType(Checkbox).first);
+      await tester.pump();
+
+      final done = _styleOf(tester, _subtaskFields.first);
+      expect(done.decoration, TextDecoration.lineThrough);
+      expect(done.color, AppTheme.light.colorScheme.onSurfaceVariant);
+      expect(
+        _styleOf(tester, _subtaskFields.last).decoration,
+        TextDecoration.none,
+      );
+      expect(find.text('Subtasks · 1 of 2'), findsOneWidget);
+
+      await tester.tap(find.byType(Checkbox).first);
+      await tester.pump();
+      expect(
+        _styleOf(tester, _subtaskFields.first).decoration,
+        TextDecoration.none,
+      );
+    });
+
+    testWidgets('the x removes a row', (tester) async {
+      await _pump(tester);
+      await _openNew(tester);
+      await _addSubtask(tester, 'Find the book');
+      await _addSubtask(tester, 'Pay the bill');
+
+      await tester.tap(find.byTooltip('Remove subtask').first);
+      await tester.pump();
+
+      expect(_subtaskFields, findsOneWidget);
+      expect(find.text('Pay the bill'), findsOneWidget);
+      expect(find.text('Find the book'), findsNothing);
+    });
+
+    testWidgets('they are saved in order, with empty rows dropped', (
+      tester,
+    ) async {
+      final repo = await _pump(tester);
+      await _openNew(tester);
+      await _type(tester, 'edit-title', 'Finish a book');
+      await _addSubtask(tester, '  Find the book ');
+      await _addSubtask(tester); // left empty
+      await _addSubtask(tester, 'Read a chapter');
+      await tester.tap(find.byType(Checkbox).last);
+      await tester.pump();
+      await _save(tester);
+
+      final saved = (await repo.getAll()).single.subtasks;
+      expect(saved.map((s) => s.title), ['Find the book', 'Read a chapter']);
+      expect(saved.map((s) => s.isDone), [false, true]);
+      expect(saved.map((s) => s.id).toSet(), hasLength(2));
+      expect(saved.first.id, matches(RegExp(r'^[0-9a-f-]{36}$')));
+    });
+
+    testWidgets('subtasks alone make a task, called "Untitled"', (
+      tester,
+    ) async {
+      final repo = await _pump(tester);
+      await _openNew(tester);
+      await _addSubtask(tester, 'Find the book');
+      await _save(tester);
+
+      final task = (await repo.getAll()).single;
+      expect(task.title, 'Untitled');
+      expect(task.subtasks.single.title, 'Find the book');
+    });
+
+    testWidgets('only empty subtask rows save nothing, and close without '
+        'asking', (tester) async {
+      final repo = await _pump(tester);
+      await _openNew(tester);
+      await _addSubtask(tester);
+      await _addSubtask(tester, '   ');
+      await _save(tester);
+
+      expect(await repo.getAll(), isEmpty);
+      expect(find.text('New task'), findsNothing);
+    });
+
+    testWidgets('an existing task shows its subtasks, and a change is saved '
+        'and moves it up', (tester) async {
+      final repo = await _pump(
+        tester,
+        titles: ['Other', 'Finish a book'],
+        subtasks: const [],
+      );
+      // The book is second: give it two subtasks and reopen the page.
+      final book = (await repo.getAll()).last;
+      await repo.update(
+        book.copyWith(
+          subtasks: const [
+            Subtask(id: 'a', title: 'Find the book'),
+            Subtask(id: 'b', title: 'Read', isDone: true),
+          ],
+        ),
+      );
+      ProviderScope.containerOf(tester.element(find.byType(TodosPage)))
+          .invalidate(todosProvider);
+      await tester.pumpAndSettle();
+
+      await _openTask(tester, 'Finish a book');
+      expect(find.text('Subtasks · 1 of 2'), findsOneWidget);
+      expect(_subtaskFields, findsNWidgets(2));
+      expect(
+        _styleOf(tester, _subtaskFields.last).decoration,
+        TextDecoration.lineThrough,
+      );
+
+      await tester.enterText(_subtaskFields.first, 'Find the new book');
+      await tester.pump();
+      await _save(tester);
+
+      final todos = await repo.getAll();
+      expect(todos.first.title, 'Finish a book');
+      expect(todos.first.subtasks.first.id, 'a');
+      expect(todos.first.subtasks.first.title, 'Find the new book');
+      expect(todos.first.subtasks.last.isDone, isTrue);
+    });
+
+    testWidgets('ticking every subtask does not tick the task', (tester) async {
+      final repo = await _pump(
+        tester,
+        titles: ['Finish a book'],
+        subtasks: _steps(2),
+      );
+      await _openTask(tester, 'Finish a book');
+
+      for (final box in find.byType(Checkbox).evaluate().toList()) {
+        await tester.tap(find.byWidget(box.widget));
+        await tester.pump();
+      }
+      await _save(tester);
+
+      final task = (await repo.getAll()).single;
+      expect(task.subtasksDone, 2);
+      expect(task.isDone, isFalse);
+    });
+
+    testWidgets('a change to the subtasks counts as an unsaved change', (
+      tester,
+    ) async {
+      await _pump(tester, titles: ['Finish a book'], subtasks: _steps(2));
+      await _openTask(tester, 'Finish a book');
+      await tester.tap(find.byType(Checkbox).first);
+      await tester.pump();
+      await _back(tester);
+
+      expect(find.text('Discard changes?'), findsOneWidget);
+    });
+
+    testWidgets('adding a row and removing it again is no change', (
+      tester,
+    ) async {
+      await _pump(tester, titles: ['Finish a book'], subtasks: _steps(1));
+      await _openTask(tester, 'Finish a book');
+      await _addSubtask(tester, 'Something');
+      await tester.tap(find.byTooltip('Remove subtask').last);
+      await tester.pump();
+      await _back(tester);
+
+      expect(find.text('Discard changes?'), findsNothing);
+      expect(find.text('Edit task'), findsNothing);
+    });
+
+    testWidgets('an empty row left open is not a change either', (
+      tester,
+    ) async {
+      await _pump(tester, titles: ['Finish a book']);
+      await _openTask(tester, 'Finish a book');
+      await _addSubtask(tester);
+      await _back(tester);
+
+      expect(find.text('Discard changes?'), findsNothing);
+    });
+
+    testWidgets('a row takes 200 characters at most', (tester) async {
+      await _pump(tester);
+      await _openNew(tester);
+      await _addSubtask(tester, 'a' * 300);
+
+      expect(
+        tester.widget<TextField>(_subtaskFields).controller!.text,
+        hasLength(200),
+      );
+    });
+
+    testWidgets('at 50 rows Add subtask is off and says why', (tester) async {
+      await _pump(tester, titles: ['Big list'], subtasks: _steps(50));
+      await _openTask(tester, 'Big list');
+
+      expect(find.text('Add subtask'), findsNothing);
+      expect(find.textContaining('50 subtasks'), findsOneWidget);
+      final add = tester.widget<InkWell>(find.byKey(const Key('add-subtask')));
+      expect(add.onTap, isNull);
+    });
+
+    testWidgets('with 49 rows one more can be added, then it is full', (
+      tester,
+    ) async {
+      await _pump(tester, titles: ['Big list'], subtasks: _steps(49));
+      await _openTask(tester, 'Big list');
+
+      await tester.ensureVisible(find.byKey(const Key('add-subtask')));
+      await _addSubtask(tester, 'The 50th');
+
+      expect(find.text('Subtasks · 0 of 50'), findsOneWidget);
+      expect(
+        tester.widget<InkWell>(find.byKey(const Key('add-subtask'))).onTap,
+        isNull,
+      );
+    });
+
+    testWidgets('each checkbox says which subtask it is for', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _pump(tester, titles: ['Finish a book'], subtasks: _steps(2));
+      await _openTask(tester, 'Finish a book');
+
+      expect(find.bySemanticsLabel('Done: Step 1'), findsOneWidget);
+      expect(find.bySemanticsLabel('Done: Step 2'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('50 rows scroll inside their own box on a small screen, '
+        'and the note and Save stay in view', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 640);
+      addTearDown(tester.view.reset);
+      await _pump(tester, titles: ['Big list'], subtasks: _steps(50));
+      await _openTask(tester, 'Big list');
+
+      final section = tester.getRect(find.byType(SubtasksSection));
+      expect(section.height, lessThanOrEqualTo(640 * 0.4 + 1));
+      final scrollable = find.descendant(
+        of: find.byType(SubtasksSection),
+        matching: find.byType(Scrollable),
+      );
+      expect(
+        tester
+            .state<ScrollableState>(scrollable.first)
+            .position
+            .maxScrollExtent,
+        greaterThan(0),
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('edit-note'))).height,
+        greaterThan(100),
+      );
+      expect(find.widgetWithText(FilledButton, 'Save'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('with the keyboard open and many subtasks nothing overflows '
+        'and the options are a scroll away', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.reset);
+      await _pump(tester, titles: ['Big list'], subtasks: _steps(10));
+      await _openTask(tester, 'Big list');
+
+      expect(
+        tester.getSize(find.byKey(const Key('edit-note'))).height,
+        greaterThanOrEqualTo(80),
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('edit-due')),
+        50,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final (name, theme) in [
+      ('light', AppTheme.light),
+      ('dark', AppTheme.dark),
+    ]) {
+      testWidgets('very large text does not overflow ($name)', (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(360, 640);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await _pump(
+          tester,
+          titles: ['Finish a book weekly'],
+          subtasks: [
+            const Subtask(id: 'a', title: 'Find the book in the big library'),
+            const Subtask(id: 'b', title: 'Read a chapter', isDone: true),
+          ],
+          theme: theme,
+        );
+        await _openTask(tester, 'Finish a book weekly');
+
+        expect(tester.takeException(), isNull);
+        expect(find.widgetWithText(FilledButton, 'Save'), findsOneWidget);
+      });
+    }
   });
 }

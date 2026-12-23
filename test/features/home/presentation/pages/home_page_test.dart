@@ -7,6 +7,7 @@ import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/features/home/presentation/pages/home_page.dart';
 import 'package:todo_list/features/home/presentation/widgets/progress_card.dart';
 import 'package:todo_list/features/todos/domain/repeat.dart';
+import 'package:todo_list/features/todos/domain/subtask.dart';
 import 'package:todo_list/features/todos/domain/todo.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 import 'package:todo_list/shared/widgets/app_mark.dart';
@@ -32,6 +33,7 @@ Future<Todo> _add(
   DateTime? completedAt,
   Repeat repeat = Repeat.none,
   String note = '',
+  List<Subtask> subtasks = const [],
 }) async {
   final todo = await repo.add(
     title,
@@ -39,6 +41,7 @@ Future<Todo> _add(
     dueDate: due,
     repeat: repeat,
     note: note,
+    subtasks: subtasks,
   );
   if (done || completedAt != null) {
     await repo.update(todo.copyWith(isDone: done, completedAt: completedAt));
@@ -503,6 +506,30 @@ void main() {
         expect(find.text('View more (+1 task)'), findsOneWidget);
       },
     );
+
+    testWidgets('a card shows and speaks the subtask progress', (tester) async {
+      final repo = InMemoryTodoRepository();
+      await _add(
+        repo,
+        'Finish a book',
+        due: _today,
+        subtasks: const [
+          Subtask(id: 'a', title: 'one', isDone: true),
+          Subtask(id: 'b', title: 'two'),
+        ],
+      );
+      await _add(repo, 'Call Rigbe', due: _today);
+      final handle = tester.ensureSemantics();
+      await _pumpHome(tester, repo: repo);
+
+      expect(find.text('1 of 2 subtasks'), findsOneWidget);
+      expect(find.textContaining('subtask'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Finish a book.*1 of 2 subtasks')),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
 
     testWidgets('tapping a card opens that task to edit', (tester) async {
       final repo = InMemoryTodoRepository();

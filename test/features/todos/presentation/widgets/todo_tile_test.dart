@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/app/theme.dart';
 import 'package:todo_list/core/star_color.dart';
+import 'package:todo_list/features/todos/domain/subtask.dart';
 import 'package:todo_list/features/todos/domain/todo.dart';
 import 'package:todo_list/features/todos/presentation/widgets/todo_tile.dart';
 
@@ -143,6 +144,58 @@ void main() {
       await tick(tester);
 
       expect(_bar(tester), AppTheme.light.colorScheme.outlineVariant);
+    });
+  });
+
+  group('subtask progress', () {
+    Todo withSubtasks(List<Subtask> subtasks) =>
+        _todo().copyWith(subtasks: subtasks);
+
+    testWidgets('says how many are done, with a checklist icon', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        withSubtasks(const [
+          Subtask(id: 'a', title: 'one', isDone: true),
+          Subtask(id: 'b', title: 'two', isDone: true),
+          Subtask(id: 'c', title: 'three'),
+          Subtask(id: 'd', title: 'four'),
+        ]),
+        AppTheme.light,
+      );
+
+      expect(find.text('2 of 4 subtasks'), findsOneWidget);
+      expect(find.byIcon(Icons.checklist_rounded), findsOneWidget);
+    });
+
+    testWidgets('says "subtask" for one', (tester) async {
+      await _pump(
+        tester,
+        withSubtasks(const [Subtask(id: 'a', title: 'one')]),
+        AppTheme.light,
+      );
+
+      expect(find.text('0 of 1 subtask'), findsOneWidget);
+    });
+
+    testWidgets('shows nothing for a task without subtasks', (tester) async {
+      await _pump(tester, _todo(), AppTheme.light);
+
+      expect(find.textContaining('subtask'), findsNothing);
+      expect(find.byIcon(Icons.checklist_rounded), findsNothing);
+    });
+
+    testWidgets('is still shown when every subtask is done, and in dark', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        withSubtasks(const [Subtask(id: 'a', title: 'one', isDone: true)]),
+        AppTheme.dark,
+      );
+
+      expect(find.text('1 of 1 subtask'), findsOneWidget);
     });
   });
 }
