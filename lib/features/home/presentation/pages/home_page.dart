@@ -38,7 +38,7 @@ class HomePage extends ConsumerWidget {
       floatingActionButton: FloatingActionButton(
         heroTag: null,
         tooltip: 'Add task',
-        onPressed: () => addTodoWithDialog(context, ref),
+        onPressed: () => addTodo(context),
         child: const Icon(Icons.add),
       ),
       body: SafeArea(
@@ -110,14 +110,14 @@ class _HomeContent extends ConsumerWidget {
           done: plan.done,
           total: plan.total,
           onViewTasks: onViewTasks,
-          onAddTask: () => addTodoWithDialog(context, ref, dueDate: plan.today),
+          onAddTask: () => addTodo(context, dueDate: plan.today),
         ),
         const SizedBox(height: Spacing.lg),
         WeekStrip(days: ref.watch(weekDaysProvider), onOpenDay: onOpenDay),
         const SizedBox(height: Spacing.lg),
         ScheduleSection(
           plan: plan,
-          onOpenTask: (todo) => editTodo(context, ref, todo),
+          onOpenTask: (todo) => editTodo(context, todo),
           onViewMore: onViewTasks,
         ),
       ],

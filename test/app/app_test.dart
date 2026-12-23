@@ -122,7 +122,8 @@ void main() {
       expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
     });
 
-    testWidgets('a new task that cannot be saved is not shown', (tester) async {
+    testWidgets('a new task that cannot be saved stays in the editor, '
+        'so what was typed is not lost', (tester) async {
       final repo = await pumpApp(tester);
       repo.failSaves = true;
 
@@ -132,7 +133,16 @@ void main() {
         find.text("Couldn't add the task. Nothing was saved."),
         findsOneWidget,
       );
-      expect(find.text('Call Rigbe'), findsNothing);
+      expect(find.text('New task'), findsOneWidget); // still on the editor
+      expect(find.text('Call Rigbe'), findsOneWidget); // in the title field
+      expect(await repo.getAll(), isEmpty);
+
+      repo.failSaves = false;
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('New task'), findsNothing);
+      expect(find.text('Call Rigbe'), findsOneWidget); // now in the list
     });
 
     testWidgets('a message replaces the Undo snackbar of a failed delete', (
@@ -250,6 +260,73 @@ void main() {
       await tester.binding.handlePopRoute(); // the phone's Back button
       await tester.pumpAndSettle();
       expect(bar(tester).selectedIndex, AppRoute.home.index);
+    });
+
+    testWidgets('the + button opens the editor over the bar, and Back returns '
+        'to the same tab', (tester) async {
+      await pumpApp(tester);
+      await openTab(tester, 'Tasks');
+
+      await tester.tap(find.byTooltip('Add task'));
+      await tester.pumpAndSettle();
+      expect(find.text('New task'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(bar(tester).selectedIndex, AppRoute.tasks.index);
+    });
+
+    testWidgets('Calendar: Add task opens the editor with that day as the due '
+        'date', (tester) async {
+      await pumpApp(tester);
+      await openTab(tester, 'Calendar');
+
+      await tester.tap(find.text('Add task'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('New task'), findsOneWidget);
+      expect(find.text('Due 21 Dec'), findsOneWidget);
+    });
+
+    testWidgets('a task opened from the Home schedule is edited on the full '
+        'screen page', (tester) async {
+      final repo = InMemoryTodoRepository();
+      await repo.add(
+        'Call Rigbe',
+        DateTime(2026, 12, 21, 9),
+        dueDate: DateTime(2026, 12, 21),
+      );
+      await pumpApp(tester, repo: repo);
+
+      await tester.tap(find.text('Call Rigbe'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit task'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+    });
+
+    testWidgets('a task opened from the urgent list is edited on the full '
+        'screen page, and Back returns to the list', (tester) async {
+      final repo = InMemoryTodoRepository();
+      await repo.add(
+        'Pay rent',
+        DateTime(2026, 12, 21, 9),
+        dueDate: DateTime(2026, 12, 19),
+      );
+      await pumpApp(tester, repo: repo);
+      await openTab(tester, 'Tasks');
+      await tester.tap(find.byTooltip(RegExp('urgent task')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Pay rent'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit task'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Urgent tasks'), findsOneWidget);
     });
 
     testWidgets('Home: View tasks opens the Tasks tab', (tester) async {

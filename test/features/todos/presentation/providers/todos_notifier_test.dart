@@ -238,6 +238,71 @@ void main() {
       expect(c.read(todosProvider).requireValue.single.note, isEmpty);
     });
 
+    test('add says whether it saved, and can start a task starred', () async {
+      final c = await _makeContainer();
+      final notifier = c.read(todosProvider.notifier);
+
+      expect(await notifier.add('Buy milk', isStarred: true), isTrue);
+      expect(await notifier.add('   '), isFalse);
+
+      final todo = c.read(todosProvider).requireValue.single;
+      expect(todo.isStarred, isTrue);
+    });
+
+    test(
+      'edit can star and unstar, and keeps the star when not told',
+      () async {
+        final c = await _makeContainer();
+        final notifier = c.read(todosProvider.notifier);
+        await notifier.add('Buy milk');
+        Todo todo() => c.read(todosProvider).requireValue.single;
+        Future<bool> edit({bool? isStarred, String note = ''}) => notifier.edit(
+          todo(),
+          title: 'Buy milk',
+          note: note,
+          dueDate: null,
+          repeat: Repeat.none,
+          isStarred: isStarred,
+        );
+
+        expect(await edit(isStarred: true), isTrue);
+        expect(todo().isStarred, isTrue);
+        expect(await edit(note: 'oat'), isTrue); // star not mentioned
+        expect(todo().isStarred, isTrue);
+        expect(await edit(isStarred: false, note: 'oat'), isTrue);
+        expect(todo().isStarred, isFalse);
+      },
+    );
+
+    test('edit says true when there is nothing to change, false for a blank '
+        'title', () async {
+      final c = await _makeContainer();
+      final notifier = c.read(todosProvider.notifier);
+      await notifier.add('Buy milk');
+      final todo = c.read(todosProvider).requireValue.single;
+
+      expect(
+        await notifier.edit(
+          todo,
+          title: 'Buy milk',
+          note: '',
+          dueDate: null,
+          repeat: Repeat.none,
+        ),
+        isTrue,
+      );
+      expect(
+        await notifier.edit(
+          todo,
+          title: ' ',
+          note: '',
+          dueDate: null,
+          repeat: Repeat.none,
+        ),
+        isFalse,
+      );
+    });
+
     test('edit ignores a blank title', () async {
       final c = await _makeContainer();
       final notifier = c.read(todosProvider.notifier);
@@ -663,6 +728,23 @@ void main() {
 
     Todo task(ProviderContainer c, String title) =>
         c.read(todosProvider).requireValue.firstWhere((t) => t.title == title);
+
+    test('add and edit say the save failed', () async {
+      final (c, _) = await failing();
+      final notifier = c.read(todosProvider.notifier);
+
+      expect(await notifier.add('new one'), isFalse);
+      expect(
+        await notifier.edit(
+          task(c, 'a'),
+          title: 'a changed',
+          note: '',
+          dueDate: null,
+          repeat: Repeat.none,
+        ),
+        isFalse,
+      );
+    });
 
     test('no error is reported while saving works', () async {
       final c = await _makeContainer();

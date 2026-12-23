@@ -12,6 +12,7 @@ abstract interface class TodoRepository {
     String note = '',
     DateTime? dueDate,
     Repeat repeat = Repeat.none,
+    bool isStarred = false,
   });
 
   /// Saves the changes to a task, but not its position. With [toTop] the task

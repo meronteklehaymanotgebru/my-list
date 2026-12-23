@@ -64,6 +64,20 @@ void todoRepositoryContract(
       expect((await repo.getAll()).last.repeat, Repeat.weekly);
     });
 
+    test(
+      'add can start a task starred, and is not starred by default',
+      () async {
+        expect(
+          (await repo.add('Starred', t0, isStarred: true)).isStarred,
+          isTrue,
+        );
+        expect((await repo.add('Plain', t0)).isStarred, isFalse);
+        final saved = await repo.getAll();
+        expect(saved.firstWhere((t) => t.title == 'Starred').isStarred, isTrue);
+        expect(saved.firstWhere((t) => t.title == 'Plain').isStarred, isFalse);
+      },
+    );
+
     test('add keeps an optional note, empty by default', () async {
       final withNote = await repo.add('Play tennis', t0, note: 'with Rigbe');
       expect(withNote.note, 'with Rigbe');

@@ -41,6 +41,12 @@ class _TodosPageState extends ConsumerState<TodosPage> {
     );
   }
 
+  Future<void> _addTask() async {
+    if (!await addTodo(context) || !mounted) return;
+    _revealNewTask(ref);
+    _scrollToTop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final visible = ref.watch(visibleTodosProvider);
@@ -51,12 +57,7 @@ class _TodosPageState extends ConsumerState<TodosPage> {
       floatingActionButton: FloatingActionButton(
         heroTag: null,
         tooltip: 'Add task',
-        onPressed: () => addTodoWithDialog(
-          context,
-          ref,
-          beforeAdd: () => _revealNewTask(ref),
-          afterAdd: _scrollToTop,
-        ),
+        onPressed: _addTask,
         child: const Icon(Icons.add),
       ),
       body: Column(
@@ -133,7 +134,7 @@ class _TodoList extends ConsumerWidget {
           reorderIndex: canReorder ? index : null,
           onToggle: () => toggleTodo(context, ref, todo),
           onToggleStar: () => notifier.toggleStar(todo),
-          onEdit: () => editTodo(context, ref, todo),
+          onEdit: () => editTodo(context, todo),
           onDelete: () => deleteTodo(context, ref, todo),
         );
       },

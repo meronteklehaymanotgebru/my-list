@@ -20,6 +20,7 @@ class InMemoryTodoRepository implements TodoRepository {
     String note = '',
     DateTime? dueDate,
     Repeat repeat = Repeat.none,
+    bool isStarred = false,
   }) async {
     for (final todo in _todos.values.toList()) {
       _todos[todo.id] = todo.copyWith(position: todo.position + 1);
@@ -34,6 +35,7 @@ class InMemoryTodoRepository implements TodoRepository {
       position: 0,
       dueDate: dueDate,
       repeat: repeat,
+      isStarred: isStarred,
     );
     _todos[todo.id] = todo;
     return todo;

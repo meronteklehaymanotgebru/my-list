@@ -39,7 +39,7 @@ class UrgentPage extends ConsumerWidget {
                   today: today,
                   onToggle: () => toggleTodo(context, ref, todo),
                   onToggleStar: () => notifier.toggleStar(todo),
-                  onEdit: () => editTodo(context, ref, todo),
+                  onEdit: () => editTodo(context, todo),
                   onDelete: () => deleteTodo(context, ref, todo),
                 );
               },

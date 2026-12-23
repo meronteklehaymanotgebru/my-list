@@ -1,49 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/app_routes.dart';
 import '../../../core/clock.dart';
 import '../../../core/date_format.dart';
 import '../domain/todo.dart';
 import 'providers/todos_notifier.dart';
-import 'widgets/todo_edit_dialog.dart';
 
-Future<void> editTodo(BuildContext context, WidgetRef ref, Todo todo) async {
-  final edit = await showTodoEditDialog(
-    context,
-    todo,
-    onDelete: () => deleteTodo(context, ref, todo),
-  );
-  if (edit == null) return;
-  await ref
-      .read(todosProvider.notifier)
-      .edit(
-        todo,
-        title: edit.title,
-        note: edit.note,
-        dueDate: edit.dueDate,
-        repeat: edit.repeat,
-      );
-}
+/// Opens the full-screen editor for [todo].
+Future<void> editTodo(BuildContext context, Todo todo) =>
+    context.push<void>(EditorRoute.edit(todo.id));
 
-Future<void> addTodoWithDialog(
-  BuildContext context,
-  WidgetRef ref, {
-  DateTime? dueDate,
-  VoidCallback? beforeAdd,
-  VoidCallback? afterAdd,
-}) async {
-  final created = await showNewTodoDialog(context, dueDate: dueDate);
-  if (created == null) return;
-  beforeAdd?.call();
-  await ref
-      .read(todosProvider.notifier)
-      .add(
-        created.title,
-        note: created.note,
-        dueDate: created.dueDate,
-        repeat: created.repeat,
-      );
-  afterAdd?.call();
+/// Opens the full-screen editor for a new task, due on [dueDate] if given.
+/// Returns whether a task was saved.
+Future<bool> addTodo(BuildContext context, {DateTime? dueDate}) async {
+  final saved = await context.push<bool>(EditorRoute.create(dueDate: dueDate));
+  return saved ?? false;
 }
 
 Future<void> toggleTodo(BuildContext context, WidgetRef ref, Todo todo) async {

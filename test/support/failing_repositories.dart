@@ -28,6 +28,7 @@ class FailingTodoRepository extends InMemoryTodoRepository {
     String note = '',
     DateTime? dueDate,
     Repeat repeat = Repeat.none,
+    bool isStarred = false,
   }) async {
     _maybeFailSave();
     return super.add(
@@ -36,6 +37,7 @@ class FailingTodoRepository extends InMemoryTodoRepository {
       note: note,
       dueDate: dueDate,
       repeat: repeat,
+      isStarred: isStarred,
     );
   }
 

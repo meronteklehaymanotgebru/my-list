@@ -6,6 +6,7 @@ import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/core/star_color.dart';
 
 import '../../../../support/in_memory_todo_repository.dart';
+import '../../../../support/editor_host.dart';
 
 import 'package:todo_list/features/todos/domain/repeat.dart';
 import 'package:todo_list/features/todos/presentation/pages/todos_page.dart';
@@ -54,7 +55,7 @@ Future<InMemoryTodoRepository> _pumpPage(
         todoRepositoryProvider.overrideWithValue(repo),
         clockProvider.overrideWithValue(() => _clockNow),
       ],
-      child: MaterialApp(theme: AppTheme.light, home: const TodosPage()),
+      child: editorHost(theme: AppTheme.light, home: const TodosPage()),
     ),
   );
   await tester.pumpAndSettle(); // wait for the first load
@@ -152,7 +153,7 @@ void main() {
       );
     });
 
-    testWidgets('the + button opens an empty New task dialog', (tester) async {
+    testWidgets('the + button opens an empty New task page', (tester) async {
       await _pumpPage(tester);
 
       await tester.tap(find.byTooltip('Add task'));
@@ -161,38 +162,6 @@ void main() {
       expect(find.text('New task'), findsOneWidget);
       expect(find.byKey(const Key('edit-note')), findsOneWidget);
       expect(find.byKey(const Key('edit-due')), findsOneWidget);
-    });
-
-    testWidgets('Save stays disabled while the new task has no title', (
-      tester,
-    ) async {
-      await _pumpPage(tester);
-
-      await tester.tap(find.byTooltip('Add task'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('edit-title')), '   ');
-      await tester.pump();
-
-      final save = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Save'),
-      );
-      expect(save.onPressed, isNull);
-    });
-
-    testWidgets('cancelling the New task dialog adds nothing', (tester) async {
-      await _pumpPage(tester);
-
-      await tester.tap(find.byTooltip('Add task'));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const Key('edit-title')),
-        'Play tennis',
-      );
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Play tennis'), findsNothing);
-      expect(find.text('No tasks yet'), findsOneWidget);
     });
 
     testWidgets('a new task keeps the note typed in the dialog', (
@@ -465,22 +434,6 @@ void main() {
       expect(find.byType(HandwritingText), findsNWidgets(2));
     });
 
-    testWidgets('cannot save the edit dialog with a blank title', (
-      tester,
-    ) async {
-      await _pumpPage(tester, titles: ['Buy milk']);
-      await tester.tap(find.text('Buy milk'));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byKey(const Key('edit-title')), '   ');
-      await tester.pump();
-
-      final save = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Save'),
-      );
-      expect(save.onPressed, isNull);
-    });
-
     testWidgets('adding from the Done tab switches back to All', (
       tester,
     ) async {
@@ -541,32 +494,32 @@ void main() {
       },
     );
 
-    testWidgets(
-      'Cancel in "Are you sure?" keeps the task and the Edit dialog',
-      (tester) async {
-        await _pumpPage(tester, titles: ['Buy milk']);
+    testWidgets('Cancel in "Are you sure?" keeps the task and the editor', (
+      tester,
+    ) async {
+      await _pumpPage(tester, titles: ['Buy milk']);
 
-        await tester.tap(find.text('Buy milk'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('edit-delete')));
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.descendant(
-            of: find.byType(AlertDialog).last,
-            matching: find.text('Cancel'),
-          ),
-        );
-        await tester.pumpAndSettle();
+      await tester.tap(find.text('Buy milk'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('edit-delete')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog).last,
+          matching: find.text('Cancel'),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(find.text('Delete this task?'), findsNothing);
-        expect(find.text('Edit task'), findsOneWidget);
-        expect(find.text('Task deleted'), findsNothing);
+      expect(find.text('Delete this task?'), findsNothing);
+      expect(find.text('Edit task'), findsOneWidget);
+      expect(find.text('Task deleted'), findsNothing);
 
-        await tester.tap(find.text('Cancel'));
-        await tester.pumpAndSettle();
-        expect(find.text('Buy milk'), findsOneWidget);
-      },
-    );
+      await tester.pageBack(); // nothing changed, so it just closes
+      await tester.pumpAndSettle();
+      expect(find.text('Edit task'), findsNothing);
+      expect(find.text('Buy milk'), findsOneWidget);
+    });
 
     testWidgets(
       'the delete button is an icon with a spoken label, lined up with the other controls',
@@ -581,18 +534,13 @@ void main() {
         expect(find.text('Delete task'), findsNothing); // no text label
         expect(tester.getSemantics(bin).tooltip, 'Delete task');
 
-        // Same line as Save, and the icon starts where the fields start.
+        // Same line as Save, and big enough to touch.
         final binBox = tester.getRect(bin);
         final saveBox = tester.getRect(
           find.widgetWithText(FilledButton, 'Save'),
         );
         expect(binBox.center.dy, closeTo(saveBox.center.dy, 1));
         expect(binBox.height, greaterThanOrEqualTo(48));
-        final icon = tester.getRect(
-          find.descendant(of: bin, matching: find.byType(Icon)),
-        );
-        final field = tester.getRect(find.byKey(const Key('edit-title')));
-        expect(icon.left, closeTo(field.left, 1));
         semantics.dispose();
       },
     );
@@ -932,8 +880,8 @@ void main() {
     }
 
     Repeat shown(WidgetTester tester) => tester
-        .widget<DropdownButton<Repeat>>(find.byKey(const Key('edit-repeat')))
-        .value!;
+        .widget<PopupMenuButton<Repeat>>(find.byKey(const Key('edit-repeat')))
+        .initialValue!;
 
     testWidgets('the repeat menu is off until the task has a due date', (
       tester,
@@ -941,15 +889,11 @@ void main() {
       await _pumpPage(tester, titles: ['Take vitamins']);
       await openEditDialog(tester, 'Take vitamins');
 
-      expect(find.text('Add a due date to repeat'), findsOneWidget);
-      expect(
-        tester
-            .widget<DropdownButton<Repeat>>(
-              find.byKey(const Key('edit-repeat')),
-            )
-            .onChanged,
-        isNull,
+      final menu = tester.widget<PopupMenuButton<Repeat>>(
+        find.byKey(const Key('edit-repeat')),
       );
+      expect(menu.enabled, isFalse);
+      expect(menu.tooltip, 'Add a due date to repeat');
     });
 
     testWidgets('choosing Every week shows it on the row', (tester) async {
@@ -1120,7 +1064,7 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Due 28 Dec'), findsOneWidget); // on the dialog button
+      expect(find.text('Due 28 Dec'), findsOneWidget); // on the editor's button
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
@@ -1137,7 +1081,7 @@ void main() {
       );
       await openEditDialog(tester, 'Pay rent');
 
-      expect(find.text('Due 25 Dec'), findsNWidgets(2)); // row + dialog button
+      expect(find.text('Due 25 Dec'), findsOneWidget); // on the editor's button
       await tester.tap(find.byTooltip('Remove due date'));
       await tester.pumpAndSettle();
       expect(find.text('Add due date'), findsOneWidget);
@@ -1170,8 +1114,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Back in the edit dialog, still on the old date.
-      expect(find.text('Due 25 Dec'), findsNWidgets(2));
+      // Back in the editor, still on the old date.
+      expect(find.text('Due 25 Dec'), findsOneWidget);
     });
   });
 }

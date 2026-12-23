@@ -12,6 +12,7 @@ import 'package:todo_list/features/todos/presentation/providers/todos_notifier.d
 import 'package:todo_list/shared/widgets/app_mark.dart';
 
 import '../../../../support/in_memory_todo_repository.dart';
+import '../../../../support/editor_host.dart';
 
 /// The fake clock: Monday 21 December 2026, 10:51 am.
 final _now = DateTime(2026, 12, 21, 10, 51);
@@ -59,7 +60,7 @@ Future<_Taps> _pumpHome(
         todoRepositoryProvider.overrideWithValue(repo),
         clockProvider.overrideWithValue(() => now ?? _now),
       ],
-      child: MaterialApp(
+      child: editorHost(
         theme: theme ?? AppTheme.light,
         home: HomePage(
           extraActions: extraActions,
@@ -243,7 +244,7 @@ void main() {
             todoRepositoryProvider.overrideWithValue(repo),
             clockProvider.overrideWithValue(() => _now),
           ],
-          child: MaterialApp(
+          child: editorHost(
             theme: AppTheme.light,
             home: HomePage(onViewTasks: () {}, onOpenDay: (_) {}),
           ),
@@ -269,7 +270,7 @@ void main() {
             todoRepositoryProvider.overrideWithValue(repo),
             clockProvider.overrideWithValue(() => _now),
           ],
-          child: MaterialApp(
+          child: editorHost(
             theme: AppTheme.light,
             home: HomePage(onViewTasks: () {}, onOpenDay: (_) {}),
           ),

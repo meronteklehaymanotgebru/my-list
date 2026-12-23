@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'date_format.dart';
+
 /// The four tabs of the bottom bar, in the order they appear.
 enum AppRoute {
   home('/', 'Home', Icons.home_outlined),
@@ -12,4 +14,18 @@ enum AppRoute {
   final String path;
   final String label;
   final IconData icon;
+}
+
+/// The full-screen task editor. It covers the bottom bar.
+abstract final class EditorRoute {
+  static const newPath = '/task/new';
+
+  /// The pattern for editing a task, with its id as `:id`.
+  static const editPattern = '/task/:id';
+
+  /// A new task, optionally due on [dueDate].
+  static String create({DateTime? dueDate}) =>
+      dueDate == null ? newPath : '$newPath?due=${formatIsoDay(dueDate)}';
+
+  static String edit(int id) => '/task/$id';
 }

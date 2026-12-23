@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:todo_list/app/router.dart';
 import 'package:todo_list/app/theme.dart';
 import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/features/notifications/presentation/pages/urgent_page.dart';
@@ -30,7 +31,9 @@ Future<InMemoryTodoRepository> pumpUrgentApp(
     }
   }
 
+  final rootKey = GlobalKey<NavigatorState>();
   final router = GoRouter(
+    navigatorKey: rootKey,
     initialLocation: initialLocation,
     routes: [
       GoRoute(
@@ -43,6 +46,7 @@ Future<InMemoryTodoRepository> pumpUrgentApp(
         ),
       ),
       GoRoute(path: UrgentPage.path, builder: (_, _) => const UrgentPage()),
+      ...editorRoutes(rootKey),
     ],
   );
   await tester.pumpWidget(

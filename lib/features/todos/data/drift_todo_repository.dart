@@ -27,6 +27,7 @@ class DriftTodoRepository implements TodoRepository {
     String note = '',
     DateTime? dueDate,
     Repeat repeat = Repeat.none,
+    bool isStarred = false,
   }) {
     return _db.transaction(() async {
       await _db.customUpdate(
@@ -44,6 +45,7 @@ class DriftTodoRepository implements TodoRepository {
               note: Value(note),
               dueDate: Value(dueDate),
               repeat: Value(repeat.name),
+              isStarred: Value(isStarred),
             ),
           );
       return Todo(
@@ -55,6 +57,7 @@ class DriftTodoRepository implements TodoRepository {
         position: 0,
         dueDate: dueDate,
         repeat: repeat,
+        isStarred: isStarred,
       );
     });
   }

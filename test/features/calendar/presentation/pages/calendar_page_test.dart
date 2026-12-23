@@ -7,6 +7,7 @@ import 'package:todo_list/core/clock.dart';
 import 'package:todo_list/features/calendar/presentation/pages/calendar_page.dart';
 
 import '../../../../support/in_memory_todo_repository.dart';
+import '../../../../support/editor_host.dart';
 
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 
@@ -27,7 +28,7 @@ Future<InMemoryTodoRepository> _pumpPage(
         todoRepositoryProvider.overrideWithValue(repo),
         clockProvider.overrideWithValue(() => _now),
       ],
-      child: MaterialApp(theme: AppTheme.light, home: const CalendarPage()),
+      child: editorHost(theme: AppTheme.light, home: const CalendarPage()),
     ),
   );
   await tester.pumpAndSettle();
@@ -144,7 +145,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('New task'), findsOneWidget);
       expect(find.byKey(const Key('edit-delete')), findsNothing);
-      await tester.tap(find.text('Cancel'));
+      await tester.pageBack(); // nothing was typed, so it just closes
       await tester.pumpAndSettle();
 
       await _tapDay(tester, '25');
@@ -153,12 +154,17 @@ void main() {
       expect(find.byKey(const Key('edit-delete')), findsOneWidget);
     });
 
-    testWidgets('cancelling the Add task dialog adds nothing', (tester) async {
+    testWidgets('discarding a new task from the Add task page adds nothing', (
+      tester,
+    ) async {
       final repo = await _pumpPage(tester);
       await tester.tap(find.text('Add task'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('edit-title')), 'Nope');
-      await tester.tap(find.text('Cancel'));
+      await tester.pump(); // so the page notices the change
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard'));
       await tester.pumpAndSettle();
 
       expect(await repo.getAll(), isEmpty);

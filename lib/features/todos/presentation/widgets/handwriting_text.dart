@@ -4,6 +4,10 @@ const String _handwritingFont = 'PatrickHand';
 
 const double _textLineHeight = 24;
 
+/// [base] in the handwriting font, for text the user types (the editor).
+TextStyle handwritingStyle(TextStyle base) =>
+    base.copyWith(fontFamily: _handwritingFont);
+
 double textLineHeightOf(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(_textLineHeight);
 

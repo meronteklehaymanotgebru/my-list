@@ -5,6 +5,7 @@ import 'package:todo_list/app/theme.dart';
 import 'package:todo_list/core/clock.dart';
 
 import '../../../../support/in_memory_todo_repository.dart';
+import '../../../../support/editor_host.dart';
 
 import 'package:todo_list/features/todos/presentation/pages/todos_page.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
@@ -27,7 +28,7 @@ Future<InMemoryTodoRepository> _pumpPage(
         todoRepositoryProvider.overrideWithValue(repo),
         clockProvider.overrideWithValue(() => _now),
       ],
-      child: MaterialApp(theme: AppTheme.light, home: const TodosPage()),
+      child: editorHost(theme: AppTheme.light, home: const TodosPage()),
     ),
   );
   await tester.pumpAndSettle();
@@ -157,28 +158,6 @@ void main() {
       );
 
       expect(find.widgetWithText(ListTile, 'Starred first'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('the Edit dialog still reaches Save with the keyboard open on '
-        'a phone on its side', (tester) async {
-      _setScreen(tester, const Size(891, 411), keyboard: 200);
-      await _pumpPage(tester, count: 3);
-
-      await tester.tap(find.text('Task 1'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.widgetWithText(FilledButton, 'Save'),
-        50,
-        scrollable: find
-            .descendant(
-              of: find.byType(AlertDialog),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-
-      expect(find.widgetWithText(FilledButton, 'Save'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

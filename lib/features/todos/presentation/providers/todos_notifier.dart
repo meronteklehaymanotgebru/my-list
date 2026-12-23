@@ -28,15 +28,17 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
   @override
   Future<List<Todo>> build() => ref.watch(todoRepositoryProvider).getAll();
 
-  Future<void> add(
+  /// Adds a task at the top. Returns whether it was saved.
+  Future<bool> add(
     String title, {
     String note = '',
     DateTime? dueDate,
     Repeat repeat = Repeat.none,
+    bool isStarred = false,
   }) async {
     final trimmed = title.trim();
-    if (trimmed.isEmpty) return;
-    await _guard(
+    if (trimmed.isEmpty) return false;
+    return _guard(
       "Couldn't add the task. Nothing was saved.",
       _current,
       () async {
@@ -46,35 +48,44 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
           note: note.trim(),
           dueDate: dueDate == null ? null : dateOnly(dueDate),
           repeat: dueDate == null ? Repeat.none : repeat,
+          isStarred: isStarred,
         );
         state = AsyncData([todo, for (final t in _current) _movedDown(t)]);
       },
     );
   }
 
-  Future<void> edit(
+  /// Saves an edit and moves the task to the top. The star stays as it is
+  /// unless [isStarred] is given. Returns whether the task is saved as asked
+  /// (nothing to save counts as saved).
+  Future<bool> edit(
     Todo todo, {
     required String title,
     required String note,
     required DateTime? dueDate,
     required Repeat repeat,
+    bool? isStarred,
   }) {
     final newTitle = title.trim();
     final newNote = note.trim();
     final newDue = dueDate == null ? null : dateOnly(dueDate);
     final newRepeat = newDue == null ? Repeat.none : repeat;
+    final newStar = isStarred ?? todo.isStarred;
     final unchanged =
         newTitle == todo.title &&
         newNote == todo.note &&
         newDue == todo.dueDate &&
-        newRepeat == todo.repeat;
-    if (newTitle.isEmpty || unchanged) return Future.value();
+        newRepeat == todo.repeat &&
+        newStar == todo.isStarred;
+    if (newTitle.isEmpty) return Future.value(false);
+    if (unchanged) return Future.value(true);
     return _replace(
       todo.copyWith(
         title: newTitle,
         note: newNote,
         dueDate: newDue,
         repeat: newRepeat,
+        isStarred: newStar,
         clearDueDate: newDue == null,
       ),
       "Couldn't save your changes. The task is as it was.",

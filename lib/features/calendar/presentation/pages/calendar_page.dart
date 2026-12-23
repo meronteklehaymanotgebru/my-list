@@ -128,7 +128,7 @@ class _SelectedDayHeader extends ConsumerWidget {
           TextButton.icon(
             icon: const Icon(Icons.add),
             label: const Text('Add task'),
-            onPressed: () => addTodoWithDialog(context, ref, dueDate: day),
+            onPressed: () => addTodo(context, dueDate: day),
           ),
         ],
       ),
@@ -169,7 +169,7 @@ class _SelectedDayTasks extends ConsumerWidget {
           today: today,
           onToggle: () => toggleTodo(context, ref, todo),
           onToggleStar: () => notifier.toggleStar(todo),
-          onEdit: () => editTodo(context, ref, todo),
+          onEdit: () => editTodo(context, todo),
           onDelete: () => deleteTodo(context, ref, todo),
         );
       },

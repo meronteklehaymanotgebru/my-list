@@ -9,6 +9,7 @@ import '../features/home/presentation/pages/home_page.dart';
 import '../features/notifications/presentation/pages/urgent_page.dart';
 import '../features/notifications/presentation/widgets/urgent_bell.dart';
 import '../features/settings/presentation/pages/settings_page.dart';
+import '../features/task_editor/presentation/pages/task_editor_page.dart';
 import '../features/theme/presentation/widgets/dark_mode_switch.dart';
 import '../features/todos/presentation/pages/todos_page.dart';
 import '../features/todos/presentation/widgets/task_progress.dart';
@@ -78,12 +79,32 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      // On the root navigator, so the list covers the bar.
+      // On the root navigator, so these pages cover the bar.
       GoRoute(
         path: UrgentPage.path,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const UrgentPage(),
       ),
+      ...editorRoutes(rootNavigatorKey),
     ],
   );
 });
+
+/// The full-screen editor: `/task/new` (with an optional `?due=2026-12-25`) and
+/// `/task/<id>`. "new" is listed first so it is not read as an id.
+List<GoRoute> editorRoutes(GlobalKey<NavigatorState> rootNavigatorKey) => [
+  GoRoute(
+    path: EditorRoute.newPath,
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => TaskEditorPage(
+      dueDate: DateTime.tryParse(state.uri.queryParameters['due'] ?? ''),
+    ),
+  ),
+  GoRoute(
+    path: EditorRoute.editPattern,
+    parentNavigatorKey: rootNavigatorKey,
+    // No task has id 0, so a bad id shows "could not be found".
+    builder: (context, state) =>
+        TaskEditorPage(taskId: int.tryParse(state.pathParameters['id']!) ?? 0),
+  ),
+];
