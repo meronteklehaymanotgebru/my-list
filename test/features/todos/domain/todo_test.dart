@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/features/todos/domain/repeat.dart';
+import 'package:todo_list/features/todos/domain/subtask.dart';
 import 'package:todo_list/features/todos/domain/todo.dart';
 
 void main() {
@@ -11,6 +12,44 @@ void main() {
       final todo = Todo(id: 1, title: 'Buy milk', createdAt: t0, updatedAt: t0);
       expect(todo.note, isEmpty);
       expect(todo.copyWith(note: 'Oat').note, 'Oat');
+    });
+
+    group('subtasks', () {
+      Todo task([List<Subtask> subtasks = const []]) => Todo(
+        id: 1,
+        title: 'x',
+        createdAt: t0,
+        updatedAt: t0,
+        subtasks: subtasks,
+      );
+      const list = [
+        Subtask(id: 'a', title: 'one', isDone: true),
+        Subtask(id: 'b', title: 'two'),
+        Subtask(id: 'c', title: 'three', isDone: true),
+      ];
+
+      test('a task has none by default', () {
+        expect(task().subtasks, isEmpty);
+        expect(task().subtasksDone, 0);
+      });
+
+      test('counts the ticked ones', () {
+        expect(task(list).subtasksDone, 2);
+      });
+
+      test('copyWith can replace them and keeps them otherwise', () {
+        final withList = task().copyWith(subtasks: list);
+        expect(withList.subtasks, list);
+        expect(withList.copyWith(note: 'n').subtasks, list);
+        expect(withList.copyWith(subtasks: const []).subtasks, isEmpty);
+      });
+
+      test('subtasksReset unticks all and keeps ids, titles and order', () {
+        final reset = task(list).subtasksReset;
+        expect(reset.map((s) => s.id), ['a', 'b', 'c']);
+        expect(reset.map((s) => s.title), ['one', 'two', 'three']);
+        expect(reset.every((s) => !s.isDone), isTrue);
+      });
     });
 
     group('due date', () {

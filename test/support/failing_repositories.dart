@@ -1,4 +1,5 @@
 import 'package:todo_list/features/todos/domain/repeat.dart';
+import 'package:todo_list/features/todos/domain/subtask.dart';
 import 'package:todo_list/features/todos/domain/todo.dart';
 
 import 'in_memory_theme_repository.dart';
@@ -29,6 +30,7 @@ class FailingTodoRepository extends InMemoryTodoRepository {
     DateTime? dueDate,
     Repeat repeat = Repeat.none,
     bool isStarred = false,
+    List<Subtask> subtasks = const [],
   }) async {
     _maybeFailSave();
     return super.add(
@@ -38,6 +40,7 @@ class FailingTodoRepository extends InMemoryTodoRepository {
       dueDate: dueDate,
       repeat: repeat,
       isStarred: isStarred,
+      subtasks: subtasks,
     );
   }
 

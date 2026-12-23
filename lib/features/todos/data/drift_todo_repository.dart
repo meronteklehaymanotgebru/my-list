@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../domain/repeat.dart';
+import '../domain/subtask.dart';
 import '../domain/todo.dart';
 import '../domain/todo_repository.dart';
 
@@ -28,6 +29,7 @@ class DriftTodoRepository implements TodoRepository {
     DateTime? dueDate,
     Repeat repeat = Repeat.none,
     bool isStarred = false,
+    List<Subtask> subtasks = const [],
   }) {
     return _db.transaction(() async {
       await _db.customUpdate(
@@ -46,6 +48,7 @@ class DriftTodoRepository implements TodoRepository {
               dueDate: Value(dueDate),
               repeat: Value(repeat.name),
               isStarred: Value(isStarred),
+              subtasks: Value(subtasks),
             ),
           );
       return Todo(
@@ -58,6 +61,7 @@ class DriftTodoRepository implements TodoRepository {
         dueDate: dueDate,
         repeat: repeat,
         isStarred: isStarred,
+        subtasks: subtasks,
       );
     });
   }
@@ -124,6 +128,7 @@ Todo _toTodo(TodoRow row) => Todo(
   dueDate: row.dueDate,
   repeat: Repeat.values.asNameMap()[row.repeat] ?? Repeat.none,
   completedAt: row.completedAt,
+  subtasks: row.subtasks,
 );
 
 TodosCompanion _toCompanion(Todo todo) => TodosCompanion(
@@ -137,4 +142,5 @@ TodosCompanion _toCompanion(Todo todo) => TodosCompanion(
   dueDate: Value(todo.dueDate),
   repeat: Value(todo.repeat.name),
   completedAt: Value(todo.completedAt),
+  subtasks: Value(todo.subtasks),
 );

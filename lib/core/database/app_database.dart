@@ -1,5 +1,8 @@
 import 'package:drift/drift.dart';
 
+import '../../features/todos/data/subtasks_converter.dart';
+import '../../features/todos/domain/subtask.dart';
+
 part 'app_database.g.dart';
 
 @DataClassName('TodoRow')
@@ -15,6 +18,8 @@ class Todos extends Table {
   DateTimeColumn get dueDate => dateTime().nullable()();
   TextColumn get repeat => text().withDefault(const Constant('none'))();
   DateTimeColumn get completedAt => dateTime().nullable()();
+  TextColumn get subtasks =>
+      text().map(const SubtasksConverter()).withDefault(const Constant('[]'))();
 }
 
 @DataClassName('SettingRow')
@@ -30,9 +35,9 @@ class Settings extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
-  /// 1: the first version. 2: `completed_at` on tasks.
+  /// 1: the first version. 2: `completed_at` on tasks. 3: `subtasks` on tasks.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -45,6 +50,10 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           'UPDATE todos SET completed_at = updated_at WHERE is_done = 1',
         );
+      }
+      if (from < 3) {
+        // Existing tasks start with no subtasks (the column default, `[]`).
+        await m.addColumn(todos, todos.subtasks);
       }
     },
   );

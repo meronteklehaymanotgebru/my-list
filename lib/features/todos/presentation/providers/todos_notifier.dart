@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/clock.dart';
 import '../../../../core/dates.dart';
 import '../../../../core/save_error.dart';
 import '../../domain/repeat.dart';
+import '../../domain/subtask.dart';
 import '../../domain/todo.dart';
 import '../../domain/todo_repository.dart';
 
@@ -35,6 +37,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     DateTime? dueDate,
     Repeat repeat = Repeat.none,
     bool isStarred = false,
+    List<Subtask> subtasks = const [],
   }) async {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return false;
@@ -49,14 +52,15 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
           dueDate: dueDate == null ? null : dateOnly(dueDate),
           repeat: dueDate == null ? Repeat.none : repeat,
           isStarred: isStarred,
+          subtasks: cleanSubtasks(subtasks),
         );
         state = AsyncData([todo, for (final t in _current) _movedDown(t)]);
       },
     );
   }
 
-  /// Saves an edit and moves the task to the top. The star stays as it is
-  /// unless [isStarred] is given. Returns whether the task is saved as asked
+  /// Saves an edit and moves the task to the top. The star and the subtasks
+  /// stay as they are unless [isStarred] or [subtasks] is given. Returns whether the task is saved as asked
   /// (nothing to save counts as saved).
   Future<bool> edit(
     Todo todo, {
@@ -65,18 +69,23 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     required DateTime? dueDate,
     required Repeat repeat,
     bool? isStarred,
+    List<Subtask>? subtasks,
   }) {
     final newTitle = title.trim();
     final newNote = note.trim();
     final newDue = dueDate == null ? null : dateOnly(dueDate);
     final newRepeat = newDue == null ? Repeat.none : repeat;
     final newStar = isStarred ?? todo.isStarred;
+    final newSubtasks = subtasks == null
+        ? todo.subtasks
+        : cleanSubtasks(subtasks);
     final unchanged =
         newTitle == todo.title &&
         newNote == todo.note &&
         newDue == todo.dueDate &&
         newRepeat == todo.repeat &&
-        newStar == todo.isStarred;
+        newStar == todo.isStarred &&
+        listEquals(newSubtasks, todo.subtasks);
     if (newTitle.isEmpty) return Future.value(false);
     if (unchanged) return Future.value(true);
     return _replace(
@@ -86,6 +95,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
         dueDate: newDue,
         repeat: newRepeat,
         isStarred: newStar,
+        subtasks: newSubtasks,
         clearDueDate: newDue == null,
       ),
       "Couldn't save your changes. The task is as it was.",
@@ -105,6 +115,8 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
         dueDate: next,
         completedAt: ticking ? _now() : null,
         clearCompletedAt: !ticking,
+        // A repeating task starts a new round with a clean checklist.
+        subtasks: next == null ? null : todo.subtasksReset,
       ),
       "Couldn't update the task. It is as it was.",
     );

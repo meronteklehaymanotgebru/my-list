@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/core/database/app_database.dart';
 import 'package:todo_list/features/todos/data/drift_todo_repository.dart';
 import 'package:todo_list/features/todos/domain/repeat.dart';
+import 'package:todo_list/features/todos/domain/subtask.dart';
 
 /// The tables exactly as version 1 of the app created them.
 const _version1 = [
@@ -37,7 +38,7 @@ AppDatabase _openVersion1Database({required DateTime updatedAt}) {
 }
 
 void main() {
-  group('upgrading from version 1 to 2', () {
+  group('upgrading from version 1 (to the latest)', () {
     final edited = DateTime(2026, 12, 20, 18, 45);
 
     test('keeps every task and setting as it was', () async {
@@ -54,6 +55,7 @@ void main() {
       expect(rent.dueDate, DateTime(2026, 12, 25));
       expect(rent.repeat, Repeat.monthly);
       expect(rent.updatedAt, edited);
+      expect(rent.subtasks, isEmpty);
       final settings = await db.select(db.settings).get();
       expect(settings.single.value, 'dark');
     });
@@ -72,7 +74,7 @@ void main() {
     );
 
     test(
-      'moves the database to version 2, and new tasks can be saved',
+      'moves the database to version 3, and new tasks can be saved',
       () async {
         final db = _openVersion1Database(updatedAt: edited);
         addTearDown(db.close);
@@ -85,13 +87,90 @@ void main() {
         final version = await db
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(version.read<int>('user_version'), 2);
+        expect(version.read<int>('user_version'), 3);
         expect((await repo.getAll()).first.completedAt, done);
       },
     );
   });
 
-  test('a new install is created at version 2 with the new column', () async {
+  group('upgrading from version 2 to 3', () {
+    final edited = DateTime(2026, 12, 20, 18, 45);
+
+    /// A database that a phone with version 2 of the app would have: version 1
+    /// plus `completed_at`, with one done task that was completed on 22 Dec.
+    AppDatabase openVersion2() => AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          for (final sql in _version1) {
+            raw.execute(sql);
+          }
+          raw.execute('ALTER TABLE todos ADD COLUMN completed_at INTEGER NULL');
+          raw.execute(
+            'INSERT INTO todos (title, note, is_done, is_starred, position, '
+            'created_at, updated_at, due_date, repeat, completed_at) VALUES '
+            "('Pay rent', 'Before Friday', 1, 1, 0, ${_seconds(edited)}, "
+            '${_seconds(edited)}, ${_seconds(DateTime(2026, 12, 25))}, '
+            "'monthly', ${_seconds(DateTime(2026, 12, 22, 9))})",
+          );
+          raw.execute("INSERT INTO settings VALUES ('theme_mode', 'dark')");
+          raw.execute('PRAGMA user_version = 2');
+        },
+      ),
+    );
+
+    test('keeps the tasks as they were, with an empty checklist', () async {
+      final db = openVersion2();
+      addTearDown(db.close);
+
+      final todo = (await DriftTodoRepository(db).getAll()).single;
+
+      expect(todo.title, 'Pay rent');
+      expect(todo.note, 'Before Friday');
+      expect(todo.isDone, isTrue);
+      expect(todo.isStarred, isTrue);
+      expect(todo.dueDate, DateTime(2026, 12, 25));
+      expect(todo.repeat, Repeat.monthly);
+      expect(todo.completedAt, DateTime(2026, 12, 22, 9));
+      expect(todo.subtasks, isEmpty);
+      final settings = await db.select(db.settings).get();
+      expect(settings.single.value, 'dark');
+    });
+
+    test(
+      'moves the database to version 3, and subtasks can be saved',
+      () async {
+        final db = openVersion2();
+        addTearDown(db.close);
+        final repo = DriftTodoRepository(db);
+
+        final subtasks = [
+          const Subtask(id: 'a', title: 'Find the book'),
+          const Subtask(id: 'b', title: 'Read a chapter', isDone: true),
+        ];
+        final added = await repo.add(
+          'Finish a book',
+          edited,
+          subtasks: subtasks,
+        );
+        await repo.update(
+          (await repo.getAll()).last.copyWith(
+            subtasks: [const Subtask(id: 'c', title: 'Pay the bill')],
+          ),
+        );
+
+        final version = await db
+            .customSelect('PRAGMA user_version')
+            .getSingle();
+        expect(version.read<int>('user_version'), 3);
+        final todos = await repo.getAll();
+        expect(todos.first.id, added.id);
+        expect(todos.first.subtasks, subtasks);
+        expect(todos.last.subtasks.single.title, 'Pay the bill');
+      },
+    );
+  });
+
+  test('a new install is created at version 3 with the new columns', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
 
@@ -99,9 +178,9 @@ void main() {
 
     expect(
       columns.map((c) => c.read<String>('name')),
-      contains('completed_at'),
+      containsAll(['completed_at', 'subtasks']),
     );
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 2);
+    expect(version.read<int>('user_version'), 3);
   });
 }

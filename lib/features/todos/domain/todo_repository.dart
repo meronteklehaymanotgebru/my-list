@@ -1,4 +1,5 @@
 import 'repeat.dart';
+import 'subtask.dart';
 import 'todo.dart';
 
 abstract interface class TodoRepository {
@@ -13,6 +14,7 @@ abstract interface class TodoRepository {
     DateTime? dueDate,
     Repeat repeat = Repeat.none,
     bool isStarred = false,
+    List<Subtask> subtasks = const [],
   });
 
   /// Saves the changes to a task, but not its position. With [toTop] the task

@@ -134,6 +134,16 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
     requiredDuringInsert: false,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<List<Subtask>, String> subtasks =
+      GeneratedColumn<String>(
+        'subtasks',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      ).withConverter<List<Subtask>>($TodosTable.$convertersubtasks);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     title,
@@ -146,6 +156,7 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
     dueDate,
     repeat,
     completedAt,
+    subtasks,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -286,6 +297,12 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}completed_at'],
       ),
+      subtasks: $TodosTable.$convertersubtasks.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}subtasks'],
+        )!,
+      ),
     );
   }
 
@@ -293,6 +310,9 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, TodoRow> {
   $TodosTable createAlias(String alias) {
     return $TodosTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<List<Subtask>, String> $convertersubtasks =
+      const SubtasksConverter();
 }
 
 class TodoRow extends DataClass implements Insertable<TodoRow> {
@@ -307,6 +327,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
   final DateTime? dueDate;
   final String repeat;
   final DateTime? completedAt;
+  final List<Subtask> subtasks;
   const TodoRow({
     required this.id,
     required this.title,
@@ -319,6 +340,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
     this.dueDate,
     required this.repeat,
     this.completedAt,
+    required this.subtasks,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -337,6 +359,11 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
     map['repeat'] = Variable<String>(repeat);
     if (!nullToAbsent || completedAt != null) {
       map['completed_at'] = Variable<DateTime>(completedAt);
+    }
+    {
+      map['subtasks'] = Variable<String>(
+        $TodosTable.$convertersubtasks.toSql(subtasks),
+      );
     }
     return map;
   }
@@ -358,6 +385,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
       completedAt: completedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(completedAt),
+      subtasks: Value(subtasks),
     );
   }
 
@@ -378,6 +406,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
       dueDate: serializer.fromJson<DateTime?>(json['dueDate']),
       repeat: serializer.fromJson<String>(json['repeat']),
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
+      subtasks: serializer.fromJson<List<Subtask>>(json['subtasks']),
     );
   }
   @override
@@ -395,6 +424,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
       'dueDate': serializer.toJson<DateTime?>(dueDate),
       'repeat': serializer.toJson<String>(repeat),
       'completedAt': serializer.toJson<DateTime?>(completedAt),
+      'subtasks': serializer.toJson<List<Subtask>>(subtasks),
     };
   }
 
@@ -410,6 +440,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
     Value<DateTime?> dueDate = const Value.absent(),
     String? repeat,
     Value<DateTime?> completedAt = const Value.absent(),
+    List<Subtask>? subtasks,
   }) => TodoRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -422,6 +453,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
     dueDate: dueDate.present ? dueDate.value : this.dueDate,
     repeat: repeat ?? this.repeat,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
+    subtasks: subtasks ?? this.subtasks,
   );
   TodoRow copyWithCompanion(TodosCompanion data) {
     return TodoRow(
@@ -438,6 +470,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
       completedAt: data.completedAt.present
           ? data.completedAt.value
           : this.completedAt,
+      subtasks: data.subtasks.present ? data.subtasks.value : this.subtasks,
     );
   }
 
@@ -454,7 +487,8 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
           ..write('updatedAt: $updatedAt, ')
           ..write('dueDate: $dueDate, ')
           ..write('repeat: $repeat, ')
-          ..write('completedAt: $completedAt')
+          ..write('completedAt: $completedAt, ')
+          ..write('subtasks: $subtasks')
           ..write(')'))
         .toString();
   }
@@ -472,6 +506,7 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
     dueDate,
     repeat,
     completedAt,
+    subtasks,
   );
   @override
   bool operator ==(Object other) =>
@@ -487,7 +522,8 @@ class TodoRow extends DataClass implements Insertable<TodoRow> {
           other.updatedAt == this.updatedAt &&
           other.dueDate == this.dueDate &&
           other.repeat == this.repeat &&
-          other.completedAt == this.completedAt);
+          other.completedAt == this.completedAt &&
+          other.subtasks == this.subtasks);
 }
 
 class TodosCompanion extends UpdateCompanion<TodoRow> {
@@ -502,6 +538,7 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
   final Value<DateTime?> dueDate;
   final Value<String> repeat;
   final Value<DateTime?> completedAt;
+  final Value<List<Subtask>> subtasks;
   const TodosCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -514,6 +551,7 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
     this.dueDate = const Value.absent(),
     this.repeat = const Value.absent(),
     this.completedAt = const Value.absent(),
+    this.subtasks = const Value.absent(),
   });
   TodosCompanion.insert({
     this.id = const Value.absent(),
@@ -527,6 +565,7 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
     this.dueDate = const Value.absent(),
     this.repeat = const Value.absent(),
     this.completedAt = const Value.absent(),
+    this.subtasks = const Value.absent(),
   }) : title = Value(title),
        position = Value(position),
        createdAt = Value(createdAt),
@@ -543,6 +582,7 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
     Expression<DateTime>? dueDate,
     Expression<String>? repeat,
     Expression<DateTime>? completedAt,
+    Expression<String>? subtasks,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -556,6 +596,7 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
       if (dueDate != null) 'due_date': dueDate,
       if (repeat != null) 'repeat': repeat,
       if (completedAt != null) 'completed_at': completedAt,
+      if (subtasks != null) 'subtasks': subtasks,
     });
   }
 
@@ -571,6 +612,7 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
     Value<DateTime?>? dueDate,
     Value<String>? repeat,
     Value<DateTime?>? completedAt,
+    Value<List<Subtask>>? subtasks,
   }) {
     return TodosCompanion(
       id: id ?? this.id,
@@ -584,6 +626,7 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
       dueDate: dueDate ?? this.dueDate,
       repeat: repeat ?? this.repeat,
       completedAt: completedAt ?? this.completedAt,
+      subtasks: subtasks ?? this.subtasks,
     );
   }
 
@@ -623,6 +666,11 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
     if (completedAt.present) {
       map['completed_at'] = Variable<DateTime>(completedAt.value);
     }
+    if (subtasks.present) {
+      map['subtasks'] = Variable<String>(
+        $TodosTable.$convertersubtasks.toSql(subtasks.value),
+      );
+    }
     return map;
   }
 
@@ -639,7 +687,8 @@ class TodosCompanion extends UpdateCompanion<TodoRow> {
           ..write('updatedAt: $updatedAt, ')
           ..write('dueDate: $dueDate, ')
           ..write('repeat: $repeat, ')
-          ..write('completedAt: $completedAt')
+          ..write('completedAt: $completedAt, ')
+          ..write('subtasks: $subtasks')
           ..write(')'))
         .toString();
   }
@@ -877,6 +926,7 @@ typedef $$TodosTableCreateCompanionBuilder = TodosCompanion Function({
   Value<DateTime?> dueDate,
   Value<String> repeat,
   Value<DateTime?> completedAt,
+  Value<List<Subtask>> subtasks,
 });
 typedef $$TodosTableUpdateCompanionBuilder = TodosCompanion Function({
   Value<int> id,
@@ -890,6 +940,7 @@ typedef $$TodosTableUpdateCompanionBuilder = TodosCompanion Function({
   Value<DateTime?> dueDate,
   Value<String> repeat,
   Value<DateTime?> completedAt,
+  Value<List<Subtask>> subtasks,
 });
 
 class $$TodosTableFilterComposer extends Composer<_$AppDatabase, $TodosTable> {
@@ -953,6 +1004,12 @@ class $$TodosTableFilterComposer extends Composer<_$AppDatabase, $TodosTable> {
   ColumnFilters<DateTime> get completedAt => $composableBuilder(
     column: $table.completedAt,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<List<Subtask>, List<Subtask>, String>
+  get subtasks => $composableBuilder(
+    column: $table.subtasks,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 }
 
@@ -1019,6 +1076,11 @@ class $$TodosTableOrderingComposer
     column: $table.completedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get subtasks => $composableBuilder(
+    column: $table.subtasks,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TodosTableAnnotationComposer
@@ -1064,6 +1126,9 @@ class $$TodosTableAnnotationComposer
     column: $table.completedAt,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<List<Subtask>, String> get subtasks =>
+      $composableBuilder(column: $table.subtasks, builder: (column) => column);
 }
 
 class $$TodosTableTableManager
@@ -1105,6 +1170,7 @@ class $$TodosTableTableManager
                 Value<DateTime?> dueDate = const Value.absent(),
                 Value<String> repeat = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
+                Value<List<Subtask>> subtasks = const Value.absent(),
               }) => TodosCompanion(
                 id: id,
                 title: title,
@@ -1117,6 +1183,7 @@ class $$TodosTableTableManager
                 dueDate: dueDate,
                 repeat: repeat,
                 completedAt: completedAt,
+                subtasks: subtasks,
               ),
           createCompanionCallback:
               ({
@@ -1131,6 +1198,7 @@ class $$TodosTableTableManager
                 Value<DateTime?> dueDate = const Value.absent(),
                 Value<String> repeat = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
+                Value<List<Subtask>> subtasks = const Value.absent(),
               }) => TodosCompanion.insert(
                 id: id,
                 title: title,
@@ -1143,6 +1211,7 @@ class $$TodosTableTableManager
                 dueDate: dueDate,
                 repeat: repeat,
                 completedAt: completedAt,
+                subtasks: subtasks,
               ),
           withReferenceMapper: (p0) => p0
               .map(

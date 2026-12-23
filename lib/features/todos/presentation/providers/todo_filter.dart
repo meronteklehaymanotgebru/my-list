@@ -48,7 +48,8 @@ bool _matchesSearch(Todo todo, String query) {
   final q = query.trim().toLowerCase();
   return q.isEmpty ||
       todo.title.toLowerCase().contains(q) ||
-      todo.note.toLowerCase().contains(q);
+      todo.note.toLowerCase().contains(q) ||
+      todo.subtasks.any((s) => s.title.toLowerCase().contains(q));
 }
 
 final visibleTodosProvider = Provider<AsyncValue<List<Todo>>>((ref) {

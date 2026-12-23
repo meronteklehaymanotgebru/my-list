@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/core/clock.dart';
+import 'package:todo_list/features/todos/domain/repeat.dart';
+import 'package:todo_list/features/todos/domain/subtask.dart';
 import 'package:todo_list/features/todos/presentation/providers/todo_filter.dart';
 import 'package:todo_list/features/todos/presentation/providers/todo_sort.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
@@ -63,6 +65,28 @@ void main() {
       );
       c.read(todoSearchProvider.notifier).change('leash');
       expect(_shown(c), ['Walk the dog']);
+    });
+
+    test('matches the text of a subtask too', () async {
+      final c = await _makeContainer(['Buy milk', 'Finish a book']);
+      final notifier = c.read(todosProvider.notifier);
+      final book = c
+          .read(todosProvider)
+          .requireValue
+          .firstWhere((t) => t.title == 'Finish a book');
+      await notifier.edit(
+        book,
+        title: book.title,
+        note: '',
+        dueDate: null,
+        repeat: Repeat.none,
+        subtasks: const [Subtask(id: 'a', title: 'Return it to the LIBRARY')],
+      );
+
+      c.read(todoSearchProvider.notifier).change('library');
+      expect(_shown(c), ['Finish a book']);
+      c.read(todoSearchProvider.notifier).change('nothing like it');
+      expect(_shown(c), isEmpty);
     });
 
     test('an empty or blank search shows everything', () async {

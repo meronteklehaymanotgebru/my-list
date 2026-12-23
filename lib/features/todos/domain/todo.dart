@@ -1,5 +1,6 @@
 import '../../../core/dates.dart';
 import 'repeat.dart';
+import 'subtask.dart';
 
 class Todo {
   const Todo({
@@ -14,6 +15,7 @@ class Todo {
     this.dueDate,
     this.repeat = Repeat.none,
     this.completedAt,
+    this.subtasks = const [],
   });
 
   final int id;
@@ -38,6 +40,16 @@ class Todo {
   /// to its next date when ticked, so this is how "done today" is remembered.
   /// Null if it was never completed, or if a plain task was unticked again.
   final DateTime? completedAt;
+
+  /// The checklist inside the task, in order.
+  final List<Subtask> subtasks;
+
+  int get subtasksDone => subtasks.where((s) => s.isDone).length;
+
+  /// The subtasks all unticked, for a repeating task that starts a new round.
+  List<Subtask> get subtasksReset => [
+    for (final s in subtasks) s.copyWith(isDone: false),
+  ];
 
   /// Whether it was completed on [day].
   bool completedOn(DateTime day) {
@@ -96,6 +108,7 @@ class Todo {
     DateTime? dueDate,
     Repeat? repeat,
     DateTime? completedAt,
+    List<Subtask>? subtasks,
     bool clearDueDate = false,
     bool clearCompletedAt = false,
   }) {
@@ -111,6 +124,7 @@ class Todo {
       dueDate: clearDueDate ? null : dueDate ?? this.dueDate,
       repeat: repeat ?? this.repeat,
       completedAt: clearCompletedAt ? null : completedAt ?? this.completedAt,
+      subtasks: subtasks ?? this.subtasks,
     );
   }
 

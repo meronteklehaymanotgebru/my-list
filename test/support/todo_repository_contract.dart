@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/features/todos/domain/repeat.dart';
+import 'package:todo_list/features/todos/domain/subtask.dart';
 import 'package:todo_list/features/todos/domain/todo_repository.dart';
 
 /// What every `TodoRepository` must do, so the in-memory and the database
@@ -75,6 +76,43 @@ void todoRepositoryContract(
         final saved = await repo.getAll();
         expect(saved.firstWhere((t) => t.title == 'Starred').isStarred, isTrue);
         expect(saved.firstWhere((t) => t.title == 'Plain').isStarred, isFalse);
+      },
+    );
+
+    test('add keeps the subtasks, none by default', () async {
+      const subtasks = [
+        Subtask(id: 'a', title: 'Find the book'),
+        Subtask(id: 'b', title: 'Read', isDone: true),
+      ];
+      final withList = await repo.add('Finish a book', t0, subtasks: subtasks);
+      expect(withList.subtasks, subtasks);
+      expect((await repo.add('Buy milk', t0)).subtasks, isEmpty);
+
+      final saved = await repo.getAll();
+      expect(
+        saved.firstWhere((t) => t.title == 'Finish a book').subtasks,
+        subtasks,
+      );
+      expect(saved.firstWhere((t) => t.title == 'Buy milk').subtasks, isEmpty);
+    });
+
+    test(
+      'update saves changed subtasks, and restore brings them back',
+      () async {
+        final todo = await repo.add('Finish a book', t0);
+        const subtasks = [Subtask(id: 'a', title: 'Find the book')];
+
+        await repo.update(todo.copyWith(subtasks: subtasks));
+        expect((await repo.getAll()).single.subtasks, subtasks);
+
+        await repo.delete(todo.id);
+        await repo.restore(todo.copyWith(subtasks: subtasks));
+        expect((await repo.getAll()).single.subtasks, subtasks);
+
+        await repo.update(
+          (await repo.getAll()).single.copyWith(subtasks: const []),
+        );
+        expect((await repo.getAll()).single.subtasks, isEmpty);
       },
     );
 

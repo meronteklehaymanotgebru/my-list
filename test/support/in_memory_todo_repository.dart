@@ -1,4 +1,5 @@
 import 'package:todo_list/features/todos/domain/repeat.dart';
+import 'package:todo_list/features/todos/domain/subtask.dart';
 import 'package:todo_list/features/todos/domain/todo.dart';
 import 'package:todo_list/features/todos/domain/todo_repository.dart';
 
@@ -21,6 +22,7 @@ class InMemoryTodoRepository implements TodoRepository {
     DateTime? dueDate,
     Repeat repeat = Repeat.none,
     bool isStarred = false,
+    List<Subtask> subtasks = const [],
   }) async {
     for (final todo in _todos.values.toList()) {
       _todos[todo.id] = todo.copyWith(position: todo.position + 1);
@@ -36,6 +38,7 @@ class InMemoryTodoRepository implements TodoRepository {
       dueDate: dueDate,
       repeat: repeat,
       isStarred: isStarred,
+      subtasks: subtasks,
     );
     _todos[todo.id] = todo;
     return todo;

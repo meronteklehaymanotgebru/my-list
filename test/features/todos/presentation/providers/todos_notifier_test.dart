@@ -7,6 +7,7 @@ import '../../../../support/failing_repositories.dart';
 import '../../../../support/in_memory_todo_repository.dart';
 
 import 'package:todo_list/features/todos/domain/repeat.dart';
+import 'package:todo_list/features/todos/domain/subtask.dart';
 import 'package:todo_list/features/todos/domain/todo.dart';
 import 'package:todo_list/features/todos/domain/todo_repository.dart';
 import 'package:todo_list/features/todos/presentation/providers/todo_filter.dart';
@@ -318,6 +319,194 @@ void main() {
       final todo = c.read(todosProvider).requireValue.single;
       expect(todo.title, 'Buy milk');
       expect(todo.note, isEmpty);
+    });
+
+    group('subtasks', () {
+      final later = DateTime(2026, 12, 22, 15, 5);
+      const steps = [
+        Subtask(id: 'a', title: 'Find the book'),
+        Subtask(id: 'b', title: 'Read a chapter', isDone: true),
+      ];
+
+      Todo only(ProviderContainer c) =>
+          c.read(todosProvider).requireValue.single;
+
+      Future<bool> edit(
+        ProviderContainer c, {
+        List<Subtask>? subtasks,
+        String note = '',
+      }) => c
+          .read(todosProvider.notifier)
+          .edit(
+            only(c),
+            title: only(c).title,
+            note: note,
+            dueDate: only(c).dueDate,
+            repeat: only(c).repeat,
+            subtasks: subtasks,
+          );
+
+      test(
+        'add saves them, cleaned: trimmed, no empty rows, 50 at most',
+        () async {
+          final c = await _makeContainer();
+          await c
+              .read(todosProvider.notifier)
+              .add(
+                'Finish a book',
+                subtasks: [
+                  const Subtask(id: 'a', title: '  Find the book '),
+                  const Subtask(id: 'x', title: '   '),
+                  ...[
+                    for (var i = 0; i < 60; i++)
+                      Subtask(id: 'n$i', title: 'n$i'),
+                  ],
+                ],
+              );
+
+          final saved = only(c).subtasks;
+          expect(saved, hasLength(50));
+          expect(saved.first, const Subtask(id: 'a', title: 'Find the book'));
+        },
+      );
+
+      test(
+        'edit changes them, counts as an edit, and moves the task up',
+        () async {
+          final c = await _makeContainer();
+          final notifier = c.read(todosProvider.notifier);
+          await _addAll(notifier, ['Other', 'Finish a book']);
+          clockNow = later;
+          final book = c
+              .read(todosProvider)
+              .requireValue
+              .firstWhere((t) => t.title == 'Finish a book');
+
+          final saved = await notifier.edit(
+            book,
+            title: 'Finish a book',
+            note: '',
+            dueDate: null,
+            repeat: Repeat.none,
+            subtasks: steps,
+          );
+
+          expect(saved, isTrue);
+          final todos = c.read(todosProvider).requireValue;
+          expect(todos.first.title, 'Finish a book');
+          expect(todos.first.subtasks, steps);
+          expect(todos.first.updatedAt, later);
+        },
+      );
+
+      test('ticking one in an edit changes updatedAt', () async {
+        final c = await _makeContainer();
+        await c.read(todosProvider.notifier).add('Book', subtasks: steps);
+        clockNow = later;
+
+        await edit(
+          c,
+          subtasks: [steps.first.copyWith(isDone: true), steps.last],
+        );
+
+        expect(only(c).subtasksDone, 2);
+        expect(only(c).updatedAt, later);
+      });
+
+      test('an edit that does not mention them keeps them', () async {
+        final c = await _makeContainer();
+        await c.read(todosProvider.notifier).add('Book', subtasks: steps);
+
+        await edit(c, note: 'a note');
+
+        expect(only(c).note, 'a note');
+        expect(only(c).subtasks, steps);
+      });
+
+      test('the same subtasks are not an edit', () async {
+        final c = await _makeContainer();
+        await c.read(todosProvider.notifier).add('Book', subtasks: steps);
+        final before = only(c).updatedAt;
+        clockNow = later;
+
+        expect(await edit(c, subtasks: List.of(steps)), isTrue);
+
+        expect(only(c).updatedAt, before);
+      });
+
+      test('an empty list removes them all', () async {
+        final c = await _makeContainer();
+        await c.read(todosProvider.notifier).add('Book', subtasks: steps);
+
+        await edit(c, subtasks: const []);
+
+        expect(only(c).subtasks, isEmpty);
+      });
+
+      test('ticking every subtask does not complete the task', () async {
+        final c = await _makeContainer();
+        await c.read(todosProvider.notifier).add('Book', subtasks: steps);
+
+        await edit(
+          c,
+          subtasks: [for (final s in steps) s.copyWith(isDone: true)],
+        );
+
+        expect(only(c).subtasksDone, 2);
+        expect(only(c).isDone, isFalse);
+        expect(only(c).completedAt, isNull);
+      });
+
+      test(
+        'ticking a repeating task starts a new round, all unticked',
+        () async {
+          final c = await _makeContainer();
+          final notifier = c.read(todosProvider.notifier);
+          await notifier.add(
+            'Weekly review',
+            dueDate: DateTime(2026, 12, 21),
+            repeat: Repeat.weekly,
+            subtasks: steps,
+          );
+
+          await notifier.toggle(only(c));
+
+          expect(only(c).dueDate, DateTime(2026, 12, 28));
+          expect(
+            only(c).subtasks.map((s) => s.title),
+            steps.map((s) => s.title),
+          );
+          expect(only(c).subtasks.every((s) => !s.isDone), isTrue);
+        },
+      );
+
+      test(
+        'ticking and unticking a plain task leaves its subtasks as they are',
+        () async {
+          final c = await _makeContainer();
+          final notifier = c.read(todosProvider.notifier);
+          await notifier.add('Book', subtasks: steps);
+
+          await notifier.toggle(only(c));
+          expect(only(c).isDone, isTrue);
+          expect(only(c).subtasks, steps);
+
+          await notifier.toggle(only(c));
+          expect(only(c).subtasks, steps);
+        },
+      );
+
+      test('a failed save puts the old subtasks back', () async {
+        final repo = FailingTodoRepository();
+        final c = await _makeContainer(repo);
+        await c.read(todosProvider.notifier).add('Book', subtasks: steps);
+        repo.failSaves = true;
+
+        final saved = await edit(c, subtasks: const []);
+
+        expect(saved, isFalse);
+        expect(only(c).subtasks, steps);
+      });
     });
 
     group('repeat', () {
