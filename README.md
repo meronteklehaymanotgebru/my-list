@@ -46,6 +46,20 @@ Add, edit, tick, star and delete tasks. Each task is a rounded box with a checkb
 - "Last edit" changes when you edit, tick or star a task, but **not** when you only reorder. It reads `Today, 10:51 am`, `Yesterday, 4:04 pm`, or `19 Dec, 9:30 am` for older edits.
 - A task that is overdue says so in words and with a warning icon (never colour alone): `Overdue: 19 Dec`.
 
+### Subtasks
+
+A task can hold a checklist. In the editor, **Add subtask** (below the note) adds a row; press **Enter** on the keyboard to start the next row. Each row has a checkbox, a text field and an x to remove it. A ticked subtask is muted *and* struck through.
+
+- At most **50 subtasks**, **200 characters** each. Empty rows are dropped when you save, and a task with only subtasks is saved as "Untitled".
+- The Tasks row, the Home card and the Calendar list show the progress in words: `1 of 2 subtasks`.
+- Search also finds text inside subtasks.
+- Ticking every subtask does **not** tick the task (still an open question for the next review).
+- When a repeating task moves to its next date, its subtasks go back to unticked.
+- The Undo button in the editor only covers typing in the title and note, not subtasks.
+- If the subtask list is long, it scrolls inside its own box (at most 40% of the page) so the note and the options stay in view.
+
+**How they are stored:** the whole list is **one JSON text column** on the task (`[{"id": ..., "title": ..., "is_done": ...}]`), turned into `Subtask` objects by a Drift type converter. One task stays one row, which will keep sync simple. The trade-off: if two devices edit *different* subtasks of the *same* task, the last save wins for the whole task. Each subtask gets a random UUID from `lib/core/ids.dart` (written by hand, so there is no new package; I will decide about the `uuid` package in the sync stage).
+
 ### Repeating tasks
 
 On the editor page, once a task has a due date, a **Repeat** menu offers Never, Every day, Every week, Every month and Every year. The row says so in words: `Due 22 Dec · Every day`.
@@ -134,7 +148,7 @@ flutter pub get
 flutter run            # pick your emulator or phone when asked
 ```
 
-The database has a version number (`schemaVersion`, now **2**). When a phone has an older file, Drift runs a migration in `app_database.dart` that keeps the tasks (version 2 adds `completed_at`, and gives tasks that are already done the time of their last edit). A migration test builds a version 1 file by hand and checks that nothing is lost.
+The database has a version number (`schemaVersion`, now **3**). When a phone has an older file, Drift runs a migration in `app_database.dart` that keeps the tasks (version 2 adds `completed_at`, and gives tasks that are already done the time of their last edit; version 3 adds the `subtasks` column, empty for old tasks). Migration tests build version 1 and version 2 files by hand and check that nothing is lost.
 
 The generated database file `app_database.g.dart` is committed. If you change the tables in `lib/core/database/app_database.dart`, regenerate it with:
 
@@ -146,7 +160,7 @@ Checks:
 
 ```bash
 flutter analyze        # static analysis, should say "No issues found"
-flutter test           # runs all 455 tests
+flutter test           # runs all 518 tests
 dart format lib test   # formatting
 ```
 
@@ -160,7 +174,7 @@ The code is **feature-first**, and inside each feature it is split into layers.
 lib/
   main.dart                  # starts the app; the one place that picks the storage
   app/                       # app widget, router (go_router), theme
-  core/                      # small shared helpers (spacing, corners, motion, clock, dates, routes, save errors) and the database
+  core/                      # small shared helpers (spacing, corners, motion, clock, dates, routes, ids, save errors) and the database
   features/
     todos/
       domain/                # pure Dart: Todo, TodoRepository (interface)
@@ -169,7 +183,7 @@ lib/
     calendar/                # month view, built on the todos data
     notifications/           # the urgent bell and the Urgent tasks page
     home/                    # the Home tab: progress card, week strip, today's schedule
-    task_editor/             # the full-screen add and edit page
+    task_editor/             # the full-screen add and edit page, with the subtasks section
     settings/                # the Settings tab (a page that the router fills)
     theme/                   # the Light/Dark choice (saved) and the Dark mode switch
   shared/widgets/            # widgets used by several features (footer bar, app mark, empty message, save-error messages)
@@ -213,13 +227,13 @@ The two fonts (Patrick Hand and Nunito) are bundled assets, not packages. Date f
 
 ## Tests
 
-455 tests in `test/`, mirroring `lib/`:
+518 tests in `test/`, mirroring `lib/`:
 
 - **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent, completed on a day), the notifier (add and edit go to the top, a new task and a saved edit are each saved in one step, reorder, undo, "last edited" times, rolling back when a save fails), filters, search, sort, calendar grouping, date formatting.
-- **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, the editor page (Untitled, nothing-to-save, the discard prompt, Undo, a long note with the keyboard open), filters and sort, the urgent bell, the calendar, the Dark mode switch, the footer bar and its tabs, and the error messages (with a storage that is told to fail).
+- **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, the editor page (Untitled, nothing-to-save, the discard prompt, Undo, a long note with the keyboard open, subtasks: Enter, tick, remove, limits, small screen and large text), filters and sort, the urgent bell, the calendar, the Dark mode switch, the footer bar and its tabs, and the error messages (with a storage that is told to fail).
 - **Layout and accessibility tests:** touch-target sizes, aligned controls, contrast ratios in both themes, spoken labels, and scrolling with 50+ tasks on small and sideways screens.
 
-The repository tests are written once and run against both the in-memory fake and the Drift version, and a few more tests close and reopen a real database file to prove the data is still there. A migration test starts from a hand-written version 1 database and checks that tasks and settings survive the upgrade.
+The repository tests are written once and run against both the in-memory fake and the Drift version, and a few more tests close and reopen a real database file to prove the data is still there. A migration test starts from hand-written version 1 and version 2 databases and checks that tasks and settings survive the upgrade.
 
 Test data uses everyday tasks such as "Play tennis", "Call Rigbe" and "Buy milk". No real personal data.
 
@@ -287,4 +301,5 @@ These are the official docs and standards behind each part of the app. Start her
 - [x] Phase 3a-2: a new look (deep teal and cream, Nunito headings, rounded soft cards, a filled pill for the open tab), the app icon, a short tick animation that respects "remove animations", and new screenshots.
 - [x] Phase 3a-3: the Home dashboard (progress ring, week strip, today's schedule), `completedAt` on tasks with the first real database migration (1 to 2), and the Calendar opening on a day chosen from Home.
 - [x] Phase 3b: the add and edit dialog became a full-screen editor page (title, a note that fills the screen, Undo, Save, discard prompt, "Untitled").
-- Next: subtasks, then accounts, sync and push notifications.
+- [x] Phase 3c: subtasks (a checklist inside a task, stored as one JSON column), with a second migration (2 to 3).
+- Next: preparing the database for sync, then accounts, sync and push notifications.
