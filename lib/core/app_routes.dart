@@ -29,3 +29,13 @@ abstract final class EditorRoute {
 
   static String edit(String id) => '/task/$id';
 }
+
+/// The full-screen login and register pages. They cover the bottom bar.
+abstract final class AuthRoute {
+  static const loginPath = '/login';
+  static const register = '/register';
+
+  /// The login page. [sessionExpired] adds a note saying why it opened.
+  static String login({bool sessionExpired = false}) =>
+      sessionExpired ? '$loginPath?expired=1' : loginPath;
+}

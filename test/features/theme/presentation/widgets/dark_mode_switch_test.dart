@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_list/app/app.dart';
 import 'package:todo_list/app/theme.dart';
 import 'package:todo_list/features/theme/presentation/providers/theme_mode_provider.dart';
+import 'package:todo_list/features/auth/presentation/providers/auth_providers.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 
 import '../../../../support/in_memory_theme_repository.dart';
+import '../../../../support/in_memory_session_store.dart';
 import '../../../../support/in_memory_todo_repository.dart';
 
 /// Starts the whole app (so the theme really is applied) on the Settings tab.
@@ -23,6 +25,7 @@ Future<InMemoryThemeRepository> _pumpApp(
     ProviderScope(
       overrides: [
         todoRepositoryProvider.overrideWithValue(InMemoryTodoRepository()),
+        sessionStoreProvider.overrideWithValue(InMemorySessionStore()),
         themeRepositoryProvider.overrideWithValue(themeRepo),
         savedThemeModeProvider.overrideWithValue(saved),
       ],

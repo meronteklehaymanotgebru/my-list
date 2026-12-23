@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../core/app_routes.dart';
 import '../core/date_format.dart';
+import '../features/auth/presentation/pages/login_page.dart';
+import '../features/auth/presentation/pages/register_page.dart';
+import '../features/auth/presentation/widgets/account_section.dart';
 import '../features/calendar/presentation/pages/calendar_page.dart';
 import '../features/home/presentation/pages/home_page.dart';
 import '../features/notifications/presentation/pages/urgent_page.dart';
@@ -71,8 +74,15 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoute.settings.path,
-                builder: (context, state) => const SettingsPage(
-                  sections: [TaskProgress(), DarkModeSwitch()],
+                builder: (context, state) => SettingsPage(
+                  sections: [
+                    AccountSection(
+                      onLogIn: () => context.push(AuthRoute.loginPath),
+                      onCreateAccount: () => context.push(AuthRoute.register),
+                    ),
+                    const TaskProgress(),
+                    const DarkModeSwitch(),
+                  ],
                 ),
               ),
             ],
@@ -84,6 +94,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: UrgentPage.path,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const UrgentPage(),
+      ),
+      GoRoute(
+        path: AuthRoute.loginPath,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => LoginPage(
+          sessionExpired: state.uri.queryParameters['expired'] == '1',
+        ),
+      ),
+      GoRoute(
+        path: AuthRoute.register,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const RegisterPage(),
       ),
       ...editorRoutes(rootNavigatorKey),
     ],

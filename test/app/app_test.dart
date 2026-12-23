@@ -8,8 +8,10 @@ import 'package:todo_list/core/app_routes.dart';
 import 'package:todo_list/core/clock.dart';
 
 import '../support/failing_repositories.dart';
+import '../support/in_memory_session_store.dart';
 import '../support/in_memory_todo_repository.dart';
 
+import 'package:todo_list/features/auth/presentation/providers/auth_providers.dart';
 import 'package:todo_list/features/todos/presentation/providers/todos_notifier.dart';
 
 /// Taps a tab of the bottom bar.
@@ -36,6 +38,7 @@ void main() {
       ProviderScope(
         overrides: [
           todoRepositoryProvider.overrideWithValue(InMemoryTodoRepository()),
+          sessionStoreProvider.overrideWithValue(InMemorySessionStore()),
         ],
         child: const TodoApp(),
       ),
@@ -65,6 +68,7 @@ void main() {
       ProviderScope(
         overrides: [
           todoRepositoryProvider.overrideWithValue(repo),
+          sessionStoreProvider.overrideWithValue(InMemorySessionStore()),
           clockProvider.overrideWithValue(() => DateTime(2026, 12, 21, 9)),
         ],
         child: const TodoApp(),
@@ -98,7 +102,10 @@ void main() {
       }
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [todoRepositoryProvider.overrideWithValue(repo)],
+          overrides: [
+            todoRepositoryProvider.overrideWithValue(repo),
+            sessionStoreProvider.overrideWithValue(InMemorySessionStore()),
+          ],
           child: const TodoApp(),
         ),
       );
@@ -170,7 +177,10 @@ void main() {
       repo.failLoad = true;
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [todoRepositoryProvider.overrideWithValue(repo)],
+          overrides: [
+            todoRepositoryProvider.overrideWithValue(repo),
+            sessionStoreProvider.overrideWithValue(InMemorySessionStore()),
+          ],
           child: const TodoApp(),
         ),
       );
@@ -199,6 +209,7 @@ void main() {
         ProviderScope(
           overrides: [
             todoRepositoryProvider.overrideWithValue(fake),
+            sessionStoreProvider.overrideWithValue(InMemorySessionStore()),
             clockProvider.overrideWithValue(() => DateTime(2026, 12, 21, 9)),
           ],
           child: const TodoApp(),

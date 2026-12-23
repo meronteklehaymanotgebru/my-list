@@ -5,6 +5,7 @@ import '../features/theme/presentation/providers/theme_mode_provider.dart';
 import '../shared/widgets/clock_ticker.dart';
 import '../shared/widgets/save_error_listener.dart';
 import 'router.dart';
+import 'session_expired_listener.dart';
 import 'theme.dart';
 
 class TodoApp extends ConsumerWidget {
@@ -19,8 +20,9 @@ class TodoApp extends ConsumerWidget {
       darkTheme: AppTheme.dark,
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) =>
-          ClockTicker(child: SaveErrorListener(child: child!)),
+      builder: (context, child) => ClockTicker(
+        child: SessionExpiredListener(child: SaveErrorListener(child: child!)),
+      ),
     );
   }
 }
