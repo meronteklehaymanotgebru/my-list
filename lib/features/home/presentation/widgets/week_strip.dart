@@ -20,20 +20,25 @@ class WeekStrip extends StatelessWidget {
       children: [
         Text('This week', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: Spacing.sm),
-        // A chip is at least 48dp wide and grows with the text, so on a narrow
-        // phone or with big text the strip scrolls sideways instead of squeezing
-        // the chips.
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final day in days) ...[
-                  if (day != days.first) const SizedBox(width: Spacing.xs),
-                  _DayChip(day: day, onTap: () => onOpenDay(day.day)),
-                ],
-              ],
+        // The chips share the width when there is room. A chip is at least
+        // 48dp wide and grows with the text, so on a narrow phone or with big
+        // text the strip scrolls sideways instead of squeezing the chips.
+        LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: box.maxWidth),
+              child: IntrinsicHeight(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Spacing.xs,
+                  children: [
+                    for (final day in days)
+                      _DayChip(day: day, onTap: () => onOpenDay(day.day)),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

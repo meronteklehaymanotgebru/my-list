@@ -42,20 +42,25 @@ class ProgressCard extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(Spacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
+            // One sentence for a screen reader: the ring and the message are
+            // read together, and the message text itself is skipped.
             Semantics(
               container: true,
               excludeSemantics: true,
               label: empty
                   ? message
                   : "Today's progress: $done of $total tasks done. $message",
-              child: Row(
+              child: _ProgressRing(done: done, total: total),
+            ),
+            const SizedBox(width: Spacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _ProgressRing(done: done, total: total),
-                  const SizedBox(width: Spacing.md),
-                  Expanded(
+                  ExcludeSemantics(
                     child: Text(
                       message,
                       style: text.titleMedium?.copyWith(
@@ -63,19 +68,19 @@ class ProgressCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(height: Spacing.md),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.secondary,
+                      foregroundColor: colors.onSecondary,
+                      minimumSize: const Size(0, 48),
+                    ),
+                    onPressed: empty ? onAddTask : onViewTasks,
+                    icon: Icon(empty ? Icons.add : Icons.checklist_rounded),
+                    label: Text(empty ? 'Add task' : 'View tasks'),
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(height: Spacing.md),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.secondary,
-                foregroundColor: colors.onSecondary,
-                minimumSize: const Size(0, 48),
-              ),
-              onPressed: empty ? onAddTask : onViewTasks,
-              icon: Icon(empty ? Icons.add : Icons.checklist_rounded),
-              label: Text(empty ? 'Add task' : 'View tasks'),
             ),
           ],
         ),

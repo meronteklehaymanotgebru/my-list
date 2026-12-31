@@ -81,7 +81,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       ),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.only(bottom: Spacing.sm),
+                      padding: const EdgeInsets.only(bottom: Spacing.md),
                       child: CalendarMonth(
                         today: today,
                         focusedDay: _focusedDay,
