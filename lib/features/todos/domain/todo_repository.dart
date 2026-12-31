@@ -15,6 +15,7 @@ abstract interface class TodoRepository {
     Repeat repeat = Repeat.none,
     bool isStarred = false,
     List<Subtask> subtasks = const [],
+    DateTime? remindAt,
   });
 
   /// Saves the changes to a task, but not its position. With [toTop] the task

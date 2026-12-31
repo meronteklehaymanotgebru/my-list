@@ -16,6 +16,7 @@ class Todo {
     this.repeat = Repeat.none,
     this.completedAt,
     this.subtasks = const [],
+    this.remindAt,
   });
 
   /// A UUID made on the device that created the task (see `newId()`).
@@ -44,6 +45,9 @@ class Todo {
 
   /// The checklist inside the task, in order.
   final List<Subtask> subtasks;
+
+  /// When to remind about the task, or null for no reminder.
+  final DateTime? remindAt;
 
   int get subtasksDone => subtasks.where((s) => s.isDone).length;
 
@@ -96,9 +100,20 @@ class Todo {
     return next;
   }
 
+  /// The reminder moved along with the due date: when a repeating task moves
+  /// from its current due date to [newDue], the reminder keeps its time of day
+  /// and its distance in days from the due date. Null if there is no reminder.
+  DateTime? remindAtFor(DateTime newDue) {
+    final at = remindAt;
+    final due = dueDate;
+    if (at == null || due == null) return at;
+    final days = dateOnly(newDue).difference(dateOnly(due)).inDays;
+    return DateTime(at.year, at.month, at.day + days, at.hour, at.minute);
+  }
+
   /// A copy with some fields changed. A null argument keeps the old value; use
   /// `clearDueDate: true` to remove the due date, `clearCompletedAt: true` to
-  /// forget when it was completed.
+  /// forget when it was completed, `clearRemindAt: true` to remove the reminder.
   Todo copyWith({
     String? title,
     DateTime? updatedAt,
@@ -110,8 +125,10 @@ class Todo {
     Repeat? repeat,
     DateTime? completedAt,
     List<Subtask>? subtasks,
+    DateTime? remindAt,
     bool clearDueDate = false,
     bool clearCompletedAt = false,
+    bool clearRemindAt = false,
   }) {
     return Todo(
       id: id,
@@ -126,6 +143,7 @@ class Todo {
       repeat: repeat ?? this.repeat,
       completedAt: clearCompletedAt ? null : completedAt ?? this.completedAt,
       subtasks: subtasks ?? this.subtasks,
+      remindAt: clearRemindAt ? null : remindAt ?? this.remindAt,
     );
   }
 

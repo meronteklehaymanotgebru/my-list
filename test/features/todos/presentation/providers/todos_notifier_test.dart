@@ -596,6 +596,64 @@ void main() {
         },
       );
 
+      test('a reminder is added, changed and removed with an edit', () async {
+        final c = await _makeContainer();
+        final notifier = c.read(todosProvider.notifier);
+        final at = DateTime(2026, 12, 24, 9);
+        await notifier.add('Pay rent', remindAt: at);
+        expect(only(c).remindAt, at);
+
+        final later = DateTime(2026, 12, 25, 18, 15);
+        await notifier.edit(
+          only(c),
+          title: 'Pay rent',
+          note: '',
+          dueDate: null,
+          repeat: Repeat.none,
+          remindAt: later,
+        );
+        expect(only(c).remindAt, later);
+
+        await notifier.edit(
+          only(c),
+          title: 'Pay rent',
+          note: '',
+          dueDate: null,
+          repeat: Repeat.none,
+        );
+        expect(only(c).remindAt, isNull);
+      });
+
+      test(
+        'ticking a repeating task moves its reminder with the day',
+        () async {
+          final c = await _makeContainer();
+          final notifier = c.read(todosProvider.notifier);
+          await notifier.add(
+            'Take vitamins',
+            dueDate: DateTime(2026, 12, 21),
+            repeat: Repeat.daily,
+            remindAt: DateTime(2026, 12, 21, 8, 30),
+          );
+
+          await notifier.toggle(only(c));
+
+          expect(only(c).dueDate, DateTime(2026, 12, 22));
+          expect(only(c).remindAt, DateTime(2026, 12, 22, 8, 30));
+        },
+      );
+
+      test('ticking a plain task keeps its reminder', () async {
+        final c = await _makeContainer();
+        final notifier = c.read(todosProvider.notifier);
+        final at = DateTime(2026, 12, 24, 9);
+        await notifier.add('Pay rent', remindAt: at);
+
+        await notifier.toggle(only(c));
+
+        expect(only(c).remindAt, at);
+      });
+
       test(
         'ticking a task that does not repeat returns null and ticks it',
         () async {

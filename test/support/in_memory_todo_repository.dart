@@ -23,6 +23,7 @@ class InMemoryTodoRepository implements TodoRepository {
     Repeat repeat = Repeat.none,
     bool isStarred = false,
     List<Subtask> subtasks = const [],
+    DateTime? remindAt,
   }) async {
     for (final todo in _todos.values.toList()) {
       _todos[todo.id] = todo.copyWith(position: todo.position + 1);
@@ -38,6 +39,7 @@ class InMemoryTodoRepository implements TodoRepository {
       repeat: repeat,
       isStarred: isStarred,
       subtasks: subtasks,
+      remindAt: remindAt,
     );
     _todos[todo.id] = todo;
     return todo;

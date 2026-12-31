@@ -55,13 +55,11 @@ void main() {
       expect(await repo.getAll(), isEmpty);
     });
 
-    test('update and restore leave the sync columns alone', () async {
+    test('update and restore leave the server time alone', () async {
       final todo = await repo.add('Buy milk', created);
-      final remind = DateTime(2026, 12, 23, 9);
       await (db.update(db.todos)..where((t) => t.id.equals(todo.id))).write(
-        TodosCompanion(
-          serverUpdatedAt: const Value('2026-12-23T07:59:29.201753Z'),
-          remindAt: Value(remind),
+        const TodosCompanion(
+          serverUpdatedAt: Value('2026-12-23T07:59:29.201753Z'),
         ),
       );
 
@@ -72,7 +70,6 @@ void main() {
       final row = await db.select(db.todos).getSingle();
       expect(row.title, 'Buy oat milk');
       expect(row.serverUpdatedAt, '2026-12-23T07:59:29.201753Z');
-      expect(row.remindAt, remind);
     });
 
     test('a position shift still works with tombstones present', () async {

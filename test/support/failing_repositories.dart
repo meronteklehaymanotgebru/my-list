@@ -31,6 +31,7 @@ class FailingTodoRepository extends InMemoryTodoRepository {
     Repeat repeat = Repeat.none,
     bool isStarred = false,
     List<Subtask> subtasks = const [],
+    DateTime? remindAt,
   }) async {
     _maybeFailSave();
     return super.add(
@@ -41,6 +42,7 @@ class FailingTodoRepository extends InMemoryTodoRepository {
       repeat: repeat,
       isStarred: isStarred,
       subtasks: subtasks,
+      remindAt: remindAt,
     );
   }
 

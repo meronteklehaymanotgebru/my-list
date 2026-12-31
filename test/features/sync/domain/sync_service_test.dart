@@ -75,6 +75,21 @@ void main() {
       expect(sent.subtasks, const [Subtask(id: 's1', title: 'Racket')]);
     });
 
+    test(
+      'a reminder travels as UTC time and comes back as the same moment',
+      () async {
+        final other = SyncDevice(server);
+        final at = DateTime(2026, 12, 24, 9, 30);
+        final task = await phone.repo.add('Call Rigbe', t0, remindAt: at);
+
+        await phone.service.sync();
+        await other.service.sync();
+
+        expect(server.task(task.id)?.remindAt, at.toUtc().toIso8601String());
+        expect((await other.repo.getAll()).single.remindAt, at);
+      },
+    );
+
     test('"never" on the server is "none" on the phone', () async {
       final other = SyncDevice(server);
       await phone.repo.add('Buy milk', t0);

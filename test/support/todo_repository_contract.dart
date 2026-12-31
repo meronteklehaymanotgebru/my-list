@@ -45,6 +45,19 @@ void todoRepositoryContract(
       expect(todo.updatedAt, t0);
     });
 
+    test('add and update keep an optional reminder', () async {
+      final at = DateTime(2026, 12, 25, 9, 30);
+      final withReminder = await repo.add('with', t0, remindAt: at);
+      final without = await repo.add('without', t0);
+      expect(withReminder.remindAt, at);
+      expect(without.remindAt, isNull);
+      expect((await repo.getAll()).map((t) => t.remindAt), [null, at]);
+
+      await repo.update(withReminder.copyWith(clearRemindAt: true));
+      await repo.update(without.copyWith(remindAt: at));
+      expect((await repo.getAll()).map((t) => t.remindAt), [at, null]);
+    });
+
     test('add keeps an optional due date', () async {
       final due = DateTime(2026, 12, 25);
       expect((await repo.add('with', t0, dueDate: due)).dueDate, due);

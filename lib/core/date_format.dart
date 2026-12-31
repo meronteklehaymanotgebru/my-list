@@ -57,7 +57,14 @@ String formatIsoDay(DateTime day) {
 
 /// "Today, 10:51 am", "Yesterday, 10:51 am", or "21 Dec, 10:51 am" for older
 /// edits. Written by hand to avoid adding the intl package.
-String formatLastEdit(DateTime time, DateTime today) {
+String formatLastEdit(DateTime time, DateTime today) =>
+    _dayAndTime(time, today);
+
+/// The time of a reminder, written like "Today, 9:00 am" or "31 Dec, 9:00 am".
+String formatReminder(DateTime time, DateTime today) =>
+    _dayAndTime(time, today);
+
+String _dayAndTime(DateTime time, DateTime today) {
   final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
   final minute = time.minute.toString().padLeft(2, '0');
   final period = time.hour < 12 ? 'am' : 'pm';

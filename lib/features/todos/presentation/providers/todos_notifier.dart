@@ -44,6 +44,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     Repeat repeat = Repeat.none,
     bool isStarred = false,
     List<Subtask> subtasks = const [],
+    DateTime? remindAt,
   }) async {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return false;
@@ -59,6 +60,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
           repeat: dueDate == null ? Repeat.none : repeat,
           isStarred: isStarred,
           subtasks: cleanSubtasks(subtasks),
+          remindAt: remindAt,
         );
         state = AsyncData([todo, for (final t in _current) _movedDown(t)]);
       },
@@ -74,6 +76,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
     required String note,
     required DateTime? dueDate,
     required Repeat repeat,
+    DateTime? remindAt,
     bool? isStarred,
     List<Subtask>? subtasks,
   }) {
@@ -90,6 +93,7 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
         newNote == todo.note &&
         newDue == todo.dueDate &&
         newRepeat == todo.repeat &&
+        remindAt == todo.remindAt &&
         newStar == todo.isStarred &&
         listEquals(newSubtasks, todo.subtasks);
     if (newTitle.isEmpty) return Future.value(false);
@@ -102,7 +106,9 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
         repeat: newRepeat,
         isStarred: newStar,
         subtasks: newSubtasks,
+        remindAt: remindAt,
         clearDueDate: newDue == null,
+        clearRemindAt: remindAt == null,
       ),
       "Couldn't save your changes. The task is as it was.",
       toTop: true,
@@ -123,6 +129,8 @@ class TodosNotifier extends AsyncNotifier<List<Todo>> {
         clearCompletedAt: !ticking,
         // A repeating task starts a new round with a clean checklist.
         subtasks: next == null ? null : todo.subtasksReset,
+        // The reminder moves with the due date.
+        remindAt: next == null ? null : todo.remindAtFor(next),
       ),
       "Couldn't update the task. It is as it was.",
     );

@@ -38,6 +38,7 @@ class DriftTodoRepository implements TodoRepository {
     Repeat repeat = Repeat.none,
     bool isStarred = false,
     List<Subtask> subtasks = const [],
+    DateTime? remindAt,
   }) {
     return _db.transaction(() async {
       await _db.customUpdate(
@@ -59,6 +60,7 @@ class DriftTodoRepository implements TodoRepository {
               repeat: Value(repeat.name),
               isStarred: Value(isStarred),
               subtasks: Value(subtasks),
+              remindAt: Value(remindAt),
             ),
           );
       // Every other task moved down by one, so each of them changed too.
@@ -74,6 +76,7 @@ class DriftTodoRepository implements TodoRepository {
         repeat: repeat,
         isStarred: isStarred,
         subtasks: subtasks,
+        remindAt: remindAt,
       );
     });
   }
@@ -195,6 +198,7 @@ Todo _toTodo(TodoRow row) => Todo(
   repeat: Repeat.values.asNameMap()[row.repeat] ?? Repeat.none,
   completedAt: row.completedAt,
   subtasks: row.subtasks,
+  remindAt: row.remindAt,
 );
 
 TodosCompanion _toCompanion(Todo todo) => TodosCompanion(
@@ -209,4 +213,5 @@ TodosCompanion _toCompanion(Todo todo) => TodosCompanion(
   repeat: Value(todo.repeat.name),
   completedAt: Value(todo.completedAt),
   subtasks: Value(todo.subtasks),
+  remindAt: Value(todo.remindAt),
 );

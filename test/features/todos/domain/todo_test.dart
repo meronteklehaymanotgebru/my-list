@@ -19,6 +19,46 @@ void main() {
       expect(todo.copyWith(note: 'Oat').note, 'Oat');
     });
 
+    group('reminder', () {
+      Todo task({DateTime? due, DateTime? remind}) => Todo(
+        id: '1',
+        title: 'x',
+        createdAt: t0,
+        updatedAt: t0,
+        dueDate: due,
+        remindAt: remind,
+      );
+
+      test('has none by default; copyWith sets and clears it', () {
+        expect(task().remindAt, isNull);
+        final set = task().copyWith(remindAt: t1);
+        expect(set.remindAt, t1);
+        expect(set.copyWith(title: 'y').remindAt, t1);
+        expect(set.copyWith(clearRemindAt: true).remindAt, isNull);
+      });
+
+      test('moves with the due date and keeps its time of day', () {
+        final todo = task(
+          due: DateTime(2026, 12, 25),
+          remind: DateTime(2026, 12, 24, 9, 30),
+        );
+
+        // One day before the due date, at 9:30, whatever the new date is.
+        expect(
+          todo.remindAtFor(DateTime(2026, 12, 26)),
+          DateTime(2026, 12, 25, 9, 30),
+        );
+        expect(
+          todo.remindAtFor(DateTime(2027, 1, 1)),
+          DateTime(2026, 12, 31, 9, 30),
+        );
+      });
+
+      test('stays null when there is no reminder', () {
+        expect(task(due: DateTime(2026, 12, 25)).remindAtFor(t1), isNull);
+      });
+    });
+
     group('subtasks', () {
       Todo task([List<Subtask> subtasks = const []]) => Todo(
         id: '1',
