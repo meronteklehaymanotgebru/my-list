@@ -1117,5 +1117,71 @@ void main() {
       // Back in the editor, still on the old date.
       expect(find.text('Due 25 Dec'), findsOneWidget);
     });
+
+    group('reminder', () {
+      Future<void> pickReminder(WidgetTester tester, String day) async {
+        await tester.tap(find.byKey(const Key('edit-reminder')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(day));
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+        // The time picker opens on 9:00 am.
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('the editor sets a reminder and the row shows it', (
+        tester,
+      ) async {
+        await _pumpPage(tester, titles: ['Pay rent']);
+        await openEditDialog(tester, 'Pay rent');
+
+        expect(find.text('Add reminder'), findsOneWidget);
+        await pickReminder(tester, '28');
+
+        expect(find.text('Remind 28 Dec, 9:00 am'), findsOneWidget);
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Remind 28 Dec, 9:00 am'), findsOneWidget);
+        expect(find.byIcon(Icons.alarm), findsOneWidget);
+      });
+
+      testWidgets('a reminder can be removed again', (tester) async {
+        await _pumpPage(tester, titles: ['Pay rent']);
+        await openEditDialog(tester, 'Pay rent');
+        await pickReminder(tester, '28');
+
+        await tester.tap(find.byTooltip('Remove reminder'));
+        await tester.pumpAndSettle();
+        expect(find.text('Add reminder'), findsOneWidget);
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('Remind'), findsNothing);
+      });
+
+      testWidgets('a time that has passed is not accepted', (tester) async {
+        await _pumpPage(tester, titles: ['Pay rent']);
+        await openEditDialog(tester, 'Pay rent');
+
+        // The clock is 21 Dec, 10:51; 9:00 am that day is already over.
+        await pickReminder(tester, '21');
+
+        expect(find.text('Pick a time in the future.'), findsOneWidget);
+        expect(find.text('Add reminder'), findsOneWidget);
+      });
+
+      testWidgets('a reminder counts as an unsaved change', (tester) async {
+        await _pumpPage(tester, titles: ['Pay rent']);
+        await openEditDialog(tester, 'Pay rent');
+        await pickReminder(tester, '28');
+
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+
+        expect(find.text('Discard changes?'), findsOneWidget);
+      });
+    });
   });
 }

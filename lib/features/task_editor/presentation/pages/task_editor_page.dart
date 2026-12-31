@@ -97,6 +97,7 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
   late bool _isStarred = widget.todo?.isStarred ?? false;
   late DateTime? _dueDate = widget.todo?.dueDate ?? widget.dueDate;
   late Repeat _repeat = widget.todo?.repeat ?? Repeat.none;
+  late DateTime? _remindAt = widget.todo?.remindAt;
   bool _saving = false;
 
   Todo? get _existing => widget.todo;
@@ -109,6 +110,7 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
         _isStarred != (todo?.isStarred ?? false) ||
         _dueDate != (todo?.dueDate ?? widget.dueDate) ||
         _repeat != (todo?.repeat ?? Repeat.none) ||
+        _remindAt != todo?.remindAt ||
         !listEquals(_drafts.toSubtasks(), todo?.subtasks ?? const []);
   }
 
@@ -163,6 +165,7 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
             note: note,
             dueDate: _dueDate,
             repeat: _repeat,
+            remindAt: _remindAt,
             isStarred: _isStarred,
             subtasks: subtasks,
           )
@@ -172,6 +175,7 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
             note: note,
             dueDate: _dueDate,
             repeat: _repeat,
+            remindAt: _remindAt,
             isStarred: _isStarred,
             subtasks: subtasks,
           );
@@ -203,10 +207,41 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     if (picked != null) setState(() => _dueDate = picked);
   }
 
+  /// Asks for a day, then a time of day, and keeps them as the reminder. A time
+  /// that has already passed is not accepted.
+  Future<void> _pickReminder() async {
+    final now = ref.read(clockProvider)();
+    final start = _remindAt ?? _dueDate ?? now;
+    final day = await showDatePicker(
+      context: context,
+      initialDate: start.isBefore(now) ? now : start,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(2100),
+      helpText: 'Remind me on',
+    );
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: _remindAt == null
+          ? const TimeOfDay(hour: 9, minute: 0)
+          : TimeOfDay.fromDateTime(_remindAt!),
+      helpText: 'Remind me at',
+    );
+    if (time == null || !mounted) return;
+    final at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    if (!at.isAfter(now)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pick a time in the future.')),
+      );
+      return;
+    }
+    setState(() => _remindAt = at);
+  }
+
   /// The least height the page needs for the title, a note of about five lines,
   /// the subtasks and the options, whatever the text size.
   double _minPageHeight(BuildContext context) =>
-      248 +
+      256 +
       (_drafts.items.isEmpty ? 0 : 120) +
       80 * MediaQuery.textScalerOf(context).scale(1);
 
@@ -333,6 +368,9 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
                           _dueDate = null;
                           _repeat = Repeat.none;
                         }),
+                        remindAt: _remindAt,
+                        onPickReminder: _pickReminder,
+                        onClearReminder: () => setState(() => _remindAt = null),
                         onRepeatChanged: (repeat) =>
                             setState(() => _repeat = repeat),
                       ),

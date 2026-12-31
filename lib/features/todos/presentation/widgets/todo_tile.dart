@@ -158,6 +158,8 @@ class TodoTile extends StatelessWidget {
                                 overdue: todo.isOverdue(today),
                                 repeat: todo.repeat,
                               ),
+                            if (todo.remindAt case final at? when !todo.isDone)
+                              _ReminderLine(at: at, today: today),
                             SubtaskProgress(
                               done: todo.subtasksDone,
                               total: todo.subtasks.length,
@@ -288,6 +290,32 @@ class _DueLine extends StatelessWidget {
           child: HandwritingText(
             repeat == Repeat.none ? label : '$label · ${repeat.label}',
             style: style,
+            maxLines: 2,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReminderLine extends StatelessWidget {
+  const _ReminderLine({required this.at, required this.today});
+
+  final DateTime at;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Row(
+      children: [
+        Icon(Icons.alarm, size: TodoTile._lastEditSize + 3, color: color),
+        const SizedBox(width: Spacing.xs),
+        Flexible(
+          child: HandwritingText(
+            'Remind ${formatReminder(at, today)}',
+            style: Theme.of(context).textTheme.bodySmall!
+                .copyWith(fontSize: TodoTile._lastEditSize, color: color),
             maxLines: 2,
           ),
         ),

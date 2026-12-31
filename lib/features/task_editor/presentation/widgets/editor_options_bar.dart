@@ -6,7 +6,7 @@ import '../../../../core/star_color.dart';
 import '../../../todos/domain/repeat.dart';
 
 /// The star, due date and repeat controls under the note. They stay in view
-/// above the keyboard, and wrap onto a second line when the text is large.
+/// above the keyboard, in two rows (the second holds the reminder). Each row scrolls sideways when it is too narrow.
 class EditorOptionsBar extends StatelessWidget {
   const EditorOptionsBar({
     super.key,
@@ -17,6 +17,9 @@ class EditorOptionsBar extends StatelessWidget {
     required this.onToggleStar,
     required this.onPickDueDate,
     required this.onClearDueDate,
+    required this.remindAt,
+    required this.onPickReminder,
+    required this.onClearReminder,
     required this.onRepeatChanged,
   });
 
@@ -27,12 +30,16 @@ class EditorOptionsBar extends StatelessWidget {
   final VoidCallback onToggleStar;
   final VoidCallback onPickDueDate;
   final VoidCallback onClearDueDate;
+  final DateTime? remindAt;
+  final VoidCallback onPickReminder;
+  final VoidCallback onClearReminder;
   final ValueChanged<Repeat> onRepeatChanged;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final due = dueDate;
+    final remind = remindAt;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -45,38 +52,57 @@ class EditorOptionsBar extends StatelessWidget {
           horizontal: Spacing.md,
           vertical: Spacing.sm,
         ),
+        // Two rows, each scrolling sideways if it is too narrow, so the bar
+        // keeps a steady height whatever the text size and the note keeps its
+        // room.
         child: SizedBox(
           width: double.infinity,
-          child: Wrap(
-            spacing: Spacing.sm,
-            runSpacing: Spacing.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconButton(
-                key: const Key('edit-star'),
-                tooltip: isStarred ? 'Remove star' : 'Star',
-                icon: Icon(isStarred ? Icons.star : Icons.star_border),
-                color: isStarred ? theme.starColor : null,
-                onPressed: onToggleStar,
+              _SidewaysRow(
+                children: [
+                  InputChip(
+                    key: const Key('edit-due'),
+                    avatar: const Icon(Icons.event_outlined),
+                    label: Text(
+                      due == null
+                          ? 'Add due date'
+                          : 'Due ${formatDay(due, today)}',
+                    ),
+                    onPressed: onPickDueDate,
+                    onDeleted: due == null ? null : onClearDueDate,
+                    deleteButtonTooltipMessage: 'Remove due date',
+                  ),
+                  _RepeatChip(
+                    repeat: repeat,
+                    enabled: due != null,
+                    onChanged: onRepeatChanged,
+                  ),
+                ],
               ),
-              OutlinedButton.icon(
-                key: const Key('edit-due'),
-                icon: const Icon(Icons.event_outlined),
-                label: Text(
-                  due == null ? 'Add due date' : 'Due ${formatDay(due, today)}',
-                ),
-                onPressed: onPickDueDate,
-              ),
-              if (due != null)
-                IconButton(
-                  tooltip: 'Remove due date',
-                  icon: const Icon(Icons.close),
-                  onPressed: onClearDueDate,
-                ),
-              _RepeatButton(
-                repeat: repeat,
-                enabled: due != null,
-                onChanged: onRepeatChanged,
+              _SidewaysRow(
+                children: [
+                  InputChip(
+                    key: const Key('edit-reminder'),
+                    avatar: const Icon(Icons.alarm),
+                    label: Text(
+                      remind == null
+                          ? 'Add reminder'
+                          : 'Remind ${formatReminder(remind, today)}',
+                    ),
+                    onPressed: onPickReminder,
+                    onDeleted: remind == null ? null : onClearReminder,
+                    deleteButtonTooltipMessage: 'Remove reminder',
+                  ),
+                  IconButton(
+                    key: const Key('edit-star'),
+                    tooltip: isStarred ? 'Remove star' : 'Star',
+                    icon: Icon(isStarred ? Icons.star : Icons.star_border),
+                    color: isStarred ? theme.starColor : null,
+                    onPressed: onToggleStar,
+                  ),
+                ],
               ),
             ],
           ),
@@ -86,8 +112,23 @@ class EditorOptionsBar extends StatelessWidget {
   }
 }
 
-class _RepeatButton extends StatelessWidget {
-  const _RepeatButton({
+/// A row of controls that scrolls sideways when it does not fit.
+class _SidewaysRow extends StatelessWidget {
+  const _SidewaysRow({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(spacing: Spacing.sm, children: children),
+    );
+  }
+}
+
+class _RepeatChip extends StatelessWidget {
+  const _RepeatChip({
     required this.repeat,
     required this.enabled,
     required this.onChanged,
@@ -99,6 +140,7 @@ class _RepeatButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final disabled = Theme.of(context).disabledColor;
     // A repeat needs a due date, and the tooltip says so while it is greyed out.
     return PopupMenuButton<Repeat>(
       key: const Key('edit-repeat'),
@@ -110,27 +152,18 @@ class _RepeatButton extends StatelessWidget {
         for (final option in Repeat.values)
           PopupMenuItem(value: option, child: Text(option.label)),
       ],
+      // The menu button handles the tap; the chip is only how it looks. The
+      // box is 48dp tall so it is easy to hit.
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.repeat,
-                color: enabled ? null : Theme.of(context).disabledColor,
-              ),
-              const SizedBox(width: Spacing.xs),
-              Flexible(
-                child: Text(
-                  'Repeat: ${repeat.label}',
-                  style: enabled
-                      ? null
-                      : TextStyle(color: Theme.of(context).disabledColor),
-                ),
-              ),
-            ],
+        child: Center(
+          widthFactor: 1,
+          child: Chip(
+            avatar: Icon(Icons.repeat, color: enabled ? null : disabled),
+            label: Text(
+              'Repeat: ${repeat.label}',
+              style: enabled ? null : TextStyle(color: disabled),
+            ),
           ),
         ),
       ),
