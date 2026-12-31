@@ -429,7 +429,9 @@ void main() {
       expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
     });
 
-    testWidgets('cards alternate between peach and mist', (tester) async {
+    testWidgets('the tasks share one soft card, with a line between rows', (
+      tester,
+    ) async {
       final repo = InMemoryTodoRepository();
       for (final title in ['a', 'b', 'c']) {
         await _add(repo, title, due: _today);
@@ -437,17 +439,14 @@ void main() {
       await _pumpHome(tester, repo: repo);
       final colors = AppTheme.light.colorScheme;
 
-      Color? cardColor(String title) => tester
-          .widget<Material>(
-            find
-                .ancestor(of: find.text(title), matching: find.byType(Material))
-                .first,
-          )
-          .color;
-      // The list is in manual order: the newest task is first.
-      expect(cardColor('c'), colors.tertiaryContainer);
-      expect(cardColor('b'), colors.secondaryContainer);
-      expect(cardColor('a'), colors.tertiaryContainer);
+      Material card(String title) => tester.widget<Material>(
+        find
+            .ancestor(of: find.text(title), matching: find.byType(Material))
+            .first,
+      );
+      expect(card('a').color, colors.secondaryContainer);
+      expect(card('a'), same(card('c')));
+      expect(find.byType(Divider), findsNWidgets(2));
     });
 
     testWidgets('every card is as wide as the page, whatever it holds', (
@@ -665,7 +664,7 @@ void main() {
       find.byType(CircularProgressIndicator),
     );
     final colors = AppTheme.light.colorScheme;
-    expect(ring.color, colors.secondary);
+    expect(ring.color, colors.onPrimaryContainer);
     expect(ring.backgroundColor, progressTrackColor(colors));
   });
 

@@ -84,20 +84,28 @@ void main() {
         expect(ratio, inInclusiveRange(1.2, 2.5));
       });
 
-      test('text is readable on the soft cards, the hero card and amber', () {
-        expectText('on mist', c.onSecondaryContainer, c.secondaryContainer);
-        expectText('hint on mist', c.onSurfaceVariant, c.secondaryContainer);
-        expectText('on peach', c.onTertiaryContainer, c.tertiaryContainer);
-        expectText('hint on peach', c.onSurfaceVariant, c.tertiaryContainer);
-        expectText('on hero card', c.onPrimaryContainer, c.primaryContainer);
-        expectText('on an amber button', c.onSecondary, c.secondary);
-      });
+      test(
+        'text is readable on the soft cards, the hero card and its button',
+        () {
+          expectText('on mist', c.onSecondaryContainer, c.secondaryContainer);
+          expectText('hint on mist', c.onSurfaceVariant, c.secondaryContainer);
+          expectText('on peach', c.onTertiaryContainer, c.tertiaryContainer);
+          expectText('hint on peach', c.onSurfaceVariant, c.tertiaryContainer);
+          expectText('on hero card', c.onPrimaryContainer, c.primaryContainer);
+          expectText(
+            'on the hero button',
+            c.primaryContainer,
+            c.onPrimaryContainer,
+          );
+          expectText('on a teal fill', c.onSecondary, c.secondary);
+        },
+      );
 
       test(
         'the progress ring and its track are clear on the hero card (3:1)',
         () {
           expect(
-            contrastRatio(c.secondary, c.primaryContainer),
+            contrastRatio(c.onPrimaryContainer, c.primaryContainer),
             greaterThanOrEqualTo(3),
           );
           expect(

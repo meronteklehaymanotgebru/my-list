@@ -280,7 +280,7 @@ The two fonts (Patrick Hand and Nunito) are bundled assets, not packages. Date f
 
 ## Design and accessibility
 
-- **Material 3** with two hand-written colour schemes (`lib/app/theme.dart`): deep teal `#1D4E5F` for actions, a warm cream screen, soft peach and mist cards, and amber `#F29F38` kept for key actions on dark surfaces (always with dark text). The dark scheme keeps the same mood. They are written out by hex value, not generated from a seed, so the contrast numbers in the tests are exactly what you see.
+- **Material 3** with two hand-written colour schemes (`lib/app/theme.dart`): deep teal `#1D4E5F` for actions, a warm cream screen, soft peach and mist cards. Amber is no longer used for buttons; only starred tasks are yellow, so the Home page stays in one teal family. The dark scheme keeps the same mood. They are written out by hex value, not generated from a seed, so the contrast numbers in the tests are exactly what you see.
 - **Shapes and motion:** 16dp corners on cards and fields, 24dp on dialogs and sheets, soft cards with no shadow. Ticking a task fades its colours in 200 ms, and every animation goes through one helper that turns it off when the phone's "remove animations" setting is on.
 - **Headings use Nunito**, task text and notes use Patrick Hand, and everything else uses the default font.
 - **Handwriting text** (Patrick Hand) with a fixed line height that scales with the system font size, so a row's text lines up with its 48dp controls (covered by a unit test; not tried on a real device).
@@ -378,5 +378,6 @@ These are the official docs and standards behind each part of the app. Start her
 - [x] Phase 3e: accounts (register, log in, log out, token in secure storage, a Dio client, logout on a 401), tried against the real API.
 - [x] Phase 3f: the sync engine (outbox written with every change, push then pull, conflicts by the server's clock, retries with backoff, a status in Settings and on the Tasks page), tried against the real API.
 - [x] Reminder field and a UI polish pass: the reminder time in the editor and on the row (synced), a roomier Home card with the button next to the message, a week strip that shares the width, chips in the editor, and a teal Android 12 splash screen.
+- [x] A calmer Home page: no amber, a cream button and ring on the teal card, a week strip without boxes, and today's tasks as rows in one soft card.
 - [x] Phase 3g, step 1: the app id is now `com.mylist.app`.
 - Next: push notifications (Firebase setup, device token, permission, tapping a notification).

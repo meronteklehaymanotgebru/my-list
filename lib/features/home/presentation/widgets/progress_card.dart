@@ -71,8 +71,8 @@ class ProgressCard extends StatelessWidget {
                   const SizedBox(height: Spacing.md),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: colors.secondary,
-                      foregroundColor: colors.onSecondary,
+                      backgroundColor: colors.onPrimaryContainer,
+                      foregroundColor: colors.primaryContainer,
                       minimumSize: const Size(0, 48),
                     ),
                     onPressed: empty ? onAddTask : onViewTasks,
@@ -122,7 +122,7 @@ class _ProgressRing extends StatelessWidget {
               value: value,
               strokeWidth: _stroke,
               strokeCap: StrokeCap.round,
-              color: colors.secondary,
+              color: colors.onPrimaryContainer,
               backgroundColor: progressTrackColor(colors),
             ),
           ),

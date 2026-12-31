@@ -10,16 +10,15 @@ abstract final class AppTheme {
 
   // Light: a cream screen and deep teal for actions. The containers are the
   // soft cards: mist (secondary) and peach (tertiary). The primary container
-  // is the dark teal hero card. Amber (secondary) is for key actions on dark
-  // surfaces, always with dark text.
+  // is the dark teal hero card. Everything but the stars is one teal family.
   static const ColorScheme _lightScheme = ColorScheme(
     brightness: Brightness.light,
     primary: Color(0xFF1D4E5F),
     onPrimary: Color(0xFFFFF8EC),
     primaryContainer: Color(0xFF1D4E5F),
     onPrimaryContainer: Color(0xFFFFF8EC),
-    secondary: Color(0xFFF29F38),
-    onSecondary: Color(0xFF1F2A2E),
+    secondary: Color(0xFF2F6B7A),
+    onSecondary: Color(0xFFFFFFFF),
     secondaryContainer: Color(0xFFE1ECEE),
     onSecondaryContainer: Color(0xFF1B2A2F),
     tertiary: Color(0xFF3E6A8A),
@@ -52,8 +51,8 @@ abstract final class AppTheme {
     onPrimary: Color(0xFF0B2A35),
     primaryContainer: Color(0xFF1D4E5F),
     onPrimaryContainer: Color(0xFFFFF8EC),
-    secondary: Color(0xFFF5B25A),
-    onSecondary: Color(0xFF1F2A2E),
+    secondary: Color(0xFFA6D4E2),
+    onSecondary: Color(0xFF0B2A35),
     secondaryContainer: Color(0xFF1B2D34),
     onSecondaryContainer: Color(0xFFE6EEF0),
     tertiary: Color(0xFF9CC3DF),
