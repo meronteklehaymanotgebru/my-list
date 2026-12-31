@@ -30,7 +30,7 @@ Add, edit, tick, star and delete tasks. Each task is a rounded box with a checkb
 
 | Add a task | Edit a task | Discard changes? | Are you sure? |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/images/editor.png" width="170" alt="The New task page: a title, a long note that fills the screen, and the star, due date and repeat controls above the keyboard"> | <img src="docs/images/editor-edit.png" width="170" alt="The Edit task page with Undo, a red bin and Save in the top bar"> | <img src="docs/images/editor-discard.png" width="170" alt="Discard changes? with Keep editing and Discard"> | <img src="docs/images/confirm-delete.png" width="170" alt="Delete this task? confirmation"> |
+| <img src="docs/images/editor.png" width="170" alt="The New task page: a title, a long note that fills the screen, and the star, due date and repeat controls above the keyboard"> | <img src="docs/images/editor-edit.png" width="170" alt="The Edit task page with Undo, a red bin and Save in the top bar, and the due date, repeat, reminder and star chips at the bottom"> | <img src="docs/images/editor-discard.png" width="170" alt="Discard changes? with Keep editing and Discard"> | <img src="docs/images/confirm-delete.png" width="170" alt="Delete this task? confirmation"> |
 | The **+** button opens a full-screen page like a notepad: a title, then a note that fills the rest of the screen (it scrolls when it is long, even with the keyboard open). The star, due date, repeat and reminder controls stay in two small rows of chips above the keyboard (they scroll sideways on a narrow screen). | Tap a task to edit it on the same page. **Undo** takes back typing, **Save** saves (and moves the task to the top), the bin deletes it. | Back with unsaved changes asks first. Nothing is asked when nothing changed. | The bin asks "Are you sure?". Cancel keeps the task. Delete removes it, and the **Undo** snackbar still appears. |
 
 **Saving rules.** A title left empty is saved as **Untitled** (it is a normal task: searchable, and sorted as the word "Untitled"). If a *new* task has no title and no note, nothing is saved and the page just closes, so a slip of the **+** button never leaves an empty task behind. If saving fails, the page stays open with your text and a message, so nothing you typed is lost. The page has its own address (`/task/new` and `/task/<id>`), which is what will let a notification open a task later.
@@ -147,19 +147,21 @@ A month view (with the `table_calendar` package). A dot marks every day that has
 
 ### Home
 
-<img src="docs/images/home.png" width="220" align="right" alt="The Home tab: a greeting, a dark teal progress card with a ring, a week strip and today's schedule">
+<img src="docs/images/home.png" width="220" align="right" alt="The Home tab: a greeting, a dark teal progress card with a ring, a quiet week strip and today's schedule in one soft card">
 <img src="docs/images/home-dark.png" width="220" align="right" alt="The Home tab in dark mode">
 
 The first screen when the app opens. It is a dashboard built from the tasks you already have:
 
 - **Header:** the app mark, "My list", a greeting that follows the time of day (morning, afternoon, evening) and the urgent bell.
-- **Progress card:** a ring that fills as today's tasks are done, with a short message that changes with the percentage ("Great, today's plan is almost done" from 80%). **View tasks** opens the Tasks tab. With nothing planned it says "Nothing planned today" and offers **Add task**, which opens the editor with today as the due date.
-- **This week:** today and the next six days. A dot marks days that have tasks. Tap a day and the Calendar opens on it.
-- **Today's schedule:** up to four soft cards (overdue first, then still to do, then done), then **View more (+5 tasks)** if there are more. Overdue cards say "Overdue" and have a warning icon, so colour is not the only clue.
+- **Progress card:** a ring (cream on the teal card) that fills as today's tasks are done, with a short message that changes with the percentage ("Great, today's plan is almost done" from 80%). The cream **View tasks** button opens the Tasks tab. With nothing planned it says "Nothing planned today" and offers **Add task**, which opens the editor with today as the due date.
+- **This week:** today and the next six days, with no boxes: today's number sits in a filled teal circle, and a dot marks days that have tasks. Tap a day and the Calendar opens on it.
+- **Today's schedule:** up to four rows in one soft card with thin lines between them (overdue first, then still to do, then done), then a last row **View more (+5 tasks)** if there are more. Overdue rows say "Overdue" and have a warning icon, so colour is not the only clue.
+
+The whole page stays in one teal family on a cream screen. There is no amber on it: the only yellow in the app is on starred tasks.
 
 What counts as "today's plan": tasks due today, tasks you completed today, **and open overdue tasks** (my choice, so that an overdue task does not disappear from the dashboard; it is one condition to change). A repeating task moves to its next date when you tick it, so the app now remembers **when** a task was completed (`completedAt`). That is what keeps a ticked repeating task counted as done today.
 
-The ring fills with a short animation, and not at all when the phone has "remove animations" on. The page scrolls, keeps working with very large text (the week strip scrolls sideways and the day names never wrap), and every card has a spoken label.
+The ring fills with a short animation, and not at all when the phone has "remove animations" on. The page scrolls, keeps working with very large text (the week strip scrolls sideways and the day names never wrap), and every card and row has a spoken label.
 
 <br clear="right">
 
@@ -169,7 +171,7 @@ The ring fills with a short animation, and not at all when the phone has "remove
 
 A bottom bar with four tabs: **Home**, **Tasks**, **Calendar** and **Settings**. Each tab keeps its own place (the Tasks list stays scrolled where you left it, and a search stays typed), and the bar hides while the keyboard is open. The phone's Back button goes to Home first, then leaves the app. Home is the dashboard described just above. The urgent list opens over the bar, and Back returns to the tab you came from.
 
-**Settings** shows the progress line (`3 of 17 tasks done`, from all your tasks whatever filter is on) and the **Dark mode** switch. The sun turns into a moon, so the state is not shown by the switch alone. The app starts on Light the first time, and then on whichever you picked last: the choice is saved.
+**Settings** shows three mist cards, all the same colour: the account (log in, or the sync status when you are logged in), the progress line (`3 of 17 tasks done` with a bar, from all your tasks whatever filter is on) and the **Dark mode** switch. The sun turns into a moon, so the state is not shown by the switch alone. The app starts on Light the first time, and then on whichever you picked last: the choice is saved.
 
 <br clear="right">
 
@@ -280,7 +282,7 @@ The two fonts (Patrick Hand and Nunito) are bundled assets, not packages. Date f
 
 ## Design and accessibility
 
-- **Material 3** with two hand-written colour schemes (`lib/app/theme.dart`): deep teal `#1D4E5F` for actions, a warm cream screen, soft peach and mist cards. Amber is no longer used for buttons; only starred tasks are yellow, so the Home page stays in one teal family. The dark scheme keeps the same mood. They are written out by hex value, not generated from a seed, so the contrast numbers in the tests are exactly what you see.
+- **Material 3** with two hand-written colour schemes (`lib/app/theme.dart`): deep teal `#1D4E5F` for actions, a warm cream screen and soft mist cards. There is no amber on buttons or rings; only starred tasks are yellow, so the app stays in one teal family. (The scheme still defines a peach container, but no screen uses it now.) The dark scheme keeps the same mood. They are written out by hex value, not generated from a seed, so the contrast numbers in the tests are exactly what you see.
 - **Shapes and motion:** 16dp corners on cards and fields, 24dp on dialogs and sheets, soft cards with no shadow. Ticking a task fades its colours in 200 ms, and every animation goes through one helper that turns it off when the phone's "remove animations" setting is on.
 - **Headings use Nunito**, task text and notes use Patrick Hand, and everything else uses the default font.
 - **Handwriting text** (Patrick Hand) with a fixed line height that scales with the system font size, so a row's text lines up with its 48dp controls (covered by a unit test; not tried on a real device).
