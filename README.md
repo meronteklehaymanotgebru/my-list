@@ -31,7 +31,7 @@ Add, edit, tick, star and delete tasks. Each task is a rounded box with a checkb
 | Add a task | Edit a task | Discard changes? | Are you sure? |
 | :---: | :---: | :---: | :---: |
 | <img src="docs/images/editor.png" width="170" alt="The New task page: a title, a long note that fills the screen, and the star, due date and repeat controls above the keyboard"> | <img src="docs/images/editor-edit.png" width="170" alt="The Edit task page with Undo, a red bin and Save in the top bar"> | <img src="docs/images/editor-discard.png" width="170" alt="Discard changes? with Keep editing and Discard"> | <img src="docs/images/confirm-delete.png" width="170" alt="Delete this task? confirmation"> |
-| The **+** button opens a full-screen page like a notepad: a title, then a note that fills the rest of the screen (it scrolls when it is long, even with the keyboard open). The star, due date and repeat controls stay in a row above the keyboard. | Tap a task to edit it on the same page. **Undo** takes back typing, **Save** saves (and moves the task to the top), the bin deletes it. | Back with unsaved changes asks first. Nothing is asked when nothing changed. | The bin asks "Are you sure?". Cancel keeps the task. Delete removes it, and the **Undo** snackbar still appears. |
+| The **+** button opens a full-screen page like a notepad: a title, then a note that fills the rest of the screen (it scrolls when it is long, even with the keyboard open). The star, due date, repeat and reminder controls stay in two small rows of chips above the keyboard (they scroll sideways on a narrow screen). | Tap a task to edit it on the same page. **Undo** takes back typing, **Save** saves (and moves the task to the top), the bin deletes it. | Back with unsaved changes asks first. Nothing is asked when nothing changed. | The bin asks "Are you sure?". Cancel keeps the task. Delete removes it, and the **Undo** snackbar still appears. |
 
 **Saving rules.** A title left empty is saved as **Untitled** (it is a normal task: searchable, and sorted as the word "Untitled"). If a *new* task has no title and no note, nothing is saved and the page just closes, so a slip of the **+** button never leaves an empty task behind. If saving fails, the page stays open with your text and a message, so nothing you typed is lost. The page has its own address (`/task/new` and `/task/<id>`), which is what will let a notification open a task later.
 
@@ -45,6 +45,14 @@ Add, edit, tick, star and delete tasks. Each task is a rounded box with a checkb
 - After you add a task, the list **scrolls to the top** so the new task is in view.
 - "Last edit" changes when you edit, tick or star a task, but **not** when you only reorder. It reads `Today, 10:51 am`, `Yesterday, 4:04 pm`, or `19 Dec, 9:30 am` for older edits.
 - A task that is overdue says so in words and with a warning icon (never colour alone): `Overdue: 19 Dec`.
+
+### Reminder time
+
+A task can have an optional **reminder time**. In the editor, the **Add reminder** chip opens a date picker ("Remind me on") and then a time picker ("Remind me at", 9:00 by default). A time in the past is refused with a message. The task row shows `Remind 28 Dec, 9:00 am` with an alarm icon (until the task is done), and the x on the chip removes it.
+
+- A **repeating** task moves its reminder together with its due date, keeping the time of day (a 9:00 reminder stays at 9:00 on the new day).
+- The reminder is saved on the phone and travels through sync as `remind_at` in UTC, like the other fields.
+- **Not done yet:** nothing is delivered. The phone only stores the time. Real notifications need the push-notification step (Firebase), which comes next.
 
 ### Subtasks
 
@@ -66,7 +74,7 @@ Sync itself comes later (accounts, then the sync engine). This stage only prepar
 
 - **Task ids are UUIDs** (random text such as `3f2b8c1e-…`, made on the phone by `newId()`), not counting numbers. Two phones can create tasks without ever choosing the same id. The migration rebuilt the `todos` table (SQLite cannot change a column type in place) and gave every existing task a fresh UUID, keeping order and all fields.
 - **Deleting leaves a tombstone.** A deleted task keeps its row with `deleted_at` set and is hidden from every screen. The server will have to be told about the delete, so the row must still exist when sync runs. Undo clears `deleted_at`. Nothing removes old tombstones yet; that comes with sync, once the server has confirmed them.
-- **New columns:** `server_updated_at` (the server's time, kept as text so no microsecond is lost) and `remind_at` (for reminders, not used yet).
+- **New columns:** `server_updated_at` (the server's time, kept as text so no microsecond is lost) and `remind_at` (the reminder time, see "Reminder time").
 - **An outbox table, `pending_changes`** (`change_id`, `task_id`, `op`, `created_at`): the list of changes the server has not confirmed yet. The sync stage (next sections) fills and empties it.
 - **A fix:** "today" used to be read once and cached. See the clock note under Architecture.
 
@@ -211,7 +219,7 @@ Checks:
 
 ```bash
 flutter analyze        # static analysis, should say "No issues found"
-flutter test           # runs all 667 tests
+flutter test           # runs all 680 tests
 dart format lib test   # formatting
 ```
 
@@ -283,7 +291,7 @@ The two fonts (Patrick Hand and Nunito) are bundled assets, not packages. Date f
 
 ## Tests
 
-667 tests in `test/`, mirroring `lib/`:
+680 tests in `test/`, mirroring `lib/`:
 
 - **Unit tests** for the domain and state logic: the `Todo` rules (overdue, urgent, completed on a day), the notifier (add and edit go to the top, a new task and a saved edit are each saved in one step, reorder, undo, "last edited" times, rolling back when a save fails), filters, search, sort, calendar grouping, date formatting.
 - **Widget tests** for the main behaviour of each screen: adding, editing and deleting with Undo, the editor page (Untitled, nothing-to-save, the discard prompt, Undo, a long note with the keyboard open, subtasks: Enter, tick, remove, limits, small screen and large text), filters and sort, the urgent bell, the calendar, the Dark mode switch, the footer bar and its tabs, and the error messages (with a storage that is told to fail).
@@ -369,4 +377,6 @@ These are the official docs and standards behind each part of the app. Start her
 - [x] Phase 3d: the database is ready for sync (UUID ids, tombstones for deleted tasks, sync columns, the outbox table; migration 3 to 4) and "today" no longer goes stale.
 - [x] Phase 3e: accounts (register, log in, log out, token in secure storage, a Dio client, logout on a 401), tried against the real API.
 - [x] Phase 3f: the sync engine (outbox written with every change, push then pull, conflicts by the server's clock, retries with backoff, a status in Settings and on the Tasks page), tried against the real API.
-- Next: push notifications (reminders).
+- [x] Reminder field and a UI polish pass: the reminder time in the editor and on the row (synced), a roomier Home card with the button next to the message, a week strip that shares the width, chips in the editor, and a teal Android 12 splash screen.
+- [x] Phase 3g, step 1: the app id is now `com.mylist.app`.
+- Next: push notifications (Firebase setup, device token, permission, tapping a notification).
