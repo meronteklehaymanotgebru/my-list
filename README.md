@@ -165,7 +165,7 @@ The ring fills with a short animation, and not at all when the phone has "remove
 
 ### Footer bar, Settings and theme
 
-<img src="docs/images/settings.png" width="220" align="right" alt="The Settings tab: a peach card with the task progress and a mist card with the Dark mode switch, above the footer bar">
+<img src="docs/images/settings.png" width="220" align="right" alt="The Settings tab: mist cards with the account, the task progress and the Dark mode switch, above the footer bar">
 
 A bottom bar with four tabs: **Home**, **Tasks**, **Calendar** and **Settings**. Each tab keeps its own place (the Tasks list stays scrolled where you left it, and a search stays typed), and the bar hides while the keyboard is open. The phone's Back button goes to Home first, then leaves the app. Home is the dashboard described just above. The urgent list opens over the bar, and Back returns to the tab you came from.
 
@@ -378,6 +378,7 @@ These are the official docs and standards behind each part of the app. Start her
 - [x] Phase 3e: accounts (register, log in, log out, token in secure storage, a Dio client, logout on a 401), tried against the real API.
 - [x] Phase 3f: the sync engine (outbox written with every change, push then pull, conflicts by the server's clock, retries with backoff, a status in Settings and on the Tasks page), tried against the real API.
 - [x] Reminder field and a UI polish pass: the reminder time in the editor and on the row (synced), a roomier Home card with the button next to the message, a week strip that shares the width, chips in the editor, and a teal Android 12 splash screen.
+- [x] Settings uses one mist card colour for every section (no peach), and the progress bar shows its unfilled part.
 - [x] A calmer Home page: no amber, a cream button and ring on the teal card, a week strip without boxes, and today's tasks as rows in one soft card.
 - [x] Phase 3g, step 1: the app id is now `com.mylist.app`.
 - Next: push notifications (Firebase setup, device token, permission, tapping a notification).

@@ -18,26 +18,24 @@ class SettingsPage extends StatelessWidget {
         padding: const EdgeInsets.all(Spacing.md),
         itemCount: sections.length,
         separatorBuilder: (_, _) => const SizedBox(height: Spacing.md),
-        itemBuilder: (_, index) =>
-            _SectionCard(peach: index.isEven, child: sections[index]),
+        itemBuilder: (_, index) => _SectionCard(child: sections[index]),
       ),
     );
   }
 }
 
-/// A soft card, peach or mist. It reads the theme in its own `build`, so it
+/// A soft mist card, the same colour for every section. It reads the theme in its own `build`, so it
 /// changes colour when the Dark mode switch is flipped while the page is open.
 class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.peach, required this.child});
+  const _SectionCard({required this.child});
 
-  final bool peach;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Card(
-      color: peach ? colors.tertiaryContainer : colors.secondaryContainer,
+      color: colors.secondaryContainer,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: const RoundedRectangleBorder(

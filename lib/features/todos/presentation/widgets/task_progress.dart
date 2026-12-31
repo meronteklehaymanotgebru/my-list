@@ -17,26 +17,32 @@ class TaskProgress extends ConsumerWidget {
     return Semantics(
       label: label,
       excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-          if (total > 0) ...[
-            const SizedBox(height: Spacing.sm),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(Spacing.xs),
-              child: LinearProgressIndicator(
-                value: done / total,
-                minHeight: Spacing.sm,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: textTheme.bodyLarge?.copyWith(
+                color: colors.onSecondaryContainer,
               ),
             ),
+            if (total > 0) ...[
+              const SizedBox(height: Spacing.sm),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(Spacing.xs),
+                child: LinearProgressIndicator(
+                  value: done / total,
+                  minHeight: Spacing.sm,
+                  // The cream of the screen, so the unfilled part shows on the
+                  // mist card.
+                  backgroundColor: colors.surface,
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
